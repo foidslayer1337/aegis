@@ -8,7 +8,7 @@
 
 A local-first desktop monitor for Windows 11 and Linux. Follow a burst of network traffic, identify applications holding TCP connections, and inspect system load without sending your activity to a service.
 
-[Private releases](https://github.com/foidslayer1337/aegis/releases) · [Install and build](docs/installation.md) · [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Changes](CHANGELOG.md)
+[Download 0.1.0](https://github.com/foidslayer1337/aegis/releases/tag/v0.1.0) · [Raport po polsku](docs/REPORT-0.1.0.pl.md) · [Install and build](docs/installation.md) · [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Changes](CHANGELOG.md)
 
 ## Desktop preview · 0.1.0
 
@@ -52,5 +52,7 @@ npm run tauri -- dev
 ```
 
 [Verification guide](docs/verification.md) · [Desktop pipeline](https://github.com/foidslayer1337/aegis/actions/workflows/desktop.yml)
+
+The [release report](docs/REPORT-0.1.0.pl.md) includes measurements from two virtual machines. The app exceeded its memory target, and Linux CPU use under Xvfb needs further work.
 
 Private development preview. No redistribution license is granted for the application. Third-party dependencies retain their respective licenses.

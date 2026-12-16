@@ -44,4 +44,4 @@ Performance decisions include 30-second storage and sensor refreshes, a 15-minut
 
 ## Additional dependencies
 
-[Lucide](https://lucide.dev/license) supplies component icons under ISC and MIT terms. [Vite](https://github.com/vitejs/vite) is an MIT-licensed build tool. [Playwright](https://github.com/microsoft/playwright) is used only in testing. The shield is a project-specific SVG. Exact package resolutions live in `package-lock.json` and `src-tauri/Cargo.lock`.
+[Lucide](https://lucide.dev/license) supplies component icons under its ISC license. [Vite](https://github.com/vitejs/vite) is an MIT-licensed build tool. [Playwright](https://github.com/microsoft/playwright) is used only in testing. The shield is a project-specific SVG. Exact package resolutions live in `package-lock.json` and `src-tauri/Cargo.lock`.
