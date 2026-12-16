@@ -1,0 +1,159 @@
+import { useState } from 'react'
+import { BadgeCheck, ChevronLeft, ChevronRight, CircleAlert, History, Laptop, Network, Radar, Router, Search, ShieldCheck, Trash2, Waypoints } from 'lucide-react'
+import type { L } from './charts'
+import { deviceState, displayName, findDevices, labelOf, type Device, type Profile, type Session, type Lan } from './lan'
+
+type Common = { t:L; profiles:Profile[] }
+type Props = Common & {
+  session:Session; lan:Lan; initial:string; focus:string
+  save:(id:string,name:string,trusted:boolean)=>boolean; clear:()=>void
+  connections:(ip:string)=>void
+}
+
+const stateName=(d:Device,t:L)=>({
+  reachable:t('Osiągalny wg systemu','OS reports reachable'),
+  static:t('Wpis stały','Static entry'),
+  cached:t('W pamięci','Cached'),
+  checking:t('System sprawdza','OS checking'),
+  stale:t('Niepotwierdzony','Stale entry'),
+  past:t('Poza tabelą','No longer listed')
+})[deviceState(d)]
+const time=(at:number)=>new Date(at).toLocaleTimeString('pl-PL',{hour12:false})
+const primary=(d:Device)=>d.entries.find(e=>e.ip.includes('.'))?.ip??d.entries[0].ip
+
+function DeviceIcon({device}:{device:Device}) {
+  return device.gateway?<Router/>:<Network/>
+}
+
+function RadarPlot({devices,selected,pick,profiles,t}:{devices:Device[];selected?:string;pick:(id:string)=>void}&Common) {
+  const count=devices.length
+  // Slots describe cache membership only. Distances and connecting lines are illustrative.
+  const positions=devices.map((_,i)=>{
+    const angle=-Math.PI/2+2*Math.PI*i/Math.max(count,1)
+    return {x:50+35*Math.cos(angle),y:48+35*Math.sin(angle)}
+  })
+  return <div className="radarPlot" role="group" aria-label={t('Radar sąsiadów','Neighbor radar')}>
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      {positions.map(({x,y},i)=><line key={devices[i].id} x1={50} y1={48} x2={x} y2={y}
+        className={selected===devices[i].id?'activeEdge':''} vectorEffect="non-scaling-stroke"/>)}
+    </svg>
+    <div className="here"><span><Laptop/></span><b>{t('Ten komputer','This computer')}</b></div>
+    {devices.map((d,i)=>{
+      const label=displayName(d,profiles)
+      const trusted=labelOf(d,profiles)?.trusted
+      return <button key={d.id} type="button" className={'deviceNode '+deviceState(d)}
+        aria-pressed={selected===d.id} onClick={()=>pick(d.id)}
+        aria-label={label+' · '+d.adapter+' · '+stateName(d,t)}
+        title={label+' · '+d.mac+' · '+stateName(d,t)}
+        style={{left:positions[i].x+'%',top:positions[i].y+'%'}}>
+        <span><DeviceIcon device={d}/>{trusted&&<BadgeCheck className="checkDot"/>}</span>
+        <b>{label}</b>
+      </button>
+    })}
+  </div>
+}
+
+function Details({d,profiles,t,save,connections,available}:{d:Device;available:boolean}&Pick<Props,'profiles'|'t'|'save'|'connections'>) {
+  const profile=labelOf(d,profiles)
+  const [name,setName]=useState(profile?.name??'')
+  const [trusted,setTrusted]=useState(profile?.trusted??false)
+  const dirty=(profile?.name??'')!==name.trim()||(profile?.trusted??false)!==trusted
+  const flag=Number.parseInt(d.mac.slice(0,2),16)&2
+  return <section className="card deviceDetails">
+    <div className="detailHeading">
+      <div className="deviceGlyph"><DeviceIcon device={d}/></div>
+      <div><h2>{profile?.name||(d.gateway?t('Brama domyślna','Default gateway'):primary(d))}</h2>
+        <p>{available?stateName(d,t):t('Ostatni odczyt','Previous reading')}</p></div>
+      {profile?.trusted&&<ShieldCheck className="ok"/>}
+    </div>
+    <dl>
+      <dt>MAC</dt><dd className="mono">{d.mac}</dd>
+      <dt>{t('Interfejs','Interface')}</dt><dd>{d.adapter}</dd>
+      <dt>{t('Pierwszy wpis','First listed')}</dt><dd>{time(d.first)}</dd>
+      <dt>{t('Ostatni wpis','Last listed')}</dt><dd>{time(d.last)}</dd>
+      {d.entries.map(e=><div key={e.ip} className="detailIP"><dt>{e.ip.includes(':')?'IPv6':'IPv4'}</dt>
+        <dd><button className="plain mono" title={t('Filtruj połączenia','Filter connections')} onClick={()=>connections(e.ip)}>{e.ip}</button></dd></div>)}
+    </dl>
+    <form onSubmit={e=>{e.preventDefault();if(dirty&&save(d.id,name,trusted))setName(name.trim())}}>
+      <label>{t('Własna nazwa','Device label')}
+        <input value={name} maxLength={48} onChange={e=>setName(e.target.value)}
+          placeholder={t('Nadaj nazwę…','Add a label…')}/></label>
+      <label className="trust"><input type="checkbox" checked={trusted} onChange={e=>setTrusted(e.target.checked)}/>
+        {t('Oznacz jako zaufane','Mark as trusted')}</label>
+      <div className="controls">
+        <button className="action primary" disabled={!dirty} type="submit">{t('Zapisz lokalnie','Save locally')}</button>
+        {profile&&<button type="button" className="action" onClick={()=>{if(save(d.id,'',false)){setName('');setTrusted(false)}}}>{t('Zapomnij','Forget')}</button>}
+      </div>
+    </form>
+    <p>{flag?t('Lokalnie nadany MAC może się zmieniać. ','Locally assigned MACs can change. '):''}
+      {t('Zapis obejmuje kartę, MAC i etykietę. Zaufanie to Twój opis, bez wpływu na zaporę.','Saves adapter, MAC and label. Trust is your annotation and has no firewall effect.')}</p>
+  </section>
+}
+
+export function Devices({session,lan,t,profiles,save,initial,focus,connections,clear}:Props){
+  const [query,setQuery]=useState(initial)
+  const [kind,setKind]=useState(focus?'session':'current')
+  const [adapter,setAdapter]=useState('')
+  const [id,pick]=useState(focus)
+  const [index,setIndex]=useState(0)
+  const [confirm,setConfirm]=useState(false)
+  const adapters=[...new Set(session.devices.map(d=>d.adapter))]
+  const list=findDevices(session.devices,profiles,query).filter(d=>
+    (!adapter||d.adapter===adapter)&&(kind==='current'?d.present:kind==='trusted'?labelOf(d,profiles)?.trusted:
+      kind==='unmarked'?!labelOf(d,profiles)?.trusted:kind==='past'?!d.present:true))
+  const pages=Math.ceil(list.length/8)
+  const selectedIndex=list.findIndex(d=>d.id===id)
+  const page=selectedIndex<0?Math.max(0,Math.min(index,pages-1)):Math.floor(selectedIndex/8)
+  const visible=list.slice(page*8,page*8+8)
+  const selected=visible.find(d=>d.id===id)??visible[0]
+  const reset=()=>{pick('');setIndex(0)}
+  const turn=(n:number)=>{setIndex(n);pick('')}
+  const isLive=lan.neighbors_ok
+  return <>
+    <div className="lanToolbar">
+      <label className="filter"><Search/><input type="search" value={query} onChange={e=>{setQuery(e.target.value);reset()}} placeholder={t('Nazwa, IP lub MAC','Name, IP or MAC')}/></label>
+      <select aria-label={t('Stan urządzeń','Device status')} value={kind} onChange={e=>{setKind(e.target.value);reset()}}>
+        <option value="current">{t('W tabeli','In table')}</option><option value="session">{t('Cała sesja','All session')}</option>
+        <option value="trusted">{t('Zaufane','Trusted')}</option><option value="unmarked">{t('Bez zaufania','Unmarked')}</option>
+        <option value="past">{t('Poza tabelą','No longer listed')}</option>
+      </select>
+      <select value={adapter} aria-label={t('Karta sieciowa','Adapter')} onChange={e=>{setAdapter(e.target.value);reset()}}>
+        <option value="">{t('Wszystkie karty','All adapters')}</option>{adapters.map(a=><option key={a}>{a}</option>)}
+      </select>
+      <span>{lan.source} · {time(lan.at)}</span>
+    </div>
+    {!!(lan.errors.length||lan.limited)&&<div className="warning"><CircleAlert/><div>
+      {!isLive?t('Odczyt nieudany. Pokazano ostatnią znaną tabelę.','Read failed. Showing the last known table.'):t('Częściowy odczyt.','Partial reading.')}
+      {lan.limited?' '+t('Limit 1024 wpisów.','1,024 entry limit.'):''} {lan.errors.join(' · ')}</div></div>}
+    <div className="lanColumns"><section className="card plotCard">
+      <div className="title"><h2><Radar/>{t('Radar urządzeń','Device radar')}<em>{list.length}</em></h2>
+        {pages>1&&<div className="pager">
+          <button disabled={!page} aria-label={t('Poprzednie','Previous')} onClick={()=>turn(page-1)}><ChevronLeft/></button>
+          {page+1}/{pages}
+          <button disabled={page+1>=pages} aria-label={t('Następne','Next')} onClick={()=>turn(page+1)}><ChevronRight/></button></div>}</div>
+      <RadarPlot devices={visible} selected={selected?.id} pick={pick} profiles={profiles} t={t}/>
+      <div className="legend"><span><i/>{t('Osiągalny','Reachable')}</span><span><i/>{t('Pozostałe wpisy','Other entries')}</span>
+        <span><Router/>{t('Brama','Gateway')}</span><span><BadgeCheck/>{t('Zaufane','Trusted')}</span></div>
+      <p>{t('Położenie jest umowne. Przerywane linie oznaczają wpisy w pamięci systemu. Kształt sieci i odległości pozostają nieznane.','Schematic layout. Dashed lines represent OS cache entries. Physical links and distances are unknown.')}</p>
+    </section>
+    {selected?<Details key={selected.id+JSON.stringify(labelOf(selected,profiles))} d={selected} t={t} save={save} connections={connections} profiles={profiles} available={isLive}/>:<section className="card info">
+      <h2><Waypoints/>{t('Brak pasujących wpisów','No matching entries')}</h2>
+      <p>{t('System poznaje sąsiadów podczas zwykłego korzystania z sieci. Pusta tabela nie wyklucza obecności innych urządzeń.','Your OS learns neighbors during normal network use. An empty table does not rule out other devices.')}</p>
+      {(query||kind!=='current'||adapter)&&<button className="action" onClick={()=>{setKind('current');setAdapter('');setQuery('');reset()}}>{t('Wyczyść filtry','Clear filters')}</button>}
+    </section>}</div>
+    {visible.length>0&&<section className="card table"><div className="title"><h2><Network/>{t('Urządzenia na tej stronie','Devices on this page')}</h2></div>
+      <div className="scroll"><table><thead><tr>{[t('Nazwa lub IP','Name or IP'),'MAC',t('Karta','Adapter'),t('Stan wpisu','Entry state'),t('Ostatni wpis','Last listed')].map(h=><th key={h}>{h}</th>)}</tr></thead>
+      <tbody>{visible.map(d=><tr key={d.id} className={selected?.id===d.id?'picked':''}>
+        <td><button className="plain" onClick={()=>pick(d.id)}>{displayName(d,profiles)} {labelOf(d,profiles)?.trusted&&<BadgeCheck className="ok"/>}</button></td>
+        <td className="mono">{d.mac}</td><td>{d.adapter}</td><td>{isLive?stateName(d,t):'—'}</td><td>{time(d.last)}</td>
+      </tr>)}</tbody></table></div></section>}
+    <section className="card info">
+      <div className="title"><h2><History/>{t('Pamięć urządzeń','Device memory')}<em>{profiles.length}</em></h2>
+        {profiles.length>0&&<button className="action" onClick={()=>setConfirm(true)}><Trash2/>{t('Wyczyść oznaczenia','Clear labels')}</button>}</div>
+      <p>{t('Odczyt pasywny co około 15 s. Czas wpisu wskazuje obecność w tabeli, a nie moment ostatniego połączenia. Wpisy usunięte z tabeli zostają w tej sesji do 8 godzin. Trwale zapisujesz tylko własne oznaczenia.','Passive reads roughly every 15 s. Times refer to cache observations, not the last connection. Removed entries stay in this session for up to 8 hours. Only your explicit labels persist.')}</p>
+      {confirm&&<div className="confirm"><p>{t('Usunąć wszystkie zapisane nazwy i oznaczenia zaufania?','Remove all saved names and trust labels?')}</p>
+        <button className="action" onClick={()=>{clear();setConfirm(false)}}>{t('Usuń','Remove')}</button> <button className="action" onClick={()=>setConfirm(false)}>{t('Anuluj','Cancel')}</button></div>}
+      {profiles.filter(p=>!session.devices.some(d=>d.id===p.id)).map(p=><div className="row savedLabel" key={p.id}><span>{p.name||'—'} · {JSON.parse(p.id).join(' · ')}</span><button className="link" onClick={()=>save(p.id,'',false)}>{t('Zapomnij','Forget')}</button></div>)}
+    </section>
+  </>
+}

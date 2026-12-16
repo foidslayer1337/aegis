@@ -1,19 +1,26 @@
 import { useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { invoke } from '@tauri-apps/api/core'
-import { Activity, ArrowRight, ChevronRight, CircleAlert, Command, Download, History, LayoutGrid, LoaderCircle, LockKeyhole, Monitor, Network, Pause, Play, RotateCw, Search, Settings2, Waypoints, X } from 'lucide-react'
+import { Activity, ArrowRight, Bell, Radar, Stethoscope, ChevronRight, CircleAlert, Command, Download, History, LayoutGrid, LoaderCircle, LockKeyhole, Monitor, Network, Pause, Play, RotateCw, Search, Settings2, Waypoints, X } from 'lucide-react'
 import mark from '../assets/mark.svg'
 import { useMonitor } from './useMonitor'
 import { validSettings, selectRate, type Point } from './model'
 import { Chart, clock, type L } from './charts'
 import { Adapters, Apps, Connections, HistoryView, Metrics, Preferences, SystemPanel, type Go, type Page } from './views'
+import { Devices } from './Devices'
+import { Diagnostics, Events, LanSummary } from './Insights'
+import { displayName, findDevices, profileKey, restoreLabels, updateProfile, type Profile } from './lan'
 import './theme.css'
+import './lan.css'
 
 const pages=[
   ['dashboard',LayoutGrid,'Przegląd','Overview'],
   ['system',Monitor,'System','System'],
   ['network',Activity,'Ruch sieciowy','Live traffic'],
   ['connections',Waypoints,'Połączenia','Connections'],
+  ['devices',Radar,'Urządzenia','Devices'],
+  ['diagnostics',Stethoscope,'Diagnostyka','Diagnostics'],
+  ['events',Bell,'Zdarzenia','Events'],
   ['history',History,'Historia','History'],
   ['settings',Settings2,'Ustawienia','Settings']
 ] as const
@@ -23,6 +30,11 @@ function load(){
 }
 function App(){
   const [cfg,setCfg]=useState(load)
+  const [profiles,setProfiles]=useState<Profile[]|null>(()=>{
+    try{return restoreLabels(localStorage.getItem(profileKey))}catch{return null}
+  })
+  const [focus,setFocus]=useState('')
+  const [seen,setSeen]=useState(0)
   const [page,setPage]=useState<Page>('dashboard')
   const [query,setQuery]=useState('')
   const [paused,setPaused]=useState(false)
@@ -36,12 +48,30 @@ function App(){
   const scroller=useRef<HTMLElement>(null)
   const dialog=useRef<HTMLDialogElement>(null)
   const searchInput=useRef<HTMLInputElement>(null)
-  const {snapshot:s,series,error,days,retryNow,configure}=useMonitor(cfg.interval,paused)
+  const {snapshot:s,series,session,error,days,retryNow,configure}=useMonitor(cfg.interval,paused)
   const t:L=(a,b)=>cfg.en?b:a
   const active=pages.find(([id])=>id===page)!
   const go:Go=(id,q='')=>{
-    setPage(id);setQuery(q);setPalette(false);setSearch('');setAdapter('')
+    setPage(id);setQuery(q);setFocus('');setPalette(false);setSearch('');setAdapter('')
     scroller.current?.scrollTo(0,0)
+  }
+  const selectDevice=(id:string)=>{go('devices');setFocus(id)}
+  const lastChange=session.log[0]?.at??0
+  useEffect(()=>{if(page==='events')setSeen(lastChange)},[lastChange,page])
+  const unread=page==='events'?0:session.log.filter(e=>e.at>seen).length
+  const storeLabels=(next:Profile[])=>{
+    try{
+      if(next.length)localStorage.setItem(profileKey,JSON.stringify(next))
+      else localStorage.removeItem(profileKey)
+      setProfiles(next)
+      notify(t('Zaktualizowano oznaczenia urządzeń','Device labels updated'))
+      return true
+    }catch{notify(t('Błąd zapisu lokalnego','Local storage failed'));return false}
+  }
+  const saveLabel=(id:string,name:string,trusted:boolean)=>{
+    if(!profiles)return false
+    try{return storeLabels(updateProfile(profiles,id,name,trusted))}
+    catch{notify(t('Limit 256 zapisanych oznaczeń','Limit of 256 saved labels'));return false}
   }
   useEffect(()=>{
     document.documentElement.lang=cfg.en?'en':'pl'
@@ -89,19 +119,21 @@ function App(){
   const selected=series.map(x=>selectRate(x,adapter))
   const term=search.trim().toLowerCase()
   const matchingPages=pages.filter(([, ,a,b])=>(a+' '+b).toLowerCase().includes(term))
+  const matchingDevices=term?findDevices(session.devices,profiles??[],term).slice(0,5):[]
   const matchingProcesses=term?s?.processes.filter(p=>(p.name+' '+p.pid).toLowerCase().includes(term)).slice(0,5)??[]:[]
   const status=error?t('Błąd odczytu','Read error'):paused?t('Pauza','Paused'):s?t('Na żywo','Live'):t('Łączenie','Starting')
   return <div id="shell" className={cfg.color+(cfg.quiet?' quiet':'')}>
     <aside><div className="brand"><img src={mark} alt=""/><span>AEGIS</span></div>
       <nav>{pages.map(([id,Icon,pl,en],i)=><div key={id}>
-        {(i===0||i===2||i===4)&&<small>{[t('Monitor','Monitor'),t('Sieć','Network'),t('Narzędzia','Tools')][i/2]}</small>}
+        {(i===0||i===2||i===6)&&<small>{[t('Monitor','Monitor'),t('Sieć','Network'),t('Narzędzia','Tools')][i===6?2:i/2]}</small>}
         <button data-nav={id} title={t(pl,en)} aria-label={t(pl,en)} aria-current={page===id?'page':undefined} onClick={()=>go(id)}><Icon/><span>{t(pl,en)}</span></button>
       </div>)}</nav>
-      <div className="local"><LockKeyhole/><div><b>{t('Tryb lokalny','Local mode')}</b><p>AEGIS · 0.1.0</p></div></div>
+      <div className="local"><LockKeyhole/><div><b>{t('Tryb lokalny','Local mode')}</b><p>AEGIS · 0.2.0</p></div></div>
     </aside>
     <main ref={scroller}>
       <header><div className="crumb"><Monitor/><span>{t('Ten komputer','This computer')}</span><ChevronRight/>{t(active[2],active[3])}</div>
         <button className="search" onClick={()=>{setSearch('');setPalette(true)}}><Search/>{t('Szukaj','Search')}<kbd>Ctrl K</kbd></button>
+        <button className="icon bell" onClick={()=>go('events')} title={t('Zdarzenia','Events')} aria-label={t('Nieprzeczytane zdarzenia','Unread events')+' '+unread}><Bell/>{unread>0&&<b>{unread>99?'99+':unread}</b>}</button>
         <button className="icon" data-action="pause" disabled={!s} onClick={()=>setPaused(v=>!v)} aria-label={paused?t('Wznów','Resume'):t('Wstrzymaj','Pause')} title={paused?t('Wznów','Resume'):t('Wstrzymaj','Pause')}>{paused?<Play/>:<Pause/>}</button>
       </header>
       <article key={page}>
@@ -122,6 +154,7 @@ function App(){
           {(page==='dashboard'||page==='system')&&<Metrics s={s} data={data} t={t}/>}
           {page==='dashboard'&&<>
             <div className="split dashboard"><Chart points={data} range={range} setRange={setRange} t={t}/><Apps s={s} t={t} go={go}/></div>
+            <LanSummary s={s} session={session} t={t} go={go}/>
             <Adapters s={s} t={t} compact choose={choose}/>
           </>}
           {page==='system'&&<SystemPanel s={s} t={t} go={go} query={query} setQuery={setQuery}/>}
@@ -131,6 +164,14 @@ function App(){
             <Adapters s={s} t={t} choose={choose}/>
           </>}
           {page==='connections'&&<Connections s={s} t={t} query={query} setQuery={setQuery}/>}
+          {page==='devices'&&<>
+            {!profiles&&<div className="warning" role="alert">{t('Nie udało się odczytać oznaczeń. Zapis zablokowany.','Unreadable labels. Saving disabled.')}
+              <button onClick={()=>{if(window.confirm(t('Usunąć nieczytelne oznaczenia?','Delete unreadable labels?')))storeLabels([])}}>{t('Wyczyść','Clear')}</button></div>}
+            <Devices key={focus} session={session} lan={s.lan} t={t} profiles={profiles??[]} initial={query} focus={focus}
+              save={saveLabel} clear={()=>storeLabels([])} connections={ip=>go('connections','ip:'+ip)}/>
+          </>}
+          {page==='diagnostics'&&<Diagnostics s={s} t={t} go={go}/>}
+          {page==='events'&&<Events session={session} t={t} go={go} profiles={profiles??[]} select={selectDevice}/>}
           {page==='history'&&<HistoryView t={t} days={days} go={go} save={save} at={s.point.at}/>}
         </>}
         {page==='settings'&&<Preferences t={t} days={days} configure={configure} cfg={cfg} setCfg={setCfg} notify={notify}/>}
@@ -143,6 +184,7 @@ function App(){
           const value=searchInput.current?.value.trim().toLowerCase()??''
           const match=pages.find(([, ,a,b])=>(a+' '+b).toLowerCase().includes(value))
           if(match)go(match[0])
+          else if(value&&matchingDevices.length===1)selectDevice(matchingDevices[0].id)
           else if(value)go('connections',value)
         }}>
           <Command/>
@@ -154,6 +196,7 @@ function App(){
           <button type="button" className="icon" aria-label="Esc" onClick={()=>setPalette(false)}><X/></button>
         </form>
         {matchingPages.map(([id,I,a,b])=><button key={id} onClick={()=>go(id)}><I/>{t(a,b)}<ArrowRight/></button>)}
+        {matchingDevices.map(d=><button key={d.id} onClick={()=>selectDevice(d.id)}><Radar/>{displayName(d,profiles??[])} · {d.mac}<ArrowRight/></button>)}
         {term&&<button onClick={()=>go('connections',term)}><Waypoints/>{t('Filtruj połączenia','Filter connections')} · {term}<ArrowRight/></button>}
         {matchingProcesses.map(p=><button key={p.pid} onClick={()=>go('system',String(p.pid))}><Monitor/>{p.name} · {p.pid}<ArrowRight/></button>)}
       </div>

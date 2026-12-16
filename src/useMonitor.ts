@@ -1,8 +1,10 @@
 import { invoke } from '@tauri-apps/api/core'
 import { useEffect, useRef, useState } from 'react'
+import { blank, observe } from './lan'
 import { tick, type Frame, type Tick, type Maybe } from './model'
 
 export function useMonitor(interval:number,paused:boolean) {
+  const [session,setSession]=useState(blank)
   const [snapshot,setSnapshot]=useState<Frame['sample']>()
   const [series,setSeries]=useState<Tick[]>([])
   const [error,setError]=useState('')
@@ -31,6 +33,7 @@ export function useMonitor(interval:number,paused:boolean) {
         setError('')
         const current=tick(sample)
         const restart=first
+        setSession(prev=>observe(prev,sample,restart))
         setSeries(prev=>[...(restart?[]:prev.filter(v=>v.p.at>sample.point.at-900000&&v.p.at<sample.point.at)),current].slice(-460))
         first=false
       }catch(e){
@@ -42,5 +45,5 @@ export function useMonitor(interval:number,paused:boolean) {
     void loop()
     return ()=>{cancelled=true;window.clearTimeout(timer)}
   },[paused,interval,retry])
-  return {snapshot,series,error,days,retryNow,configure}
+  return {snapshot,series,session,error,days,retryNow,configure}
 }

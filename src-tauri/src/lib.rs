@@ -1,4 +1,5 @@
 mod gpu;
+pub mod lan;
 pub mod history;
 mod rate;
 mod sockets;
@@ -33,6 +34,7 @@ pub struct Interface {
 #[derive(Serialize,Clone)]
 pub struct Snapshot {
     pub point:Point,
+    pub lan:lan::Lan,
     pub model:String,
     pub cores:usize,
     pub os:String,
@@ -54,6 +56,7 @@ pub struct Collector {
     refreshed:Option<Instant>,
     gpu:Gpu,
     meter:Meter,
+    lan:Option<(Instant, lan::Lan)>,
     os:String,
     last:Option<Instant>,
 }
@@ -67,7 +70,7 @@ impl Collector {
             networks:Networks::new().map_err(|e|e.to_string()),
             disks:Disks::new().map_err(|e|e.to_string()),
             sensors:Components::new().map_err(|e|e.to_string()),
-            refreshed:None, gpu:Gpu::new(),meter:Meter::default(),
+            refreshed:None, lan:None, gpu:Gpu::new(),meter:Meter::default(),
             os:System::long_os_version().unwrap_or_else(|_|std::env::consts::OS.to_string()),
             last:None,
         })
@@ -147,7 +150,13 @@ impl Collector {
             ram:(memory>0).then(||100.*used as f64/memory as f64),
             gpu,down:totals.map(|t|t.0),up:totals.map(|t|t.1),established,
         };
+        // Keep OS table snapshots separate from per-frame traffic counters.
+        let cache = self.lan.get_or_insert_with(|| (start, lan::Lan::read()));
+        if cache.0.elapsed().as_secs() >= 15 {
+            *cache = (start, lan::Lan::read());
+        }
         Snapshot{
+            lan:cache.1.clone(),
             point,os:self.os.clone(),cores,model:sys.cpus().first().map(|c|c.brand().to_string()).unwrap_or_default(),
             uptime:System::uptime().ok(),memory,used,disks,sensors,processes,adapters,
             sockets:tables.sockets,errors,
@@ -164,6 +173,7 @@ mod tests {
         assert!(first.point.cpu.is_none() && first.point.down.is_none());
         std::thread::sleep(std::time::Duration::from_millis(1100));
         let second=collector.sample(false);
+        assert_eq!(first.lan.at,second.lan.at);
         assert!(second.point.cpu.is_some_and(|n|(0.0..=100.0).contains(&n)));
         assert!(second.point.ram.is_some_and(|n|(0.0..=100.0).contains(&n)));
         assert!(second.processes.iter().any(|p|p.pid==std::process::id()));

@@ -1,0 +1,77 @@
+.bell{position:relative}
+.bell b{position:absolute;top:-6px;right:-7px;min-width:17px;border-radius:20px;padding:2px 4px;background:var(--accent);color:#091d1a;font:600 10px/13px system-ui}
+.card.lanSummary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:9px}
+.lanSummary button{display:flex;align-items:center;text-align:left;gap:12px;padding:12px 14px;color:var(--dim);font-size:13px;border-radius:9px}
+.lanSummary button:hover{background:#ffffff06;color:white}
+.lanSummary button svg:first-child,.eventRow>svg{color:var(--accent)}
+.lanSummary button b{font-size:18px;color:white;margin-left:auto;font-weight:500}
+.lanSummary button svg:last-child{width:14px}
+.lanToolbar,.detailHeading,.legend,.legend span,.trust,.eventRow{display:flex;align-items:center;gap:10px}
+.lanToolbar{flex-wrap:wrap}
+.lanToolbar select{max-width:230px;text-overflow:ellipsis}
+.lanToolbar>span,.diagnosis time,.eventRow time{font-size:12px;color:var(--faint);margin-left:auto}
+.lanColumns{display:grid;gap:16px;grid-template-columns:minmax(0,1.52fr) minmax(330px,1fr);align-items:start}
+.plotCard{background:radial-gradient(ellipse at 50% 43%,var(--soft),transparent 68%),#0e1315}
+.plotCard .pager{gap:7px;padding:0}
+.plotCard .pager button{padding:3px 6px;min-height:26px}
+.radarPlot{position:relative;width:min(100%,580px);height:364px;margin:12px auto;font-size:12px;isolation:isolate}
+.radarPlot:before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-radial-gradient(ellipse 52% 52% at 50% 48%,transparent 0 calc(22% - 1px),#b4d8da16 calc(22% - 1px) 22%),
+    radial-gradient(#b8dadd1a .75px,transparent 1px) center / 15px 15px;
+  mask-image:radial-gradient(ellipse closest-side,#000 65%,#0007 90%,transparent 109%)}
+.radarPlot>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.radarPlot line{stroke:#aec6cd50;stroke-dasharray:3 5;stroke-width:1}
+.radarPlot .activeEdge{stroke:var(--accent);opacity:.8}
+.here,.deviceNode{position:absolute;display:flex;align-items:center;flex-direction:column;transform:translate(-50%,-20px);gap:5px;border-radius:8px;max-width:26%}
+.here{left:50%;top:48%;color:var(--accent)}
+.here span,.deviceNode span,.deviceGlyph{height:40px;width:40px;border-radius:14px;background:#192125;border:1px solid #ffffff20;display:grid;place-items:center;position:relative}
+.here span,.deviceNode[aria-pressed=true] span{background:linear-gradient(var(--soft),var(--soft)),#101719;border-color:var(--accent);box-shadow:0 0 0 5px var(--soft),0 0 28px var(--soft)}
+.here span{border-radius:50%}
+.deviceNode span{color:var(--dim)}
+.deviceNode.reachable span,.deviceNode:hover span,.deviceGlyph{color:var(--accent)}
+.deviceNode:hover span{border-color:var(--accent)}
+.deviceNode[aria-pressed=true] b{color:var(--accent)}
+.deviceNode .checkDot{position:absolute;right:-5px;bottom:-3px;border-radius:50%;color:var(--blue);background:#101618;width:16px;height:16px}
+.deviceNode b,.here b{background:#0d1416ed;border-radius:5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:500;padding:2px 4px}
+.legend{justify-content:center;flex-wrap:wrap;gap:6px 15px;color:var(--dim);font-size:11px}
+.legend span{gap:5px}
+.legend i{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.legend span:nth-child(2) i{background:var(--dim)}
+.legend svg{width:14px}
+.legend span:last-child svg{color:var(--blue)}
+.plotCard p,.deviceDetails p{margin-top:14px;font-size:12px;line-height:1.55;color:var(--dim)}
+.detailHeading h2,.deviceDetails dd,.savedLabel,.eventRow,.addressRow{overflow-wrap:anywhere}
+.detailHeading p{margin:2px 0 0}
+.detailHeading>svg{margin-left:auto}
+.deviceGlyph{flex-shrink:0;background:var(--soft);border:0}
+.deviceDetails dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;font-size:12px;padding:17px 0;margin:18px 0;border-block:1px solid var(--line);max-height:254px;overflow:auto}
+.deviceDetails dt{color:var(--dim)}
+.deviceDetails dd{margin:0;text-align:right}
+.detailIP{display:contents}
+.deviceDetails .plain{text-align:right;color:var(--blue)}
+.deviceDetails form{font-size:12px}
+.deviceDetails label:first-child input{display:block;width:100%;border-radius:9px;background:#080b0c;border:1px solid var(--line);padding:10px 12px;margin-top:7px}
+.trust{margin:13px 0;cursor:pointer}
+.trust input{margin:0}
+.action.primary{color:#081c1b;background:var(--accent);font-weight:600}
+.action.primary:hover{filter:brightness(1.09)}
+.picked,.diagnosis{background:linear-gradient(100deg,var(--soft),#111619)}
+.savedLabel,.addressRow,.eventRow{padding:15px 0;border-top:1px solid var(--line);margin-top:14px}
+.savedLabel+.savedLabel,.addressRow+.addressRow,.eventRow+.eventRow{margin-top:0}
+.addressRow span{text-align:right}
+.savedLabel .link,.addressRow b{flex-shrink:0}
+.eventRow{display:grid;grid-template-columns:65px 22px minmax(0,1fr) 36px;column-gap:13px}
+.eventRow b{font-size:13px;font-weight:500}
+.eventRow p{margin:3px 0 0}
+.diagnosis .title{flex-wrap:wrap}
+.diagnosis svg{color:var(--accent)}
+@media(max-width:960px){
+  .lanColumns{grid-template-columns:minmax(0,1fr)}
+  .lanSummary button{padding:10px;gap:8px;font-size:12px}
+  .lanSummary button svg:last-child{display:none}
+}
+@media(max-height:760px){
+  nav small{margin-top:14px}
+  nav button{padding-block:10px}
+  .brand{padding-block:16px}
+}

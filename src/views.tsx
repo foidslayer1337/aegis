@@ -1,3 +1,4 @@
+import { matchesEndpoint } from './lan'
 import { useState, useEffect } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { ArrowDownLeft, ArrowUpRight, ArrowUpRight as Open, CircleHelp, Cpu, Database, Download, EthernetPort, Gauge, HardDrive, History, Layers, ListFilter, MemoryStick, Network, Search, Settings2, Thermometer, Waypoints } from 'lucide-react'
@@ -5,7 +6,7 @@ import { activity, bytes, daySpan, percent, speed, today, uptime, type Maybe, ty
 import { Spark, clock, type L } from './charts'
 
 type Base = {s:Snapshot; t:L}
-export type Page='dashboard'|'system'|'network'|'connections'|'history'|'settings'
+export type Page='dashboard'|'system'|'network'|'connections'|'devices'|'diagnostics'|'events'|'history'|'settings'
 export type Go=(page:Page,query?:string)=>void
 type Settings=ReturnType<typeof validSettings>
 export function Metrics({s,t,data}:Base&{data:Point[]}) {
@@ -78,7 +79,8 @@ export function Connections({s,t,query,setQuery}:Base&SearchProps){
   const name=(r:Socket)=>r.pid==null?'—':names.get(r.pid)||('PID '+r.pid)
   const rows=s.sockets.filter(r=>{
     const search=query.toLowerCase().trim()
-    const match=search.startsWith('pid:')?String(r.pid)===search.slice(4):[name(r),r.pid,r.local,r.remote,r.protocol,r.state].join(' ').toLowerCase().includes(search)
+    const match=search.startsWith('ip:')||search.startsWith('local:')?matchesEndpoint(r,search):
+      search.startsWith('pid:')?String(r.pid)===search.slice(4):[name(r),r.pid,r.local,r.remote,r.protocol,r.state].join(' ').toLowerCase().includes(search)
     return match&&(kind==='all'||r.state===kind||r.protocol===kind)
   }).sort((a,b)=>Number(b.state==='ESTABLISHED')-Number(a.state==='ESTABLISHED')||name(a).localeCompare(name(b)))
   const page=Math.min(index,Math.max(0,Math.ceil(rows.length/50)-1))

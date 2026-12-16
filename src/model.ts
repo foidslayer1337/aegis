@@ -1,10 +1,11 @@
+import type { Lan } from './lan'
 export type Maybe = number | null
 export type Point = { at: number; cpu: Maybe; ram: Maybe; gpu: Maybe; down: Maybe; up: Maybe; established: Maybe }
 export type Proc = { pid: number; name: string; started: number; memory: number; cpu: Maybe }
 export type Socket = { protocol: string; local: string; remote: string | null; state: string; pid: Maybe }
 export type Adapter = { name: string; ips: string[]; received: number; sent: number; rates: [number,number] | null }
 export type Snapshot = {
-  point: Point; os:string; model:string; cores:number; memory:number; used:number; uptime:Maybe
+  lan:Lan; point: Point; os:string; model:string; cores:number; memory:number; used:number; uptime:Maybe
   disks:[string,number,number][]; sensors:[string,number][]; processes:Proc[]; adapters:Adapter[]
   sockets:Socket[]; errors:string[]
 }
