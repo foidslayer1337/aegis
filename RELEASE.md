@@ -6,7 +6,7 @@
 - The desktop now uses a dark console layout, monospace typography for headings and telemetry, and stronger selection markers in both color themes.
 - The country database ships in the application. No endpoint addresses leave AEGIS for lookups. Results are approximate and reflect the included edition. VPNs and CDNs affect attribution. Counts describe sockets. They cannot measure bytes per country or identify attacks.
 
-IP Geolocation by [DB-IP](https://db-ip.com/), Country Lite, December 2026. Converted to a local interval index under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Simplified map from [Natural Earth](https://www.naturalearthdata.com/).
+IP Geolocation by [DB-IP](https://db-ip.com/), Country Lite. Converted to a local interval index under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Simplified map from [Natural Earth](https://www.naturalearthdata.com/).
 
 ### Installation
 

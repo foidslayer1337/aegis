@@ -1,6 +1,5 @@
 """Build-time only. Convert the licensed DB-IP Lite CSV into two sorted interval tables."""
 import csv
-import gzip
 import hashlib
 import io
 import ipaddress
@@ -9,13 +8,14 @@ import struct
 import sys
 import time
 import urllib.request
+import urllib.parse
 from pathlib import Path
 
-EDITION = "2026-12"
-URL = f"https://download.db-ip.com/free/dbip-country-lite-{EDITION}.csv.gz"
-SHA1 = "54e57bdfda449e0be2dc91c3331e1a6aa6f5d7ac"
+RELEASES = "https://github.com/sapics/ip-location-db/releases/download"
+URL = RELEASES + "/latest/dbip-country.csv"
+CHECKSUM = RELEASES + "/checksum/dbip-country.csv.sha256"
 SHA256 = ""
-ROWS = 711243
+ROWS = 900_000
 OUT = Path(__file__).resolve().parents[1] / "src-tauri" / "countries.bin"
 
 
@@ -37,13 +37,17 @@ def convert(stream):
     return struct.pack(">I", len(result[4]) // 10) + result[4] + result[6], count
 
 
-def fetch():
+def fetch(url, limit):
     for attempt in range(3):
         try:
-            with urllib.request.urlopen(URL, timeout=35) as response:
-                if not response.url.startswith("https://download.db-ip.com/"):
+            with urllib.request.urlopen(url, timeout=35) as response:
+                host = urllib.parse.urlsplit(response.url).hostname
+                if host not in ("github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"):
                     raise ValueError("Unexpected data host")
-                return response.read(12_000_000)
+                raw = response.read(limit + 1)
+                if len(raw) > limit:
+                    raise ValueError("Data exceeds the size limit")
+                return raw
         except OSError:
             if attempt == 2:
                 raise
@@ -51,17 +55,14 @@ def fetch():
 
 
 if __name__ == "__main__":
-    raw = Path(sys.argv[1]).read_bytes() if len(sys.argv) > 1 else fetch()
+    raw = Path(sys.argv[1]).read_bytes() if len(sys.argv) > 1 else fetch(URL, 45_000_000)
+    expected = SHA256 or fetch(CHECKSUM, 2048).decode("ascii").split()[0]
     digest = hashlib.sha256(raw).hexdigest()
     print("GEO: SHA-256", digest, "source bytes", len(raw), flush=True)
-    if hashlib.sha1(raw).hexdigest() != SHA1 or (SHA256 and digest != SHA256):
-        raise SystemExit("Unexpected DB-IP archive digest")
-    with gzip.open(io.BytesIO(raw)) as file:
-        data = file.read(45_000_000)
-    if len(data) >= 45_000_000:
-        raise SystemExit("DB-IP CSV too large")
-    blob, rows = convert(io.StringIO(data.decode("utf-8-sig"), newline=""))
-    if rows != ROWS:
+    if not re.fullmatch(r"[a-f0-9]{64}", expected) or digest != expected:
+        raise SystemExit("Unexpected DB-IP CSV digest")
+    blob, rows = convert(io.StringIO(raw.decode("utf-8-sig"), newline=""))
+    if not 100_000 <= rows <= ROWS:
         raise SystemExit(f"Unexpected row count {rows}")
-    print(f"GEO: DB-IP Lite {EDITION} verified {rows} ranges, {len(blob)} bytes")
+    print(f"GEO: DB-IP Lite verified {rows} ranges, {len(blob)} bytes")
     OUT.write_bytes(blob)

@@ -94,7 +94,7 @@ export function Atlas({t,peers,go,partial}:Props){
     </div>
     <p>{t('Aktywne TCP według kraju adresu IP. Kropki oznaczają kraje, ich rozmiar zależy od liczby połączeń. VPN i CDN mogą zniekształcać wynik. Lokalizacja serwera, kierunek i transfer są nieznane.','Established TCP by IP country. Marker size reflects connection count. VPNs and CDNs can affect results. Server location, direction and byte counts are unknown.')}</p>
     {missing&&<p>{t('Część krajów występuje tylko na liście w tej skali.','At this scale some regions only appear in the list.')}</p>}
-    <small>IP Geolocation by DB-IP · db-ip.com · 2026-12 · CC BY 4.0 · {t('indeks lokalny','local index')} · Natural Earth</small>
+    <small>IP Geolocation by DB-IP · db-ip.com · CC BY 4.0 · {t('indeks lokalny','local index')} · Natural Earth</small>
     <div className="atlasRows">
       <h2>{t('Połączenia TCP','TCP connections')}<em>{matched}</em></h2>
       {!rows.length?<p>{t('Brak pasujących aktywnych połączeń TCP.','No matching established TCP connections.')}</p>:
