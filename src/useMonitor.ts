@@ -5,7 +5,7 @@ import { blank, observe, mergeChanges, type Change } from './lan'
 import { advance, fresh, type Rules } from './alerts'
 import { tick, type Frame, type Tick, type Maybe } from './model'
 
-export function useMonitor(interval:number,paused:boolean,rules:Rules,onChanges:(events:Change[])=>void) {
+export function useMonitor(interval:number,paused:boolean,eco:boolean,rules:Rules,onChanges:(events:Change[])=>void) {
   const policies=useRef({rules,onChanges})
   policies.current={rules,onChanges}
   const [session,setSession]=useState(blank)
@@ -46,7 +46,7 @@ export function useMonitor(interval:number,paused:boolean,rules:Rules,onChanges:
       reading=true
       const revision=generation.current
       try {
-        const {sample,retention}=await invoke<Frame>('poll',{reset:first})
+        const {sample,retention}=await invoke<Frame>('poll',{reset:first,eco})
         if(cancelled)return
         const previous=latest.current
         const seen=observe(previous,sample,first)
@@ -77,6 +77,6 @@ export function useMonitor(interval:number,paused:boolean,rules:Rules,onChanges:
     }
     void loop()
     return ()=>{cancelled=true;window.clearTimeout(timer);document.removeEventListener('visibilitychange',visibility)}
-  },[paused,interval,retry])
+  },[paused,interval,eco,retry])
   return {snapshot,series,session,error,days,retryNow,configure}
 }

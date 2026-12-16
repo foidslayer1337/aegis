@@ -101,3 +101,11 @@ td { color: #cbd9dc; }
 @media (max-width: 960px) {
   .metric strong { font-size: 21px; }
 }
+
+.help h2 { margin-bottom: 10px; }
+.help details { border-top: 1px solid var(--line); padding: 11px 0; }
+.help summary { cursor: pointer; color: var(--dim); font-size: 13px; }
+.help summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.help details[open] summary { color: var(--accent); }
+.help details .action { margin-top: 10px; }
+.help .mono { user-select: all; overflow-wrap: anywhere; }

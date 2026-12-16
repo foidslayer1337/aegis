@@ -67,6 +67,15 @@ mod platform {
         (data.len() <= 65536).then_some(data)
     }
 
+    const SECURE_BOOT: &str = "/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c";
+
+    fn decode_secure_boot(blob: &[u8]) -> Option<i32> {
+        match blob {
+            [_,_,_,_,value @ (0|1)] => Some(i32::from(*value)),
+            _ => None,
+        }
+    }
+
     fn euid(data: &str) -> Option<i32> {
         let line = data.lines().find(|line| line.starts_with("Uid:"))?;
         let id = line.split_whitespace().nth(2)?.parse::<u32>().ok()?;
@@ -88,7 +97,23 @@ mod platform {
                 .filter(|v| (0..=expected).contains(v));
             checks.push(Check { id, source, value, expected });
         }
+        let value = File::open(SECURE_BOOT).ok().and_then(|file|{
+            let mut raw = Vec::new();
+            file.take(6).read_to_end(&mut raw).ok()?;
+            decode_secure_boot(&raw)
+        });
+        checks.push(Check { id:"secureboot", source:"efivarfs SecureBoot", value, expected:1 });
         Ok(Audit { at:crate::epoch(), checks })
+    }
+
+    #[cfg(test)]
+    #[test]
+    fn secure_boot_efi_variable_contains_attributes_and_one_byte() {
+        assert_eq!(decode_secure_boot(&[6,0,0,0,1]),Some(1));
+        assert_eq!(decode_secure_boot(&[6,0,0,0,0]),Some(0));
+        assert_eq!(decode_secure_boot(&[6,0,0,0,2]),None);
+        assert_eq!(decode_secure_boot(&[6,0,0,0,1,1]),None);
+        assert_eq!(decode_secure_boot(&[1]),None);
     }
 
     fn parse(data: &str, label: &str, out: &mut Dns) {
@@ -198,7 +223,7 @@ ConvertTo-Json -Compress -InputObject $rows
     const STATUS: &str = r#"
 $ErrorActionPreference = 'Stop'
 $WarningPreference = 'SilentlyContinue'
-$out = [ordered]@{standard=$null; domain=$null; private=$null; public=$null; defender=$null}
+$out = [ordered]@{standard=$null; domain=$null; private=$null; public=$null; defender=$null; secureboot=$null}
 try {
   $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
   $out.standard = [int](-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))
@@ -218,6 +243,10 @@ try {
     $out.defender = [int]$mp.RealTimeProtectionEnabled
   }
 } catch {}
+try {
+  $value = Get-ItemPropertyValue -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\SecureBoot\State' -Name 'UEFISecureBootEnabled' -ErrorAction Stop
+  if ($value -is [int] -and $value -in @(0,1)) { $out.secureboot = $value }
+} catch {}
 ConvertTo-Json -Compress -InputObject $out
 "#;
 
@@ -233,9 +262,10 @@ ConvertTo-Json -Compress -InputObject $out
         let data = query(STATUS)?;
         let values: serde_json::Value = serde_json::from_slice(&data).map_err(|_|"audit-format")?;
         let mut checks = vec![];
-        for id in ["standard","domain","private","public","defender"] {
+        for id in ["standard","domain","private","public","defender","secureboot"] {
             let source = match id {
                 "standard" => "WindowsPrincipal · Administrator",
+                "secureboot" => "UEFISecureBootEnabled (registry state)",
                 "defender" => "Get-MpComputerStatus · RealTimeProtectionEnabled",
                 _ => "Get-NetFirewallProfile · ActiveStore",
             };
@@ -265,7 +295,7 @@ mod tests {
     #[test]
     fn real_host_read_is_structured() {
         let result = audit().expect("host status");
-        assert_eq!(result.checks.len(),5);
+        assert_eq!(result.checks.len(),6);
         assert!(result.checks[0].value.is_some());
         assert!(result.checks.iter().filter(|c| c.value.is_some()).count() >= 2);
         let config = dns().expect("resolver configuration");

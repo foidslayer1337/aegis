@@ -1,3 +1,4 @@
+import { Help } from './Help'
 import { version } from '../package.json'
 import { SettingsBackup } from './SettingsBackup'
 import { HistoryPrivacy } from './ActivityLog'
@@ -48,7 +49,7 @@ function load(){
   try{return validSettings(JSON.parse(localStorage.getItem('prefs')??'{}'))}
   catch{return validSettings({})}
 }
-function App({startEco}:{startEco:boolean}){
+function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
   const [override,forceEco]=useState(startEco)
   const [cfg,setCfg]=useState(load)
   const [profiles,setProfiles]=useState<Profile[]|null>(()=>{
@@ -76,7 +77,7 @@ function App({startEco}:{startEco:boolean}){
   const eco=override||cfg.eco
   const alerts=useNotices(t,cfg.en,profiles??[],notify)
   const interval=cadence(cfg.interval,eco,false)
-  const {snapshot:s,series,session,error,days,retryNow,configure}=useMonitor(interval,paused,alerts.rules,alerts.onChanges)
+  const {snapshot:s,series,session,error,days,retryNow,configure}=useMonitor(interval,paused,eco,alerts.rules,alerts.onChanges)
   useEffect(()=>{
     if(page==='settings'&&query==='notices')document.querySelector('.notices')?.scrollIntoView({block:'start'})
   },[page,query])
@@ -132,7 +133,7 @@ function App({startEco}:{startEco:boolean}){
     return ()=>clearTimeout(handle)
   },[notice])
   useEffect(()=>{
-    if(series.length===(startEco?8:16) && s?.point.cpu!=null && s.memory>0 && s.processes.length && s.adapters.length && document.querySelector('.metric')){
+    if(smokeTicks!==null && series.length===smokeTicks && s?.point.cpu!=null && s.memory>0 && s.processes.length && s.adapters.length && document.querySelector('.metric')){
       void invoke('rendered').catch(e=>notify(String(e)))
     }
   },[series.length])
@@ -187,6 +188,8 @@ function App({startEco}:{startEco:boolean}){
             {s.adapters.map(a=><option key={a.name}>{a.name}</option>)}</select>
             <button className="action" disabled={exporting||!selected.length} onClick={()=>save(selected.filter(p=>p.at>=s.point.at-range*1000))}><Download/>CSV</button></div>}
           {page==='dashboard'&&s&&<span className="os">{s.os}</span>}
+          {s&&(page==='system'||page==='connections'||page==='map')&&
+            <span className="os">{t('Odczyt procesów i TCP','Process and TCP snapshot')} · {clock(s.inventory_at)}</span>}
         </div>
         {error&&<div className="warning" role="alert"><CircleAlert/><div>{t('Odczyt przerwany. ','Sampling interrupted. ')}{error}</div><button onClick={()=>{setPaused(false);retryNow()}}><RotateCw/>{t('Ponów','Retry')}</button></div>}
         {s?.errors.length?<div className="warning"><CircleAlert/><div><button onClick={()=>setDetail(v=>!v)}>{t('Część danych jest niedostępna','Some data is unavailable')} ({s.errors.length}) · {detail?t('Ukryj','Hide'):t('Szczegóły','Details')}</button>{detail&&s.errors.map((e,i)=><p key={i}>{e}</p>)}</div></div>:null}
@@ -226,6 +229,7 @@ function App({startEco}:{startEco:boolean}){
             setCfg={next=>{if(override&&next.eco){setCfg({...next,eco:cfg.eco})}else{forceEco(false);setCfg(next)}}} notify={notify}/>
           {!!days&&<HistoryPrivacy t={t} at={s?.point.at??Date.now()}/>}
           <Notices controls={alerts} t={t} at={Date.now()}/>
+          <Help t={t} go={go}/>
           <SettingsBackup cfg={cfg} rules={alerts.rules} t={t} notify={notify}
             apply={backup=>{
               const old=localStorage.getItem('prefs')
@@ -272,4 +276,7 @@ function App({startEco}:{startEco:boolean}){
   </div>
 }
 const root=createRoot(document.getElementById('root')!)
-void invoke<boolean>('start_eco').catch(()=>false).then(startEco=>root.render(<App startEco={startEco}/>))
+void invoke<boolean>('start_eco').catch(()=>false).then(async startEco=>{
+  const smokeTicks=await invoke<number|null>('smoke_ticks',{eco:startEco}).catch(()=>null)
+  root.render(<App startEco={startEco} smokeTicks={smokeTicks}/>)
+})

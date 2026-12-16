@@ -34,7 +34,7 @@ print("REPORT: PDF parsed and rendered, 24 labels confirmed, JSON/CSV values mat
 
 audit = json.loads(Path("audit.local.json").read_text())
 assert audit["schema"] == "aegis.audit.v1"
-assert len(audit["checks"]) == 5
+assert len(audit["checks"]) == 6
 with open("audit.local.csv", encoding="utf-8", newline="") as file:
     audits = list(csv.DictReader(file))
 assert len(audits) == len(audit["checks"])

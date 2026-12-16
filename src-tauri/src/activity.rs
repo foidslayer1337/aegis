@@ -27,6 +27,8 @@ pub struct Device {
 pub struct Context {
     pub at:i64,
     pub network_at:i64,
+    #[serde(default)]
+    pub inventory_at:Option<i64>,
     pub tcp_complete:bool,
     pub devices_complete:bool,
     pub peers:Vec<Peer>,
@@ -103,7 +105,7 @@ pub fn capture(s:&Snapshot)->Context{
     let devices=nodes.into_iter().take(LIMIT).map(|((name,mac),ips)|Device{
         adapter:limited(name,72),mac:limited(mac,17),ips
     }).collect();
-    Context{at:s.point.at,network_at:s.lan.at,tcp_complete:complete,devices_complete,peers,devices}
+    Context {at:s.point.at,network_at:s.lan.at,inventory_at:Some(s.inventory_at),tcp_complete:complete,devices_complete,peers,devices}
 }
 
 pub fn write(db:&Connection,mut value:Context)->rusqlite::Result<()>{
@@ -129,7 +131,7 @@ mod tests{
         assert!(!active(&db).unwrap());
         let at=100_000_000;
         db.execute("INSERT INTO detail_preferences VALUES(1,1)",[]).unwrap();
-        let data=Context{at,network_at:at,tcp_complete:true,devices_complete:true,
+        let data=Context{at,network_at:at,inventory_at:None,tcp_complete:true,devices_complete:true,
             devices:vec![],peers:vec![Peer{process:Some("test".into()),remote:"192.0.2.1:443".into(),pid:Some(12),connections:2}]};
         write(&db,data).unwrap();
         assert_eq!(read(&db,at,at+1).unwrap().unwrap().peers[0].connections,2);

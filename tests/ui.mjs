@@ -9,7 +9,7 @@ const countries=JSON.parse(await readFile('countries.local.json','utf8'))
 const context=JSON.parse(await readFile('activity.local.json','utf8'))
 assert.equal(context.at,data.point.at)
 const checks=JSON.parse(await readFile('checks.local.json','utf8'))
-assert.equal(checks.read_checks.checks.length,5)
+assert.equal(checks.read_checks.checks.length,6)
 const historyRows=JSON.parse(await readFile('report.local.json','utf8')).periods
 assert.equal(historyRows.length,24)
 assert.equal(historyRows.filter(h=>h.count).length,1)
@@ -41,6 +41,7 @@ try {
         return 'Fixture response. No model used by this UI test.'
       }
       if(command==='locate')return Object.fromEntries(args.remotes.map(r=>[r,countries[r]??'unknown']))
+      if(command==='smoke_ticks')return null
       if(command==='start_eco')return false
       if(command==='notify_local') { if(args.test!==true)throw Error('Unexpected alert'); return }
       if(command==='set_tray') { window.tray=args.enabled; return }
@@ -104,7 +105,7 @@ try {
         }
         assert.equal(await page.locator('.checkRow.met').count(),checks.read_checks.checks.filter(c=>c.value===c.expected).length)
         assert.equal(await page.locator('.checkRow.unknown').count(),checks.read_checks.checks.filter(c=>c.value===null).length)
-        assert.equal(await page.locator('.checkRow').count(),5)
+        assert.equal(await page.locator('.checkRow').count(),6)
         await page.locator('.checkHero [data-clear]').click()
         assert.equal(await page.locator('.checkRow').count(),0)
       }
