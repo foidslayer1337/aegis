@@ -1,0 +1,12 @@
+node_modules/
+dist/
+target/
+src-tauri/gen/
+*.sqlite*
+*.csv
+*.pcap*
+.env*
+*.log
+*.pfx
+*.key
+.DS_Store
