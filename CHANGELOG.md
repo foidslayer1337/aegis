@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 · 2026-12-17 · Offline map, adapter topology and console styling
+
+- Added local IP country lookup for live and retained TCP data, with country, address family and process filters.
+- Added an adapter tree for current routes and cached neighbors. Ambiguous gateways stay unlinked.
+- Updated the desktop with monospace headings and readings, compact panels and stronger active navigation.
+
 ## 0.5.0 · 2026-12-16 · Calendar reports and activity history
 
 - Added 1, 7 and 30-day aggregate reports, measured byte increments and hour navigation.

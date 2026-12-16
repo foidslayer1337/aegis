@@ -78,3 +78,9 @@ The UI computes adjacent UTC boundaries from local calendar dates and supplies t
 The volume accumulator requires valid adapter rates, matching interface names, increasing counters and a bounded interval. A pause or gap above 30 seconds discards the unfinished batch. The next retained timestamp receives the entire batch, so an interval can cross a calendar boundary. The first reading and missing coverage remain unknown.
 
 Minute details use separate consent, a 24 KiB row bound and a strict 24-hour read window. Up to 24 established TCP groups and 24 observed neighbors are retained per snapshot. Only the selected timestamp is fetched. The worker prunes on startup, configuration and saved samples. The profile owner must protect the local SQLite file and backups.
+
+## Country index and interface topology
+
+A build-time script validates the upstream CSV checksum, row count, country code syntax and strictly sorted non-overlapping ranges for IPv4 and IPv6. Rust performs a binary search on packed intervals in the executable. Region classification distinguishes local, private, special and unknown endpoints. The desktop map uses the 1:110m Natural Earth projection and country label positions. It is loaded when requested.
+
+The adapter tree joins current OS route and neighbor observations by interface and exact gateway address. A route can have no next hop or no unique matching neighbor. Lines stand for adapter membership. Traffic totals stay separate from country and topology counts.

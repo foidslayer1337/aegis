@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Frontend unit tests | Byte formatting, zero values, graph gaps, socket grouping, settings validation, adapter isolation, date boundaries, dual-stack grouping, missing tables, session changes, label validation, exact address filters, grouping, alert categories, thresholds, quiet hours, Eco cadence, coverage and DNS comparison | Pure calculations only |
 | Rust library tests | Real CPU, RAM, interface deltas, socket ownership on a test loopback pair, UDP binding, counter resets, SQLite retention, native route/neighbor reads and manual check results against a real host | Each platform runs only its own native tests |
-| UI integration | The production bundle renders a real Linux runner snapshot, all eleven views fit at 1280 and 820 px, route and radar counts match, manual check and DNS controls, Eco, tray preference, pause, filters, search and translation respond, and a label survives reload and can be forgotten when devices are present | The test uses a fixed local IPC response and Chromium |
+| UI integration | The production bundle renders a real Linux runner snapshot, all twelve views fit at 1280 and 820 px, route and radar counts match, manual check and DNS controls, Eco, tray preference, pause, filters, search and translation respond, and a label survives reload and can be forgotten when devices are present | The test uses a fixed local IPC response and Chromium |
 | Desktop smoke test | The built app launches and its webview receives and renders actual OS measurements over IPC for sixteen default ticks and eight Eco ticks, then the native test creates, updates and hides the tray icon | Windows runner and Linux Xvfb only |
 | Packaging | Required file patterns exist and the release stage sees four build artifacts | Neither installer execution nor driver compatibility is covered |
 
@@ -61,3 +61,7 @@ The target of less than 150 MB RAM and 1–2% idle CPU needs a longer run on rep
 The measurement example uses an in-memory SQLite database. It exports a single native sample in a 24-slot UTC window. On Linux, `python scripts/verify_report.py` compares the numeric JSON and CSV fields and checks a one-page PDF with Poppler (`poppler-utils`). The browser test uses a stub IPC bridge to verify the report controls, all formats, hour navigation, saved details and the separate consent and deletion controls. In production the period boundaries are local. Test spring and autumn transitions with `TZ=Europe/Warsaw npm test`.
 
 On a disposable profile try enabling history, collecting two samples and verifying that old aggregate rows remain without details. Confirm detail logging and wait for a fresh observation. Check the timestamp, disable details and verify that aggregate history remains. Turn off history to clear all retained rows. Exports are independent.
+
+## Connection map and topology
+
+Run `npm test` for endpoint grouping, IP family and process filters, map dimensions and route joins. Native tests check search boundaries, missing ranges, private and special-use ranges, and real indexed IPv4 and IPv6 entries. On Linux, Chromium opens the live and retained map and the adapter tree from a native runner snapshot. Layout is checked at 1280 and 820 pixels.

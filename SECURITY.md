@@ -35,3 +35,7 @@ Device names and trust labels are optional and stored separately from SQLite in 
 - If reporting a bug, include the version, OS, steps and the error text with identifying data removed. Do not attach raw socket exports, full activity logs or credentials. Use the private repository's security channel if available.
 
 Before a stable release, review the dependency graph and bundled notices, sign distributables, validate the update path and run acceptance tests on physical machines.
+
+## Offline country mapping
+
+The map uses a build-time DB-IP Lite index and a bundled Natural Earth projection. Runtime classification checks only literal socket endpoints. It never queries DNS, makes internet requests, or matches an address against a threat feed. Unknown and local scopes remain explicit. Opening a retained minute reads the same data already available in its local detail view. The runner's private fixture `countries.local.json` is excluded from distribution.

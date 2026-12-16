@@ -8,9 +8,9 @@
 
 A local-first desktop monitor for Windows 11 and Linux. Follow a burst of network traffic, identify applications holding TCP connections, review devices your OS has encountered, and inspect system load without sending your activity to a service.
 
-[Download 0.5.0](https://github.com/foidslayer1337/aegis/releases/tag/v0.5.0) · [Raport po polsku](docs/REPORT-0.5.0.pl.md) · [Install and build](docs/installation.md) · [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Changes](CHANGELOG.md)
+[Download 0.6.0](https://github.com/foidslayer1337/aegis/releases/tag/v0.6.0) · [Raport po polsku](docs/REPORT-0.6.0.pl.md) · [Install and build](docs/installation.md) · [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Changes](CHANGELOG.md)
 
-## Desktop preview · 0.5.0
+## Desktop preview · 0.6.0
 
 | View | What you can do |
 | --- | --- |
@@ -19,6 +19,7 @@ A local-first desktop monitor for Windows 11 and Linux. Follow a burst of networ
 | Live traffic | Inspect download and upload rates per adapter. Hover the chart to read a sample. Export the visible window as CSV. |
 | Connections | Filter local TCP and UDP sockets by address, name, PID, protocol or state. Type `pid:123` to match one PID or `ip:192.0.2.1` for an exact local or remote IP. |
 | Devices | Explore a passive neighbor radar, filter by adapter or status and give a device a local alias or trust label. Select an address for matching sockets. |
+| Connection map | Filter observed TCP connections by IP family, country or application. Country lookups use a bundled offline index. |
 | Diagnostics | Review adapter addresses and default routes with guidance for configuration issues. Read configured DNS addresses on demand and compare two readings. |
 | Protection | Run five read-only platform checks and see the evidence, number of verified settings and review guidance. |
 | Events | Follow new and returning entries, default gateway changes and newly observed wildcard TCP listeners. Search observations, filter entries to review, inspect evidence and follow the suggested checks. |
@@ -30,7 +31,7 @@ The default UI is Polish. Switch to English under **Ustawienia → Język**. Pre
 
 ## Reading the radar
 
-Select **Urządzenia** to see a page of up to eight devices. Click a node to inspect its IPv4 and IPv6 addresses. The first and last times refer to observations of the OS table. An entry can remain cached after a device is disconnected. Unobserved devices can be missing. Spacing and dashed lines are illustrative. No active probes, DNS lookups, network topology inference or distance measurements are used.
+Select **Urządzenia** to see a page of up to eight devices. Click a node to inspect its IPv4 and IPv6 addresses. The first and last times refer to observations of the OS table. An entry can remain cached after a device is disconnected. Unobserved devices can be missing. Spacing and dashed lines are illustrative. The topology panel groups routes and cached neighbors by adapter. It links a route to a neighbor only when the gateway address and interface have a single match. Physical links are unknown.
 
 The cache refreshes on the first poll at least 15 seconds after the previous read. Use **Diagnostyka** for IP configuration and **Zdarzenia** for the session log. An unknown device or a newly observed listener is a reason to check context. Neither implies an attack. Internet and DNS reachability are untested.
 
@@ -47,7 +48,7 @@ Use **Zdarzenia → Ustaw alerty** to opt into desktop notifications. Choose eve
 
 Optional CPU, RAM, download and upload limits create a log entry after three consecutive qualifying readings. A sustained episode triggers once and rearms below 90% of the limit. Recording thresholds and sending desktop messages are independent. Events remain local and unverified by external services.
 
-Start with `--eco` to try Eco for one session without changing the saved preference. The [stage report](docs/REPORT-0.5.0.pl.md) compares both profiles in short native launch tests.
+Start with `--eco` to try Eco for one session without changing the saved preference. The [stage report](docs/REPORT-0.6.0.pl.md) compares both profiles in short native launch tests.
 
 ## Measurement boundaries
 
@@ -83,6 +84,8 @@ npm run tauri -- dev
 
 [Verification guide](docs/verification.md) · [Private release process](docs/releases.md) · [Desktop pipeline](https://github.com/foidslayer1337/aegis/actions/workflows/desktop.yml)
 
-The [release report](docs/REPORT-0.5.0.pl.md) includes measurements from two virtual machines. The app exceeded its memory target, and Linux CPU use under Xvfb needs further work.
+The [release report](docs/REPORT-0.6.0.pl.md) includes measurements from two virtual machines. The app exceeded its memory target, and Linux CPU use under Xvfb needs further work.
 
 Private development preview. No redistribution license is granted for the application. Third-party dependencies retain their respective licenses.
+
+IP Geolocation by [DB-IP](https://db-ip.com/), Country Lite, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Simplified 1:110m map from [Natural Earth](https://www.naturalearthdata.com/), v5.1.2.
