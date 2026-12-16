@@ -2,6 +2,8 @@
 
 use aegis::{epoch, history::{History,Point}, Collector, Snapshot};
 use rusqlite::Connection;
+use aegis::reports::{Slot,Bucket};
+use aegis::activity::{Context as Minute,Usage};
 use serde::Serialize;
 use std::{io::Write, path::PathBuf, sync::mpsc::{self,SyncSender}, time::Duration};
 use tauri::Manager;
@@ -17,6 +19,10 @@ enum Task {
     Read(bool,Reply<Frame>),
     History(i64,i64,Reply<Vec<Point>>),
     Configure(u8,Reply<()>),
+    Report(Vec<Slot>,Reply<Vec<Bucket>>),
+    Usage(Reply<Usage>),
+    Details(bool,Reply<Usage>),
+    Minute(i64,Reply<Option<Minute>>),
 }
 struct Worker(SyncSender<Task>);
 
@@ -45,8 +51,11 @@ fn worker(path:Answer<PathBuf>)->std::io::Result<Worker>{
                         let retention=match &mut store {
                             Ok(db)=>match db.retention(){
                                 Ok(days)=>{
+                                    if days>0 {
+                                        db.volume.update(sample.point.at,&sample.adapters,reset);
+                                    }
                                     if !reset && days>0 {
-                                        if let Err(e)=db.save(&sample.point,days){
+                                        if let Err(e)=db.save_frame(&sample,days){
                                             sample.errors.push(format!("SQLite: {e}"));
                                         }
                                     }
@@ -63,6 +72,22 @@ fn worker(path:Answer<PathBuf>)->std::io::Result<Worker>{
                 Task::History(from,until,reply)=>{
                     let _=reply.send(store.as_ref().map_err(Clone::clone)
                         .and_then(|db|db.list(from,until).map_err(|e|e.to_string())));
+                }
+                Task::Usage(reply)=>{
+                    let _=reply.send(store.as_ref().map_err(Clone::clone)
+                        .and_then(|db|db.usage(epoch()).map_err(|e|e.to_string())));
+                }
+                Task::Minute(at,reply)=>{
+                    let _=reply.send(store.as_ref().map_err(Clone::clone)
+                        .and_then(|db|db.read_context(at,epoch()).map_err(|e|e.to_string())));
+                }
+                Task::Details(enabled,reply)=>{
+                    let _=reply.send(store.as_mut().map_err(|e|e.clone())
+                        .and_then(|db|db.set_details(enabled,epoch()).map_err(|e|e.to_string())));
+                }
+                Task::Report(slots,reply)=>{
+                    let _=reply.send(store.as_ref().map_err(Clone::clone)
+                        .and_then(|db|db.report(&slots).map_err(|e|e.to_string())));
                 }
                 Task::Configure(days,reply)=>{
                     let _=reply.send(store.as_mut().map_err(|e|e.clone())
@@ -87,6 +112,46 @@ async fn poll(state:tauri::State<'_,Worker>,reset:bool)->Answer<Frame>{
 async fn history(state:tauri::State<'_,Worker>,from:i64,until:i64)->Answer<Vec<Point>>{
     if from<0 || until<=from || until-from>90_000_000{return Err("Invalid date range".into());}
     ask(&state,|r|Task::History(from,until,r)).await
+}
+#[tauri::command]
+async fn context_usage(state:tauri::State<'_,Worker>)->Answer<Usage>{
+    ask(&state,Task::Usage).await
+}
+#[tauri::command]
+async fn set_context(state:tauri::State<'_,Worker>,enabled:bool)->Answer<Usage>{
+    ask(&state,|r|Task::Details(enabled,r)).await
+}
+#[tauri::command]
+async fn read_context(state:tauri::State<'_,Worker>,at:i64)->Answer<Option<Minute>>{
+    if at<0{return Err("Invalid time".into())}
+    ask(&state,|r|Task::Minute(at,r)).await
+}
+#[tauri::command]
+async fn report(state:tauri::State<'_,Worker>,slots:Vec<Slot>)->Answer<Vec<Bucket>> {
+    if !Slot::valid(&slots) {return Err("Invalid time window".into());}
+    ask(&state,|r|Task::Report(slots,r)).await
+}
+
+#[tauri::command]
+async fn export_report(app:tauri::AppHandle,state:tauri::State<'_,Worker>,slots:Vec<Slot>,format:String)->Answer<String>{
+    if !matches!(format.as_str(),"csv"|"json"|"pdf"){return Err("Unknown format".into());}
+    let data=report(state,slots).await?;
+    if data.iter().all(|r|r.count==0){return Err("No recorded samples".into());}
+    let path=app.path().download_dir().map_err(|e|e.to_string())?
+        .join(format!("AEGIS-report-{}.{}",epoch(),format));
+    tauri::async_runtime::spawn_blocking(move||->Answer<String>{
+        let bytes=aegis::documents::encode(&data,&format)?;
+        let mut options=std::fs::OpenOptions::new();
+        options.create_new(true).write(true);
+        #[cfg(unix)] {use std::os::unix::fs::OpenOptionsExt; options.mode(0o600);}
+        let mut file=options.open(&path).map_err(|e|e.to_string())?;
+        if let Err(e)=file.write_all(&bytes).and_then(|_|file.sync_all()) {
+            drop(file);
+            let _=std::fs::remove_file(&path);
+            return Err(e.to_string());
+        }
+        Ok(path.display().to_string())
+    }).await.map_err(|e|e.to_string())?
 }
 #[tauri::command]
 async fn configure(state:tauri::State<'_,Worker>,days:u8)->Answer<()>{
@@ -221,7 +286,7 @@ fn main() {
             app.manage(worker(app.path().app_local_data_dir().map_err(|e|e.to_string()))?);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![poll,history,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
+        .invoke_handler(tauri::generate_handler![poll,history,report,export_report,context_usage,set_context,read_context,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
         .run(tauri::generate_context!())
         .expect("AEGIS desktop initialization failed");
 }

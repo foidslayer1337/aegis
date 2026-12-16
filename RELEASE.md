@@ -1,9 +1,11 @@
-## AEGIS 0.4.0 · Alerts and power profiles
+## AEGIS 0.5.0 · Reports and history
 
-- **Settings → Desktop notifications** lets you opt into generic local messages, choose categories, exclude trusted devices, mute for an hour or set quiet hours. System messages contain no addresses, device names, PIDs or measurements. The manual test ignores quiet hours.
-- **Alert thresholds** can log sustained CPU, RAM, download and upload readings. Limits are disabled by default. Three consecutive qualifying samples trigger one entry, with a lower reset threshold.
-- **Events** now supports search, review filters, evidence and suggested follow-up. The overview includes the most recent event and coverage from the last manual protection check.
-- Both platforms accept `--eco` for one launch. CI opens the native application in both configurations.
+- **Raporty / Reports** offers day, seven-day and 30-day windows with local calendar boundaries, including daylight saving changes. Choose a bar or table row to inspect the corresponding saved samples.
+- **Historia / History** can display one selected hour. Aggregate storage stays off by default. Choose a retention period in Settings to begin.
+- Download and upload byte totals use observed adapter counter changes through the last save. Missed intervals, paused sampling and unavailable counters are not estimated. Older samples have no byte totals. A VPN can cause overlap between adapters.
+- Export an English one-page PDF, JSON or CSV to Downloads. Reports contain aggregate statistics only. Clearing history also clears saved volumes.
+
+- New optional **Minute details** storage keeps selected process, remote TCP endpoint and neighbor observations for up to 24 hours. It is off by default. Enable it separately in Settings after choosing aggregate retention. Select a timestamp in History to inspect saved details. You can delete these details independently. They are never included in the aggregate exports.
 
 ### Installation
 

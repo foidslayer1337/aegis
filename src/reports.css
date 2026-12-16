@@ -1,0 +1,28 @@
+.reportEmpty{display:grid;justify-items:center;text-align:center;padding:46px}
+.reportEmpty>svg{width:34px;height:34px;color:var(--accent);margin-bottom:20px}
+.reportEmpty p{max-width:480px}
+.reportEmpty button{margin-top:14px}
+.reportTools,.focusSlot{display:flex;align-items:center;gap:15px;flex-wrap:wrap;font-size:12px}
+.reportTools .controls,.focusSlot button{margin-left:auto}
+.reportTools label,.reportTable .title span{font-size:12px;color:var(--dim)}
+.reportTools label input{margin-left:6px;color:white}
+.reportTools .seg button:disabled{opacity:1}
+.reportSummary{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.reportSummary>div{border-right:1px solid var(--line);padding-left:6px}
+.reportSummary>div:last-child{border:0}
+.reportSummary small{color:var(--dim);display:flex;gap:6px;align-items:center}
+.reportSummary strong{font-size:clamp(18px,1.8vw,25px);display:block;font-weight:550;margin-top:8px}
+.reportSummary div:first-child svg{color:var(--accent)}
+.reportSummary div:nth-child(2) svg{color:var(--blue)}
+.reportPlot .legend span:last-child i,.reportBars button i+i{background:var(--blue)}
+.reportBars{display:flex;height:188px;gap:2px;margin:20px 10px 38px;border-bottom:1px solid var(--line);background:repeating-linear-gradient(0deg,#ffffff0a 0 1px,transparent 1px 25%)}
+.reportBars button{flex:1;display:flex;align-items:end;justify-content:center;gap:2px;position:relative;min-width:0;border-radius:4px 4px 0 0}
+.reportBars button:hover,.reportBars button[aria-pressed=true]{background:var(--soft);box-shadow:0 1px var(--accent)}
+.reportBars button i{border-radius:3px 3px 0 0;width:33%;background:var(--accent)}
+.reportBars .gap:before{content:'';position:absolute;bottom:2px;width:5px;height:2px;background:var(--faint)}
+.reportBars small{position:absolute;top:calc(100% + 9px);font-size:10px;color:var(--dim);white-space:nowrap;pointer-events:none}
+.focusSlot{padding:14px;background:#ffffff04;border:1px solid var(--line);border-radius:11px;gap:24px}
+.focusSlot p{margin:4px 0 0}
+.focusSlot b{font-weight:550}
+@media(max-width:960px){.reportSummary small{font-size:10px}.focusSlot{gap:12px}.reportTools{gap:8px}}
+@media(max-width:980px){.table .title:has([data-history-hour]){flex-wrap:wrap}.reportTable .title{flex-wrap:wrap}}

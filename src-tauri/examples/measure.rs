@@ -4,6 +4,8 @@ use std::{time::{Duration,Instant},thread::sleep};
 fn main() {
     let output=std::env::args().nth(1);
     let mut collector=Collector::new().expect("collector");
+    let mut report_points=Vec::new();
+    let mut volume=aegis::reports::Volume::default();
     let mut cpu=0.;
     let mut max_rss=0;
     let mut wall=0.;
@@ -17,14 +19,37 @@ fn main() {
             cpu+=process.cpu.expect("CPU");
             max_rss=max_rss.max(process.memory);
         }
+        if output.is_some(){
+            volume.update(sample.point.at,&sample.adapters,i==0);
+            report_points.push(sample.point.clone());
+        }
         if i==10 {
             if let Some(path)=output.as_ref() {
+                let snapshot=aegis::activity::capture(&sample);
+                std::fs::write("activity.local.json",serde_json::to_vec(&snapshot).unwrap()).unwrap();
                 std::fs::write(path,encoded).expect("write local UI test input");
             }
         } else {sleep(Duration::from_secs(2));}
     }
     // Real data only. This local file is read by the UI test, never included in release packages.
     if output.is_some() {
+        let mut history=aegis::history::History::open(rusqlite::Connection::open_in_memory().unwrap()).unwrap();
+        let latest=report_points.last().unwrap();
+        history.configure(30,latest.at).unwrap();
+        history.volume=volume;
+        history.save(latest,30).unwrap();
+        let start=latest.at/86_400_000*86_400_000;
+        let slots:Vec<_>=(0..24).map(|h|aegis::reports::Slot{
+            start:start+h*3_600_000,end:start+(h+1)*3_600_000,offset:0
+        }).collect();
+        let bins=history.report(&slots).unwrap();
+        assert_eq!(bins.iter().map(|b|b.count).sum::<i64>(),1);
+        for kind in ["pdf","csv","json"]{
+            let bytes=aegis::documents::encode(&bins,kind).unwrap();
+            assert!(!bytes.is_empty());
+            std::fs::write(format!("report.local.{kind}"),bytes).expect("report fixture");
+        }
+        println!("REPORT: 24 slots, one real sample, CSV/JSON/PDF generated");
         let audit = aegis::checks::audit().expect("checks");
         let dns = aegis::checks::dns().expect("dns");
         println!("CHECKS: {} available of {}, {} resolver entries", audit.checks.iter()

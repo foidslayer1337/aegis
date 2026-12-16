@@ -5,8 +5,13 @@ import {readFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 const data=JSON.parse(await readFile('measured.json','utf8'))
 assert(data.lan.neighbors_ok && data.lan.routes_ok)
+const context=JSON.parse(await readFile('activity.local.json','utf8'))
+assert.equal(context.at,data.point.at)
 const checks=JSON.parse(await readFile('checks.local.json','utf8'))
 assert.equal(checks.read_checks.checks.length,5)
+const historyRows=JSON.parse(await readFile('report.local.json','utf8')).periods
+assert.equal(historyRows.length,24)
+assert.equal(historyRows.filter(h=>h.count).length,1)
 const devices=new Set(data.lan.neighbors.map(n=>JSON.stringify([n.adapter,n.mac]))).size
 assert(data.memory>0 && data.processes.length && data.adapters.length)
 const server=await preview({preview:{host:'127.0.0.1',port:4191,strictPort:true}})
@@ -15,7 +20,7 @@ try {
   const page=await browser.newPage({viewport:{width:1280,height:840}})
   const errors=[]
   page.on('pageerror',err=>errors.push(String(err)))
-  await page.addInitScript(({sample,checks})=>{
+  await page.addInitScript(({sample,checks,historyRows,context})=>{
     window.calls=[]
     window.__TAURI_INTERNALS__={invoke:async(command,args)=>{
       window.calls.push(command)
@@ -23,11 +28,17 @@ try {
       if(command==='notify_local') { if(args.test!==true)throw Error('Unexpected alert'); return }
       if(command==='set_tray') { window.tray=args.enabled; return }
       if(command==='read_checks'||command==='read_dns')return checks[command]
-      if(command==='poll')return {sample,retention:0}
+      if(command==='poll')return {sample,retention:window.activeHistory?30:0}
+      if(command==='context_usage')return {enabled:!!window.saved,records:0,bytes:0,oldest:null}
+      if(command==='set_context'){window.saved=args.enabled;return {enabled:window.saved,records:0,bytes:0,oldest:null}}
+      if(command==='read_context')return args.at===context.at?context:null
+      if(command==='history')return sample.point.at>=args.from&&sample.point.at<args.until?[sample.point]:[]
+      if(command==='report')return historyRows
+      if(command==='export_report'){window.format=args.format;return 'report.local.'+args.format}
       if(command==='rendered')return
       throw Error('Unexpected command '+command)
     }}
-  },{sample:data,checks})
+  },{sample:data,checks,historyRows,context})
   await page.goto('http://127.0.0.1:4191')
   await page.locator('.metrics').waitFor({timeout:8000})
   assert.equal(await page.locator('.metric').count(),4)
@@ -37,7 +48,7 @@ try {
   const go=async name=>page.locator('[data-nav="'+name+'"]').click()
   for (const width of [1280,820]) {
     await page.setViewportSize({width,height:800})
-    for(const name of ['dashboard','system','network','connections','devices','diagnostics','protection','events','history','settings']) {
+    for(const name of ['dashboard','system','network','connections','devices','diagnostics','protection','events','history','reports','settings']) {
       await go(name)
       await page.locator('article .card').first().waitFor({timeout:4000})
       assert(await page.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth+1),name+' overflow at '+width)
@@ -133,8 +144,33 @@ try {
   await search.fill('DNS')
   await search.press('Enter')
   await page.getByRole('heading',{name:'DNS servers',exact:true}).waitFor({timeout:5000})
+  await page.evaluate(()=>window.activeHistory=true)
+  await page.locator('[data-action="pause"]').click()
+  await page.locator('.indicator').filter({hasText:'Live'}).waitFor({timeout:4000})
+  await go('reports')
+  await page.locator('.reportTable tbody tr').first().waitFor({timeout:5000})
+  assert.equal(await page.locator('.reportBars button').count(),24)
+  for(const fmt of ['json','csv','pdf']){
+    await page.locator('.reportTools select').selectOption(fmt)
+    await page.locator('[data-report-download]').click()
+    await page.waitForFunction(format=>window.format===format,fmt,{timeout:3000})
+  }
+  await page.locator('.focusSlot button').click()
+  assert.equal(await page.locator('[data-history-hour]').inputValue(),String(historyRows.find(h=>h.count).slot.start))
+  await page.locator('tbody tr').first().waitFor({timeout:4000})
+  await page.locator('[data-read-minute]').first().click()
+  await page.locator('.minuteView .split').waitFor({timeout:3500})
+  assert.equal(await page.locator('.historic').count(),context.peers.length+context.devices.length)
+  await go('settings')
+  await page.locator('[data-detail-choice]').click()
+  assert.equal(await page.evaluate(()=>window.calls.includes('set_context')),false)
+  await page.locator('[data-detail-confirm]').click()
+  await page.waitForFunction(()=>window.saved===true)
+  await page.locator('[data-detail-choice]').click()
+  await page.locator('[data-detail-confirm]').click()
+  await page.waitForFunction(()=>window.saved===false)
   assert.deepEqual(errors,[])
-  console.log('UI: real runner snapshot, 10 pages, notification controls, thresholds, checks, DNS, tray setting, ECO, pause, search, translation and two widths passed. Grouped devices:',devices,'routes:',data.lan.routes.length)
+  console.log('UI: real runner snapshot, 11 pages, opt-in and delete, observed minute details, 3 report exports, history hour, notification controls, thresholds, checks, DNS, tray setting, ECO, pause, search, translation and two widths passed. Grouped devices:',devices,'routes:',data.lan.routes.length)
 } finally {
   await browser.close()
   server.httpServer.close()

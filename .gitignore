@@ -13,3 +13,5 @@ src-tauri/gen/
 src-tauri/icons/
 measured.json
 checks.local.json
+report.local.*
+activity.local.json

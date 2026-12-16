@@ -40,7 +40,7 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get -o Acquire::Retries=2 update
-          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf rpm iproute2 libfuse2 xvfb xauth
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf rpm iproute2 poppler-utils libfuse2 xvfb xauth
       - uses: actions/cache/restore@v5
         id: cache
         with:
@@ -68,6 +68,7 @@ jobs:
         run: |
           npx playwright install --with-deps --only-shell chromium
           node tests/ui.mjs
+          python scripts/verify_report.py
       - name: Build Windows desktop
         if: runner.os == 'Windows'
         run: npm run tauri -- build --bundles nsis
@@ -89,11 +90,11 @@ jobs:
         run: |
           mkdir packages
           if [[ "$RUNNER_OS" == Windows ]]; then
-            cp src-tauri/target/release/aegis.exe packages/AEGIS-0.4.0-windows-x64-portable.exe
-            cp src-tauri/target/release/bundle/nsis/*.exe packages/AEGIS-0.4.0-windows-x64-setup.exe
+            cp src-tauri/target/release/aegis.exe packages/AEGIS-0.5.0-windows-x64-portable.exe
+            cp src-tauri/target/release/bundle/nsis/*.exe packages/AEGIS-0.5.0-windows-x64-setup.exe
           else
-            cp src-tauri/target/release/bundle/rpm/*.rpm packages/AEGIS-0.4.0-linux-x86_64.rpm
-            cp src-tauri/target/release/bundle/appimage/*.AppImage packages/AEGIS-0.4.0-linux-x86_64.AppImage
+            cp src-tauri/target/release/bundle/rpm/*.rpm packages/AEGIS-0.5.0-linux-x86_64.rpm
+            cp src-tauri/target/release/bundle/appimage/*.AppImage packages/AEGIS-0.5.0-linux-x86_64.AppImage
           fi
       - name: Hash packages
         shell: bash

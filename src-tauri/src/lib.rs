@@ -1,3 +1,6 @@
+pub mod activity;
+pub mod reports;
+pub mod documents;
 pub mod notices;
 pub mod checks;
 mod gpu;

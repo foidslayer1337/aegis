@@ -1,3 +1,5 @@
+import { MinuteView } from './ActivityLog'
+import { periods, labelSlot } from './periods'
 import { matchesEndpoint } from './lan'
 import { useState, useEffect } from 'react'
 import { invoke } from '@tauri-apps/api/core'
@@ -6,7 +8,7 @@ import { activity, bytes, daySpan, percent, speed, today, uptime, type Maybe, ty
 import { Spark, clock, type L } from './charts'
 
 type Base = {s:Snapshot; t:L}
-export type Page='dashboard'|'system'|'network'|'connections'|'devices'|'diagnostics'|'protection'|'events'|'history'|'settings'
+export type Page='dashboard'|'system'|'network'|'connections'|'devices'|'diagnostics'|'protection'|'events'|'history'|'reports'|'settings'
 export type Go=(page:Page,query?:string)=>void
 type Settings=ReturnType<typeof validSettings>
 export function Metrics({s,t,data,eco}:Base&{data:Point[];eco:boolean}) {
@@ -95,8 +97,12 @@ export function Connections({s,t,query,setQuery}:Base&SearchProps){
   </section>
 }
 
-export function HistoryView({t,days,go,save,at}:{t:L;days:Maybe;go:Go;save:(points:Point[])=>void;at:number}){
-  const [date,setDate]=useState(today)
+export function HistoryView({initial,t,days,go,save,at}:{initial:string;t:L;days:Maybe;go:Go;save:(points:Point[])=>void;at:number}){
+  const jump=/^\d{10,13}[hd]$/.test(initial)?new Date(Number(initial.slice(0,-1))):null
+  const [date,setDate]=useState(()=>jump?new Date(+jump-jump.getTimezoneOffset()*60000).toISOString().slice(0,10):today())
+  const [start,choose]=useState(jump&&initial.endsWith('h')?String(+jump):'')
+  const hours=periods(date,1)
+  const [detail,selectDetail]=useState<number|null>(null)
   const [points,setPoints]=useState<Point[]>([])
   const [error,setError]=useState('')
   const [page,setPage]=useState(0)
@@ -105,15 +111,23 @@ export function HistoryView({t,days,go,save,at}:{t:L;days:Maybe;go:Go;save:(poin
     let cancelled=false
     setError('')
     if(!date||!days)return
-    invoke<Point[]>('history',daySpan(date)).then(v=>{if(!cancelled)setPoints(v)}).catch(e=>{if(!cancelled)setError(String(e))})
+    const slot=hours.find(h=>String(h.start)===start)
+    invoke<Point[]>('history',slot?{from:slot.start,until:slot.end}:daySpan(date)).then(v=>{if(!cancelled)setPoints(v)}).catch(e=>{if(!cancelled)setError(String(e))})
     return ()=>{cancelled=true}
-  },[date,days,minute])
-  return <section className="card table"><div className="title"><h2><History/>{t('Pomiary minutowe','Minute samples')}</h2>
-    <div className="controls">{!!days&&<input type="date" max={today()} value={date} onChange={e=>{setDate(e.target.value);setPoints([]);setPage(0)}}/>}
+  },[date,days,minute,start])
+  return <>
+    {detail!==null&&days!==0&&days!==null&&<MinuteView key={detail} t={t} at={detail} close={()=>selectDetail(null)}/>}
+    <section className="card table hourDetails"><div className="title"><h2><History/>{t('Pomiary minutowe','Minute samples')}</h2>
+    <div className="controls">{!!days&&<><input aria-label={t('Data','Date')} type="date" max={today()} value={date} onChange={e=>{setDate(e.target.value);choose('');setPoints([]);setPage(0);selectDetail(null)}}/>
+        <select data-history-hour aria-label={t('Godzina','Hour')} value={start} onChange={e=>{choose(e.target.value);setPoints([]);setPage(0);selectDetail(null)}}>
+          <option value="">{t('Cały dzień','All day')}</option>
+          {hours.map(h=><option key={h.start} value={h.start}>{labelSlot(h,true,hours.length!==24)}</option>)}
+        </select></>}
       <button className="action" disabled={!points.length||!!error} onClick={()=>save([...points].reverse())}><Download/>CSV</button></div></div>
+    {!!days&&<p className="note">{t('Kliknij czas próbki, aby sprawdzić, czy zapisano szczegóły.','Select a sample time to check for saved details.')}</p>}
     {!days?<div className="empty"><p>{days===0?t('Historia jest wyłączona.','History is off.'):t('Brak dostępu do bazy.','Storage is unavailable.')}</p><button className="action" onClick={()=>go('settings')}><Settings2/>{t('Ustawienia','Settings')}</button></div>:error?<p role="alert">{error}</p>:points.length?<><div className="scroll"><table><thead><tr>{[t('Czas','Time'),'CPU','RAM','GPU','RX','TX','TCP'].map(v=><th key={v}>{v}</th>)}</tr></thead>
-    <tbody>{points.slice(page*50,page*50+50).map(p=><tr key={p.at}><td>{clock(p.at)}</td><td>{percent(p.cpu)}</td><td>{percent(p.ram)}</td><td>{percent(p.gpu)}</td><td>{speed(p.down)}</td><td>{speed(p.up)}</td><td>{p.established??'—'}</td></tr>)}</tbody></table></div><Pager page={page} setPage={setPage} total={points.length}/></>:<p className="empty">{t('Brak zapisanych próbek z tego dnia.','No samples for this day.')}</p>}
-  </section>
+    <tbody>{points.slice(page*50,page*50+50).map(p=><tr key={p.at}><td><button className="plain" data-read-minute onClick={()=>selectDetail(p.at)}>{clock(p.at)}</button></td><td>{percent(p.cpu)}</td><td>{percent(p.ram)}</td><td>{percent(p.gpu)}</td><td>{speed(p.down)}</td><td>{speed(p.up)}</td><td>{p.established??'—'}</td></tr>)}</tbody></table></div><Pager page={page} setPage={setPage} total={points.length}/></>:<p className="empty">{t('Brak zapisanych próbek z tego okresu.','No samples in this period.')}</p>}
+  </section></>
 }
 
 export function Preferences({t,days,configure,cfg,setCfg,notify}:{t:L;days:Maybe;configure:(n:number)=>Promise<void>;cfg:Settings;setCfg:(s:Settings)=>void;notify:(s:string)=>void}){
@@ -136,9 +150,9 @@ export function Preferences({t,days,configure,cfg,setCfg,notify}:{t:L;days:Maybe
     </section><div className="stack"><section className="card prefs"><h2><Database/>{t('Dane lokalne','Local data')}</h2>
     <label>{t('Historia','History')}<select disabled={days===null||busy} value={days??''} onChange={e=>{const n=Number(e.target.value);if(n<(days??0))setPending(n);else void apply(n)}}>
       {days===null&&<option value="">—</option>}{[0,1,7,30].map(v=><option key={v} value={v}>{v===0?t('Wyłączona','Off'):v===1?t('1 dzień','1 day'):v+t(' dni',' days')}</option>)}</select></label>
-    {pending!==null&&<div className="confirm"><p>{pending===0?t('Wyłączyć historię i usunąć wszystkie zapisane pomiary?','Turn history off and delete all saved samples?'):t('Usunąć pomiary starsze niż wybrany okres?','Delete older samples?')+' ('+pending+' d)'}</p>
+    {pending!==null&&<div className="confirm"><p>{pending===0?t('Wyłączyć historię i usunąć wszystkie pomiary i szczegóły?','Turn history off and delete all samples and details?'):t('Usunąć pomiary starsze niż wybrany okres?','Delete older samples?')+' ('+pending+' d)'}</p>
     <button className="action" disabled={busy} onClick={()=>void apply(pending)}>{t('Potwierdź','Confirm')}</button> <button className="action" onClick={()=>setPending(null)}>{t('Anuluj','Cancel')}</button></div>}
-    <p>{t('SQLite przechowuje maksymalnie jedną próbkę na minutę. Zapis obejmuje czas, CPU, RAM, GPU, transfer i liczbę połączeń TCP. Pomija IP i nazwy aplikacji.','SQLite stores at most one sample per minute with time, CPU, RAM, GPU, rates and TCP count. No IPs or application names.')}</p></section>
+    <p>{t('SQLite przechowuje maksymalnie jedną próbkę na minutę. Zapis obejmuje czas, CPU, RAM, GPU, transfer, zaobserwowane przyrosty liczników i liczbę połączeń TCP. Historia zbiorcza pomija IP i nazwy aplikacji. Szczegóły są osobną opcją.','SQLite stores at most one sample per minute with time, CPU, RAM, GPU, rates, observed bytes and TCP count. The aggregate history omits IPs and application names. Details are a separate option.')}</p></section>
     <section className="card prefs"><h2><CircleHelp/>{t('Jak czytać dane','Reading the data')}</h2>
     <p>{t('Kreska oznacza brak pomiaru. GPU to najbardziej obciążony silnik Windows lub obsługiwana karta DRM w Linuksie. CPU procesów jest przeliczane względem całego procesora.','A dash means unavailable. GPU shows the busiest Windows engine or supported Linux DRM device. Process CPU is normalized across logical cores.')}</p>
     <p>{t('Ctrl + K otwiera wyszukiwarkę. Spacja wstrzymuje pomiar, gdy fokus jest poza kontrolkami.','Ctrl + K opens search. Press Space outside controls to pause.')}</p></section></div></div>

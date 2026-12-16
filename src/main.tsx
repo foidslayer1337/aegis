@@ -1,7 +1,9 @@
+import { HistoryPrivacy } from './ActivityLog'
+import './activity.css'
 import { useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { invoke } from '@tauri-apps/api/core'
-import { Activity, ArrowRight, Bell, Radar, ShieldCheck, Stethoscope, ChevronRight, CircleAlert, Command, Download, History, LayoutGrid, LoaderCircle, LockKeyhole, Monitor, Network, Pause, Play, RotateCw, Search, Settings2, Waypoints, X } from 'lucide-react'
+import { Activity, FileChartColumn, ArrowRight, Bell, Radar, ShieldCheck, Stethoscope, ChevronRight, CircleAlert, Command, Download, History, LayoutGrid, LoaderCircle, LockKeyhole, Monitor, Network, Pause, Play, RotateCw, Search, Settings2, Waypoints, X } from 'lucide-react'
 import mark from '../assets/mark.svg'
 import { useMonitor } from './useMonitor'
 import { validSettings, selectRate, type Point } from './model'
@@ -17,6 +19,8 @@ import { cadence, type Audit, type Dns } from './review'
 import './protection.css'
 import { Notices, Pulse, useNotices } from './Notices'
 import './alerts.css'
+import { Reports } from './Reports'
+import './reports.css'
 
 const pages=[
   ['dashboard',LayoutGrid,'Przegląd','Overview'],
@@ -28,6 +32,7 @@ const pages=[
   ['protection',ShieldCheck,'Ochrona','Protection'],
   ['events',Bell,'Zdarzenia','Events'],
   ['history',History,'Historia','History'],
+  ['reports',FileChartColumn,'Raporty','Reports'],
   ['settings',Settings2,'Ustawienia','Settings']
 ] as const
 function load(){
@@ -155,7 +160,7 @@ function App({startEco}:{startEco:boolean}){
         {(i===0||i===2||i===6)&&<small>{[t('Monitor','Monitor'),t('Sieć','Network'),t('Narzędzia','Tools')][i===6?2:i/2]}</small>}
         <button data-nav={id} title={t(pl,en)} aria-label={t(pl,en)} aria-current={page===id?'page':undefined} onClick={()=>go(id)}><Icon/><span>{t(pl,en)}</span></button>
       </div>)}</nav>
-      <div className="local"><LockKeyhole/><div><b>{t('Tryb lokalny','Local mode')}</b><p>AEGIS · 0.4.0</p></div></div>
+      <div className="local"><LockKeyhole/><div><b>{t('Tryb lokalny','Local mode')}</b><p>AEGIS · 0.5.0</p></div></div>
     </aside>
     <main ref={scroller}>
       <header><div className="crumb"><Monitor/><span>{t('Ten komputer','This computer')}</span><ChevronRight/>{t(active[2],active[3])}</div>
@@ -200,12 +205,15 @@ function App({startEco}:{startEco:boolean}){
           </>}
           {page==='diagnostics'&&<><Diagnostics s={s} t={t} go={go}/><DnsCard reading={dns} t={t}/></>}
           {page==='events'&&<Events session={session} t={t} go={go} profiles={profiles??[]} select={selectDevice}/>}
-          {page==='history'&&<HistoryView t={t} days={days} go={go} save={save} at={s.point.at}/>}
+          {page==='history'&&<HistoryView key={query} initial={query} t={t} days={days} go={go} save={save} at={s.point.at}/>}
+          {page==='reports'&&<Reports t={t} days={days} go={go} notify={notify} at={s.point.at}/>}
+
         </>}
         {page==='protection'&&<Protection reading={audit} t={t} go={go}/>}
         {page==='settings'&&<>
           <Preferences t={t} days={days} configure={configure} cfg={{...cfg,eco}}
             setCfg={next=>{if(override&&next.eco){setCfg({...next,eco:cfg.eco})}else{forceEco(false);setCfg(next)}}} notify={notify}/>
+          {!!days&&<HistoryPrivacy t={t} at={s?.point.at??Date.now()}/>}
           <Notices controls={alerts} t={t} at={Date.now()}/>
         </>}
       </article>
