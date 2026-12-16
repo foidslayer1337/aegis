@@ -1,0 +1,33 @@
+.atlas .title{flex-wrap:wrap;gap:12px}
+.atlas .title .controls{flex-wrap:wrap}
+.atlas .filter input{width:160px}
+.atlasBody{display:grid;grid-template-columns:minmax(0,1fr) clamp(170px,20vw,255px);gap:14px;margin:18px 0 12px}
+.atlas .chartSurface{position:relative;background:radial-gradient(ellipse at 40% 40%,#102524,#071111 75%);border:1px solid var(--line);border-radius:14px;min-height:240px;display:grid;align-content:center;overflow:hidden;padding-bottom:24px}
+.atlas svg.world{width:100%;height:auto;max-height:440px;aspect-ratio:2}
+.world g{cursor:pointer;fill:var(--accent)}
+.world g:hover{fill:white}
+.geoSummary{position:absolute;bottom:8px;left:8px;right:8px;display:flex;align-items:center;justify-content:space-between;font-size:12px;gap:6px;color:#ceece3}
+.geoSummary>*{padding:5px 9px;border-radius:7px;background:#0b1c1ce8;overflow-wrap:anywhere}
+.geoSummary button{color:var(--accent);border:1px solid var(--line)}
+.areas{display:flex;flex-direction:column;gap:6px;max-height:clamp(240px,27vw,428px);overflow:auto;padding:5px}
+.areas button{flex:none;position:relative;display:flex;align-items:center;gap:8px;padding:12px 9px;min-width:0;border:1px solid transparent;border-radius:9px;font-size:12px;text-align:left;color:#c2d0d1;overflow:hidden}
+.areas button:hover{background:#ffffff07}
+.areas button[aria-pressed=true]{background:var(--soft);border-color:#ffffff12;color:var(--accent)}
+.areas button span{width:18px;color:var(--dim);font-size:11px}
+.areas b{font-weight:500;overflow-wrap:anywhere}
+.areas strong{margin-left:auto}
+.areas i{height:2px;position:absolute;bottom:1px;left:0;background:var(--accent);opacity:.5}
+.atlas p,.atlas small{font-size:12px;color:var(--dim);line-height:1.55}
+.atlas small{font-size:11px}
+.atlasRows h2{margin:21px 0 14px}
+.atlasRows button{color:var(--accent);overflow-wrap:anywhere;text-align:left}
+.atlasRows button svg{width:13px;height:13px}
+.atlasRows table{table-layout:fixed}
+.atlasRows th:nth-child(2){width:36%}
+.atlasRows th:last-child{width:65px}
+.minuteView>.atlas{margin-top:16px}
+@media(max-width:980px){
+  .atlasBody{gap:7px}
+  .areas button{padding:9px 5px}
+  .atlasRows td,.atlasRows th{padding:12px 7px;white-space:normal}
+}

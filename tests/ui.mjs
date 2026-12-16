@@ -5,6 +5,7 @@ import {readFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 const data=JSON.parse(await readFile('measured.json','utf8'))
 assert(data.lan.neighbors_ok && data.lan.routes_ok)
+const countries=JSON.parse(await readFile('countries.local.json','utf8'))
 const context=JSON.parse(await readFile('activity.local.json','utf8'))
 assert.equal(context.at,data.point.at)
 const checks=JSON.parse(await readFile('checks.local.json','utf8'))
@@ -20,10 +21,11 @@ try {
   const page=await browser.newPage({viewport:{width:1280,height:840}})
   const errors=[]
   page.on('pageerror',err=>errors.push(String(err)))
-  await page.addInitScript(({sample,checks,historyRows,context})=>{
+  await page.addInitScript(({sample,checks,historyRows,context,countries})=>{
     window.calls=[]
     window.__TAURI_INTERNALS__={invoke:async(command,args)=>{
       window.calls.push(command)
+      if(command==='locate')return Object.fromEntries(args.remotes.map(r=>[r,countries[r]??'unknown']))
       if(command==='start_eco')return false
       if(command==='notify_local') { if(args.test!==true)throw Error('Unexpected alert'); return }
       if(command==='set_tray') { window.tray=args.enabled; return }
@@ -38,7 +40,7 @@ try {
       if(command==='rendered')return
       throw Error('Unexpected command '+command)
     }}
-  },{sample:data,checks,historyRows,context})
+  },{sample:data,checks,historyRows,context,countries})
   await page.goto('http://127.0.0.1:4191')
   await page.locator('.metrics').waitFor({timeout:8000})
   assert.equal(await page.locator('.metric').count(),4)
@@ -48,10 +50,20 @@ try {
   const go=async name=>page.locator('[data-nav="'+name+'"]').click()
   for (const width of [1280,820]) {
     await page.setViewportSize({width,height:800})
-    for(const name of ['dashboard','system','network','connections','devices','diagnostics','protection','events','history','reports','settings']) {
+    for(const name of ['dashboard','system','network','connections','map','devices','diagnostics','protection','events','history','reports','settings']) {
       await go(name)
       await page.locator('article .card').first().waitFor({timeout:4000})
       assert(await page.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth+1),name+' overflow at '+width)
+      if(name==='map'){
+        await page.locator('.world').waitFor({timeout:4000})
+        const tcp=data.sockets.filter(s=>s.protocol==='TCP'&&s.state==='ESTABLISHED'&&s.remote)
+        assert.equal(await page.locator('.areas button strong').first().textContent(),String(tcp.length))
+        await page.locator('.atlas select').selectOption('6')
+        assert.equal(await page.locator('.areas button strong').first().textContent(),String(tcp.filter(s=>s.remote.startsWith('[')).length))
+        await page.locator('.atlas input').fill('Nothing at this endpoint')
+        assert.equal(await page.locator('.atlasRows tbody tr').count(),0)
+        assert(await page.locator('.atlas').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+      }
       if(name==='diagnostics')assert.equal(await page.locator('.routes tbody tr').count(),data.lan.routes.length)
       if(name==='protection'){
         assert.equal(await page.locator('.checkRow').count(),0)
@@ -76,6 +88,17 @@ try {
       }
       if(name==='events')assert.equal(await page.locator('.eventRow').count(),0)
       if(name==='devices'){
+        await page.locator('.expandTree').click()
+        const adapters=new Set([...data.lan.routes,...data.lan.neighbors].map(x=>x.adapter))
+        assert.equal(await page.locator('.topology option').count(),adapters.size)
+        if(adapters.size){
+          for(const a of adapters){
+            await page.locator('.topology select').selectOption(a)
+            const rows=data.lan.neighbors.filter(n=>n.adapter===a)
+            assert.equal(await page.locator('.topology [data-member]').count(),Math.min(12,new Set(rows.map(n=>n.mac)).size))
+          }
+        }
+        await page.locator('.expandTree').click()
         assert.equal(await page.locator('.deviceNode').count(),Math.min(8,devices))
         if(devices && width===1280){
           await page.locator('.deviceNode').last().click()
@@ -160,6 +183,9 @@ try {
   await page.locator('tbody tr').first().waitFor({timeout:4000})
   await page.locator('[data-read-minute]').first().click()
   await page.locator('.minuteView .split').waitFor({timeout:3500})
+  await page.locator('[data-past-map]').click()
+  await page.locator('.minuteView .world').waitFor({timeout:4000})
+  assert.equal(await page.locator('.areas button strong').first().textContent(),String(context.peers.reduce((sum,p)=>sum+p.connections,0)))
   assert.equal(await page.locator('.historic').count(),context.peers.length+context.devices.length)
   await go('settings')
   await page.locator('[data-detail-choice]').click()
@@ -170,7 +196,7 @@ try {
   await page.locator('[data-detail-confirm]').click()
   await page.waitForFunction(()=>window.saved===false)
   assert.deepEqual(errors,[])
-  console.log('UI: real runner snapshot, 11 pages, opt-in and delete, observed minute details, 3 report exports, history hour, notification controls, thresholds, checks, DNS, tray setting, ECO, pause, search, translation and two widths passed. Grouped devices:',devices,'routes:',data.lan.routes.length)
+  console.log('UI: real runner snapshot, 12 pages, adapter topology, live and historic country map, opt-in and delete, observed minute details, 3 report exports, history hour, notification controls, thresholds, checks, DNS, tray setting, ECO, pause, search, translation and two widths passed. Grouped devices:',devices,'routes:',data.lan.routes.length)
 } finally {
   await browser.close()
   server.httpServer.close()

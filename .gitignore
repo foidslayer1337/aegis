@@ -15,3 +15,6 @@ measured.json
 checks.local.json
 report.local.*
 activity.local.json
+
+/src-tauri/countries.bin
+/countries.local.json

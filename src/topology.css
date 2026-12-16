@@ -1,0 +1,17 @@
+.topology{padding:0}
+.expandTree,.treeHead,.branch button{display:flex;align-items:center;gap:10px}
+.expandTree{font-weight:600;width:100%;padding:16px 21px;text-align:left}
+.expandTree svg:first-child,.treeHead svg:first-child{color:var(--accent)}
+.expandTree svg:last-child{margin-left:auto}
+.expandTree[aria-expanded=true] svg:last-child{transform:rotate(90deg)}
+.topology p{color:var(--dim);font-size:12px}
+.topology>p{margin:0 20px 16px}
+.treeHead{width:max-content;max-width:95%;margin:16px auto;padding:10px 14px;border:1px solid var(--line);border-radius:11px;background:var(--soft);font-size:13px}
+.branches{display:grid;grid-template-columns:1fr 1fr;gap:22px;border-top:1px solid var(--line);margin:18px 22px 22px}
+.branches>div{padding:14px 0 0 14px;border-left:1px dashed #7ca69655;min-width:0}
+.branches h2{margin-bottom:10px}
+.branch{border-radius:9px;border:1px solid var(--line);margin:7px 0;padding:10px 13px;font-size:12px;overflow-wrap:anywhere;position:relative}
+.branch:before{content:'';position:absolute;left:-15px;top:20px;width:14px;border-top:1px dashed #7ca69655}
+.branch small{display:block;color:var(--dim);font-size:11px;margin:4px 0}
+.branch button{text-align:left;color:var(--accent);overflow-wrap:anywhere;font-weight:600;min-height:26px;width:100%;justify-content:space-between}
+.branch button:hover{text-decoration:underline}

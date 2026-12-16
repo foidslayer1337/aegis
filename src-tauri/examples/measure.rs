@@ -25,6 +25,10 @@ fn main() {
         }
         if i==10 {
             if let Some(path)=output.as_ref() {
+                let remotes=sample.sockets.iter().filter(|s|s.state=="ESTABLISHED")
+                    .filter_map(|s|s.remote.clone()).take(4096).collect();
+                let countries=aegis::geo::lookup(remotes).unwrap();
+                std::fs::write("countries.local.json",serde_json::to_vec(&countries).unwrap()).unwrap();
                 let snapshot=aegis::activity::capture(&sample);
                 std::fs::write("activity.local.json",serde_json::to_vec(&snapshot).unwrap()).unwrap();
                 std::fs::write(path,encoded).expect("write local UI test input");

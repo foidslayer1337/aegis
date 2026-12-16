@@ -1,3 +1,5 @@
+import { lazy, Suspense } from 'react'
+const Atlas=lazy(()=>import('./Atlas').then(m=>({default:m.Atlas})))
 import { useEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { Clock, Database, Network, Search, ShieldCheck, Trash2, Waypoints, X } from 'lucide-react'
@@ -51,6 +53,7 @@ export function HistoryPrivacy({t,at}:{t:L;at:number}){
 export function MinuteView({at,t,close}:{at:number;t:L;close:()=>void}){
   const [data,setData]=useState<Minute|null>()
   const [error,setError]=useState('')
+  const [map,showMap]=useState(false)
   const [q,setQ]=useState('')
   const ref=useRef<HTMLElement>(null)
   useEffect(()=>{
@@ -69,6 +72,8 @@ export function MinuteView({at,t,close}:{at:number;t:L;close:()=>void}){
       <button className="icon" aria-label={t('Zamknij szczegóły','Close details')} onClick={close}><X/></button></div>
     {error?<p role="alert">{error}</p>:data===undefined?<p>{t('Odczyt…','Loading…')}</p>:!data?<p>{t('Brak zapisanych szczegółów. Opcję można włączyć w Ustawieniach. Dane wygasają po 24 godzinach.','No saved details. You can enable this in Settings. Entries expire after 24 hours.')}</p>:<>
       <p>{t('To pojedyncza obserwacja. Nie obejmuje wszystkich połączeń między próbkami. Liczba połączeń nie określa transferu programu.','A single observation can miss connections between samples. A connection count does not measure application bandwidth.')}</p>
+      <button className="action" data-past-map aria-expanded={map} onClick={()=>showMap(!map)}>{map?t('Ukryj mapę','Hide map'):t('Zobacz mapę próbki','Show sample map')}</button>
+      {map&&<Suspense fallback={<p>…</p>}><Atlas t={t} peers={data.peers} partial={!data.tcp_complete}/></Suspense>}
       <label className="filter"><Search/><input type="search" value={q} placeholder={t('Proces, PID, adres lub karta','Process, PID, address or adapter')} onChange={e=>setQ(e.target.value)}/></label>
       <div className="split">
         <div><h2><Waypoints/>TCP<em>{peers.length}</em></h2>

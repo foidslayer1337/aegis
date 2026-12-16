@@ -1,0 +1,103 @@
+/* AEGIS desktop typography and surfaces. No network fonts. */
+:root {
+  --type-data: "Cascadia Mono", "JetBrains Mono", "DejaVu Sans Mono", Consolas, monospace;
+  --type-ui: "Segoe UI Variable", "Noto Sans", "Segoe UI", system-ui, sans-serif;
+  font-family: var(--type-ui);
+  background: #070a0d;
+  color: #e5eeeb;
+}
+#shell {
+  --accent: #76efa9;
+  --blue: #83bbff;
+  --dim: #9eafba;
+  --faint: #8497a4;
+  --surface: #0c131a;
+  --line: #7d9da132;
+  --soft: #64f89d14;
+  grid-template-columns: 220px minmax(0, 1fr);
+  background-color: #080d12;
+  background-image:
+    radial-gradient(ellipse at 68% 0, #1d302d60, transparent 56%),
+    linear-gradient(#809d980c 1px, transparent 1px),
+    linear-gradient(90deg, #809d980c 1px, transparent 1px);
+  background-size: auto, 32px 32px, 32px 32px;
+}
+#shell.ice {
+  --accent: #8bc6ff;
+  --blue: #b7adff;
+  --soft: #8bc6ff15;
+  background-color: #090c15;
+  background-image:
+    radial-gradient(ellipse at 68% 0, #24345d62, transparent 56%),
+    linear-gradient(#9db8d60d 1px, transparent 1px),
+    linear-gradient(90deg, #9db8d60d 1px, transparent 1px);
+}
+aside { background: #090f15; }
+header { background: #0b1219; }
+.brand { font-family: var(--type-data); letter-spacing: .24em; }
+.brand span { color: #e5f5ee; }
+nav small, .local p, .subtitle, .os, .mono, .plot, .geoSummary,
+.kbd, kbd, .search, .atlas small, .reports small, .atlasRows td:nth-child(2) {
+  font-family: var(--type-data);
+}
+nav small { font-size: 10px; letter-spacing: .12em; }
+nav button {
+  border-radius: 5px;
+  min-height: 41px;
+  padding-block: 9px;
+  border: 1px solid transparent;
+}
+nav [aria-current=page] {
+  border-color: var(--line);
+  box-shadow: inset 3px 0 var(--accent);
+}
+h1 {
+  font-family: var(--type-data);
+  font-size: clamp(24px, 2.45vw, 33px);
+  letter-spacing: -.055em;
+  font-weight: 700;
+}
+h2 { font-weight: 650; letter-spacing: .005em; }
+h2 em, .metric strong, .readings strong, td:not(:first-child) time, input[type=date] {
+  font-family: var(--type-data);
+}
+.metric strong, .readings strong { letter-spacing: -.045em; }
+.metric>div { color: #afc5c6; }
+.metric::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18px;
+  width: 23px;
+  height: 2px;
+  background: currentColor;
+  opacity: .8;
+}
+article > .intro { padding: 3px 0 12px; border-bottom: 1px solid var(--line); }
+.subtitle { font-size: 11px; }
+.indicator { font-family: var(--type-data); }
+.card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: linear-gradient(145deg, #121d26, #0d151c 45%, #0c131a);
+  box-shadow: none;
+}
+.search, .icon, .action, select, input[type=date], .filter, .pager button,
+.toast, .warning, .seg, .seg button, .monogram, .areas button {
+  border-radius: 5px;
+}
+.action:hover, .action:focus-visible { color: var(--accent); }
+dialog { border-radius: 8px; border-color: var(--line); }
+.mono { font-size: 11px; color: #aac3c9; }
+th { background: #172229; color: #afc2c9; }
+td { color: #cbd9dc; }
+.atlas .chartSurface { border-radius: 6px; }
+@media (max-width: 1140px) {
+  #shell { grid-template-columns: 72px minmax(0, 1fr); }
+  nav > div:nth-child(7) { border-top: 0; padding-top: 0; margin-top: 0; }
+  nav > div:nth-child(8) { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
+  .card.topology { padding: 0; }
+}
+@media (max-width: 960px) {
+  .metric strong { font-size: 21px; }
+}

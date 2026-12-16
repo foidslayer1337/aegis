@@ -1,11 +1,12 @@
-## AEGIS 0.5.0 · Reports and history
+## AEGIS 0.6.0 · Offline connection map and adapter topology
 
-- **Raporty / Reports** offers day, seven-day and 30-day windows with local calendar boundaries, including daylight saving changes. Choose a bar or table row to inspect the corresponding saved samples.
-- **Historia / History** can display one selected hour. Aggregate storage stays off by default. Choose a retention period in Settings to begin.
-- Download and upload byte totals use observed adapter counter changes through the last save. Missed intervals, paused sampling and unavailable counters are not estimated. Older samples have no byte totals. A VPN can cause overlap between adapters.
-- Export an English one-page PDF, JSON or CSV to Downloads. Reports contain aggregate statistics only. Clearing history also clears saved volumes.
+- **Mapa połączeń / Connection map** shows the countries associated with observed established TCP peers. Select a country to focus the map, or filter by process, IP family and remote endpoint. Local, private, special and unknown addresses are counted separately.
+- **Historia / History** can open the same map for a retained minute when optional details were enabled. No retroactive collection.
+- **Urządzenia / Devices** now groups current default routes and cached neighbors by interface. Choose a device to see the existing detail panel. The diagram does not infer a physical wiring layout.
+- The desktop now uses a dark console layout, monospace typography for headings and telemetry, and stronger selection markers in both color themes.
+- The country database ships in the application. No endpoint addresses leave AEGIS for lookups. Results are approximate and reflect the included edition. VPNs and CDNs affect attribution. Counts describe sockets. They cannot measure bytes per country or identify attacks.
 
-- New optional **Minute details** storage keeps selected process, remote TCP endpoint and neighbor observations for up to 24 hours. It is off by default. Enable it separately in Settings after choosing aggregate retention. Select a timestamp in History to inspect saved details. You can delete these details independently. They are never included in the aggregate exports.
+IP Geolocation by [DB-IP](https://db-ip.com/), Country Lite, December 2026. Converted to a local interval index under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Simplified map from [Natural Earth](https://www.naturalearthdata.com/).
 
 ### Installation
 

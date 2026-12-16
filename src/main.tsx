@@ -1,9 +1,9 @@
 import { HistoryPrivacy } from './ActivityLog'
 import './activity.css'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { invoke } from '@tauri-apps/api/core'
-import { Activity, FileChartColumn, ArrowRight, Bell, Radar, ShieldCheck, Stethoscope, ChevronRight, CircleAlert, Command, Download, History, LayoutGrid, LoaderCircle, LockKeyhole, Monitor, Network, Pause, Play, RotateCw, Search, Settings2, Waypoints, X } from 'lucide-react'
+import { Earth, Activity, FileChartColumn, ArrowRight, Bell, Radar, ShieldCheck, Stethoscope, ChevronRight, CircleAlert, Command, Download, History, LayoutGrid, LoaderCircle, LockKeyhole, Monitor, Network, Pause, Play, RotateCw, Search, Settings2, Waypoints, X } from 'lucide-react'
 import mark from '../assets/mark.svg'
 import { useMonitor } from './useMonitor'
 import { validSettings, selectRate, type Point } from './model'
@@ -21,12 +21,16 @@ import { Notices, Pulse, useNotices } from './Notices'
 import './alerts.css'
 import { Reports } from './Reports'
 import './reports.css'
+import './console.css'
+
+const LiveMap=lazy(()=>import('./Atlas').then(m=>({default:m.LiveMap})))
 
 const pages=[
   ['dashboard',LayoutGrid,'Przegląd','Overview'],
   ['system',Monitor,'System','System'],
   ['network',Activity,'Ruch sieciowy','Live traffic'],
   ['connections',Waypoints,'Połączenia','Connections'],
+  ['map',Earth,'Mapa połączeń','Connection map'],
   ['devices',Radar,'Urządzenia','Devices'],
   ['diagnostics',Stethoscope,'Diagnostyka','Diagnostics'],
   ['protection',ShieldCheck,'Ochrona','Protection'],
@@ -157,10 +161,10 @@ function App({startEco}:{startEco:boolean}){
   return <div id="shell" className={cfg.color+(eco?' eco':'')+(cfg.quiet||eco?' quiet':'')}>
     <aside><div className="brand"><img src={mark} alt=""/><span>AEGIS</span></div>
       <nav>{pages.map(([id,Icon,pl,en],i)=><div key={id}>
-        {(i===0||i===2||i===6)&&<small>{[t('Monitor','Monitor'),t('Sieć','Network'),t('Narzędzia','Tools')][i===6?2:i/2]}</small>}
+        {(i===0||i===2||i===7)&&<small>{[t('Monitor','Monitor'),t('Sieć','Network'),t('Narzędzia','Tools')][i===7?2:i/2]}</small>}
         <button data-nav={id} title={t(pl,en)} aria-label={t(pl,en)} aria-current={page===id?'page':undefined} onClick={()=>go(id)}><Icon/><span>{t(pl,en)}</span></button>
       </div>)}</nav>
-      <div className="local"><LockKeyhole/><div><b>{t('Tryb lokalny','Local mode')}</b><p>AEGIS · 0.5.0</p></div></div>
+      <div className="local"><LockKeyhole/><div><b>{t('Tryb lokalny','Local mode')}</b><p>AEGIS · 0.6.0</p></div></div>
     </aside>
     <main ref={scroller}>
       <header><div className="crumb"><Monitor/><span>{t('Ten komputer','This computer')}</span><ChevronRight/>{t(active[2],active[3])}</div>
@@ -197,6 +201,7 @@ function App({startEco}:{startEco:boolean}){
             <Adapters s={s} t={t} choose={choose}/>
           </>}
           {page==='connections'&&<Connections s={s} t={t} query={query} setQuery={setQuery}/>}
+          {page==='map'&&<Suspense fallback={<section className="card"><LoaderCircle/></section>}><LiveMap s={s} t={t} go={go}/></Suspense>}
           {page==='devices'&&<>
             {!profiles&&<div className="warning" role="alert">{t('Nie udało się odczytać oznaczeń. Zapis zablokowany.','Unreadable labels. Saving disabled.')}
               <button onClick={()=>{if(window.confirm(t('Usunąć nieczytelne oznaczenia?','Delete unreadable labels?')))storeLabels([])}}>{t('Wyczyść','Clear')}</button></div>}

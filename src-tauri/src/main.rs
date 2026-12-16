@@ -280,13 +280,18 @@ fn rendered(app:tauri::AppHandle){
     }
 }
 
+#[tauri::command]
+fn locate(remotes:Vec<String>)->Answer<std::collections::BTreeMap<String,&'static str>>{
+    aegis::geo::lookup(remotes)
+}
+
 fn main() {
     tauri::Builder::default()
         .setup(|app|{
             app.manage(worker(app.path().app_local_data_dir().map_err(|e|e.to_string()))?);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![poll,history,report,export_report,context_usage,set_context,read_context,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
+        .invoke_handler(tauri::generate_handler![locate,poll,history,report,export_report,context_usage,set_context,read_context,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
         .run(tauri::generate_context!())
         .expect("AEGIS desktop initialization failed");
 }

@@ -1,3 +1,4 @@
+pub mod geo;
 pub mod activity;
 pub mod reports;
 pub mod documents;

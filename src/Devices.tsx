@@ -1,3 +1,4 @@
+import { Topology } from './AdapterTree'
 import { useState } from 'react'
 import { BadgeCheck, ChevronLeft, ChevronRight, CircleAlert, History, Laptop, Network, Radar, Router, Search, ShieldCheck, Trash2, Waypoints } from 'lucide-react'
 import type { L } from './charts'
@@ -125,6 +126,10 @@ export function Devices({session,lan,t,profiles,save,initial,focus,connections,c
     {!!(lan.errors.length||lan.limited)&&<div className="warning"><CircleAlert/><div>
       {!isLive?t('Odczyt nieudany. Pokazano ostatnią znaną tabelę.','Read failed. Showing the last known table.'):t('Częściowy odczyt.','Partial reading.')}
       {lan.limited?' '+t('Limit 1024 wpisów.','1,024 entry limit.'):''} {lan.errors.join(' · ')}</div></div>}
+    <Topology t={t} lan={lan} devices={session.devices} profiles={profiles} select={id=>{
+      setQuery('');setKind('current');setAdapter('');setIndex(0);pick(id)
+      requestAnimationFrame(()=>document.querySelector('.deviceDetails')?.scrollIntoView({block:'center'}))
+    }}/>
     <div className="lanColumns"><section className="card plotCard">
       <div className="title"><h2><Radar/>{t('Radar urządzeń','Device radar')}<em>{list.length}</em></h2>
         {pages>1&&<div className="pager">
