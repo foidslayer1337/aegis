@@ -1,0 +1,22 @@
+plugins {
+    id 'com.android.application' version '8.10.1'
+}
+
+android {
+    namespace 'io.github.foidslayer1337.aegis.companion'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'io.github.foidslayer1337.aegis.companion'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '0.1.0'
+        testInstrumentationRunner 'io.github.foidslayer1337.aegis.companion.ReportInstrumentation'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
