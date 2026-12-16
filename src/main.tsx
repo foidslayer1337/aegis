@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { invoke } from '@tauri-apps/api/core'
-import { Activity, ArrowRight, Bell, Radar, Stethoscope, ChevronRight, CircleAlert, Command, Download, History, LayoutGrid, LoaderCircle, LockKeyhole, Monitor, Network, Pause, Play, RotateCw, Search, Settings2, Waypoints, X } from 'lucide-react'
+import { Activity, ArrowRight, Bell, Radar, ShieldCheck, Stethoscope, ChevronRight, CircleAlert, Command, Download, History, LayoutGrid, LoaderCircle, LockKeyhole, Monitor, Network, Pause, Play, RotateCw, Search, Settings2, Waypoints, X } from 'lucide-react'
 import mark from '../assets/mark.svg'
 import { useMonitor } from './useMonitor'
 import { validSettings, selectRate, type Point } from './model'
@@ -12,6 +12,9 @@ import { Diagnostics, Events, LanSummary } from './Insights'
 import { displayName, findDevices, profileKey, restoreLabels, updateProfile, type Profile } from './lan'
 import './theme.css'
 import './lan.css'
+import { DnsCard, Protection, useReading } from './Protection'
+import { cadence, type Audit, type Dns } from './review'
+import './protection.css'
 
 const pages=[
   ['dashboard',LayoutGrid,'Przegląd','Overview'],
@@ -20,6 +23,7 @@ const pages=[
   ['connections',Waypoints,'Połączenia','Connections'],
   ['devices',Radar,'Urządzenia','Devices'],
   ['diagnostics',Stethoscope,'Diagnostyka','Diagnostics'],
+  ['protection',ShieldCheck,'Ochrona','Protection'],
   ['events',Bell,'Zdarzenia','Events'],
   ['history',History,'Historia','History'],
   ['settings',Settings2,'Ustawienia','Settings']
@@ -47,8 +51,12 @@ function App(){
   const [exporting,setExporting]=useState(false)
   const scroller=useRef<HTMLElement>(null)
   const dialog=useRef<HTMLDialogElement>(null)
+  const trayRequested=useRef(false)
   const searchInput=useRef<HTMLInputElement>(null)
-  const {snapshot:s,series,session,error,days,retryNow,configure}=useMonitor(cfg.interval,paused)
+  const audit=useReading<Audit>('read_checks')
+  const dns=useReading<Dns>('read_dns')
+  const interval=cadence(cfg.interval,cfg.eco,false)
+  const {snapshot:s,series,session,error,days,retryNow,configure}=useMonitor(interval,paused)
   const t:L=(a,b)=>cfg.en?b:a
   const active=pages.find(([id])=>id===page)!
   const go:Go=(id,q='')=>{
@@ -106,6 +114,17 @@ function App(){
       void invoke('rendered').catch(e=>notify(String(e)))
     }
   },[series.length])
+  useEffect(()=>{
+    let cancelled=false
+    if(!cfg.tray&&!trayRequested.current)return
+    trayRequested.current=cfg.tray
+    void invoke('set_tray',{enabled:cfg.tray,english:cfg.en}).catch(()=>{
+      if(cancelled)return
+      notify(t('Zasobnik systemowy jest niedostępny','System tray unavailable'))
+      if(cfg.tray)setCfg(old=>({...old,tray:false}))
+    })
+    return ()=>{cancelled=true}
+  },[cfg.tray,cfg.en])
   const save=async(points:Point[])=>{
     if(exporting)return
     setExporting(true)
@@ -115,20 +134,20 @@ function App(){
     }catch(e){notify(String(e))}finally{setExporting(false)}
   }
   const choose=(name:string)=>{go('network');setAdapter(name)}
-  const data=series.map(x=>x.p)
-  const selected=series.map(x=>selectRate(x,adapter))
+  const data=page==='dashboard'||page==='system'?series.map(x=>x.p):[]
+  const selected=page==='network'?series.map(x=>selectRate(x,adapter)):[]
   const term=search.trim().toLowerCase()
   const matchingPages=pages.filter(([, ,a,b])=>(a+' '+b).toLowerCase().includes(term))
   const matchingDevices=term?findDevices(session.devices,profiles??[],term).slice(0,5):[]
   const matchingProcesses=term?s?.processes.filter(p=>(p.name+' '+p.pid).toLowerCase().includes(term)).slice(0,5)??[]:[]
   const status=error?t('Błąd odczytu','Read error'):paused?t('Pauza','Paused'):s?t('Na żywo','Live'):t('Łączenie','Starting')
-  return <div id="shell" className={cfg.color+(cfg.quiet?' quiet':'')}>
+  return <div id="shell" className={cfg.color+(cfg.eco?' eco':'')+(cfg.quiet||cfg.eco?' quiet':'')}>
     <aside><div className="brand"><img src={mark} alt=""/><span>AEGIS</span></div>
       <nav>{pages.map(([id,Icon,pl,en],i)=><div key={id}>
         {(i===0||i===2||i===6)&&<small>{[t('Monitor','Monitor'),t('Sieć','Network'),t('Narzędzia','Tools')][i===6?2:i/2]}</small>}
         <button data-nav={id} title={t(pl,en)} aria-label={t(pl,en)} aria-current={page===id?'page':undefined} onClick={()=>go(id)}><Icon/><span>{t(pl,en)}</span></button>
       </div>)}</nav>
-      <div className="local"><LockKeyhole/><div><b>{t('Tryb lokalny','Local mode')}</b><p>AEGIS · 0.2.0</p></div></div>
+      <div className="local"><LockKeyhole/><div><b>{t('Tryb lokalny','Local mode')}</b><p>AEGIS · 0.3.0</p></div></div>
     </aside>
     <main ref={scroller}>
       <header><div className="crumb"><Monitor/><span>{t('Ten komputer','This computer')}</span><ChevronRight/>{t(active[2],active[3])}</div>
@@ -139,7 +158,7 @@ function App(){
       <article key={page}>
         <div className="intro"><div><h1>{t(active[2],active[3])}</h1>
           <div className="subtitle"><span className={'indicator '+(error||paused?'inactive':'')}><i/>{status}</span>
-          {s&&<><time>{clock(s.point.at)}</time><span>·</span><span>{cfg.interval} s</span></>}</div></div>
+          {s&&<><time>{clock(s.point.at)}</time><span>·</span><span>{interval} s{cfg.eco?' · ECO':''}</span></>}</div></div>
           {s&&page==='network'&&<div className="controls"><select aria-label={t('Interfejs','Interface')} value={adapter} onChange={e=>setAdapter(e.target.value)}>
             <option value="">{t('Wszystkie interfejsy','All interfaces')}</option>
             {adapter&&!s.adapters.some(a=>a.name===adapter)&&<option value={adapter}>{adapter} · {t('odłączony','disconnected')}</option>}
@@ -150,8 +169,8 @@ function App(){
         {error&&<div className="warning" role="alert"><CircleAlert/><div>{t('Odczyt przerwany. ','Sampling interrupted. ')}{error}</div><button onClick={()=>{setPaused(false);retryNow()}}><RotateCw/>{t('Ponów','Retry')}</button></div>}
         {s?.errors.length?<div className="warning"><CircleAlert/><div><button onClick={()=>setDetail(v=>!v)}>{t('Część danych jest niedostępna','Some data is unavailable')} ({s.errors.length}) · {detail?t('Ukryj','Hide'):t('Szczegóły','Details')}</button>{detail&&s.errors.map((e,i)=><p key={i}>{e}</p>)}</div></div>:null}
         {!s&&!error&&<div className="empty"><LoaderCircle className="spin"/> {t('Odczyt liczników systemowych…','Reading system counters…')}</div>}
-        {s&&data.length>0&&<>
-          {(page==='dashboard'||page==='system')&&<Metrics s={s} data={data} t={t}/>}
+        {s&&series.length>0&&<>
+          {(page==='dashboard'||page==='system')&&<Metrics s={s} data={data} t={t} eco={cfg.eco}/>}
           {page==='dashboard'&&<>
             <div className="split dashboard"><Chart points={data} range={range} setRange={setRange} t={t}/><Apps s={s} t={t} go={go}/></div>
             <LanSummary s={s} session={session} t={t} go={go}/>
@@ -170,10 +189,11 @@ function App(){
             <Devices key={focus} session={session} lan={s.lan} t={t} profiles={profiles??[]} initial={query} focus={focus}
               save={saveLabel} clear={()=>storeLabels([])} connections={ip=>go('connections','ip:'+ip)}/>
           </>}
-          {page==='diagnostics'&&<Diagnostics s={s} t={t} go={go}/>}
+          {page==='diagnostics'&&<><Diagnostics s={s} t={t} go={go}/><DnsCard reading={dns} t={t}/></>}
           {page==='events'&&<Events session={session} t={t} go={go} profiles={profiles??[]} select={selectDevice}/>}
           {page==='history'&&<HistoryView t={t} days={days} go={go} save={save} at={s.point.at}/>}
         </>}
+        {page==='protection'&&<Protection reading={audit} t={t} go={go}/>}
         {page==='settings'&&<Preferences t={t} days={days} configure={configure} cfg={cfg} setCfg={setCfg} notify={notify}/>}
       </article>
     </main>
@@ -183,7 +203,8 @@ function App(){
           e.preventDefault()
           const value=searchInput.current?.value.trim().toLowerCase()??''
           const match=pages.find(([, ,a,b])=>(a+' '+b).toLowerCase().includes(value))
-          if(match)go(match[0])
+          if(value==='dns')go('diagnostics')
+          else if(match)go(match[0])
           else if(value&&matchingDevices.length===1)selectDevice(matchingDevices[0].id)
           else if(value)go('connections',value)
         }}>
@@ -195,6 +216,7 @@ function App(){
           <button type="submit" className="icon" aria-label="Enter"><ArrowRight/></button>
           <button type="button" className="icon" aria-label="Esc" onClick={()=>setPalette(false)}><X/></button>
         </form>
+        {term==='dns'&&<button onClick={()=>go('diagnostics')}><Stethoscope/>{t('Diagnostyka DNS','DNS diagnostics')}<ArrowRight/></button>}
         {matchingPages.map(([id,I,a,b])=><button key={id} onClick={()=>go(id)}><I/>{t(a,b)}<ArrowRight/></button>)}
         {matchingDevices.map(d=><button key={d.id} onClick={()=>selectDevice(d.id)}><Radar/>{displayName(d,profiles??[])} · {d.mac}<ArrowRight/></button>)}
         {term&&<button onClick={()=>go('connections',term)}><Waypoints/>{t('Filtruj połączenia','Filter connections')} · {term}<ArrowRight/></button>}

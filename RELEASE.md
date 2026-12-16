@@ -1,9 +1,9 @@
-## AEGIS 0.2.0 · Devices, diagnostics and session events
+## AEGIS 0.3.0 · Protection and DNS diagnostics
 
-- **Devices** shows IPv4 and IPv6 neighbors already in the OS cache. Select a node, add a local name and trust label, or open matching connections. Radar positions are illustrative.
-- **Diagnostics** lists adapters, addresses and default routes with troubleshooting tips. No active probes or internet availability claims.
-- **Events** records up to 100 changes in memory including new or returning neighbor entries, gateway changes and newly observed wildcard TCP listeners.
-- Only saved labels persist with their adapter name, MAC and trust flag. They never change the firewall. Use **Urządzenia → Wyczyść oznaczenia** to remove them.
+- **Ochrona / Protection** checks five OS settings on demand. Each result shows its source, expected state and coverage. Missing readings stay unverified. No system configuration changes.
+- **Diagnostyka / Diagnostics** reads configured DNS server addresses only when requested. Refresh to compare two readings. No DNS requests, domain history or traffic inspection.
+- **Ustawienia / Settings** adds an optional system tray menu and Eco mode. On Windows, use the tray menu to hide and reopen the window. Linux keeps it in the task switcher when minimized. Closing the window still exits.
+- Hidden windows request updates every 20 seconds. Eco mode uses at least five seconds between updates and removes mini charts. Identical session changes less than a minute apart are grouped.
 
 ### Installation
 

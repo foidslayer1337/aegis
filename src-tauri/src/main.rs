@@ -112,10 +112,92 @@ async fn export(app:tauri::AppHandle,points:Vec<Point>)->Answer<String>{
         Ok(path.display().to_string())
     }).await.map_err(|e|e.to_string())?.map_err(|e|e.to_string())
 }
+
+// Slow system queries are on-demand, bounded to one at a time and independent of sampling.
+static QUERY_BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+struct QueryGuard;
+impl Drop for QueryGuard {
+    fn drop(&mut self) {
+        QUERY_BUSY.store(false, std::sync::atomic::Ordering::Release);
+    }
+}
+async fn one_shot<T: Send + 'static>(query: fn() -> Answer<T>) -> Answer<T> {
+    use std::sync::atomic::Ordering;
+    QUERY_BUSY.compare_exchange(false,true,Ordering::Acquire,Ordering::Relaxed)
+        .map_err(|_|"query-busy")?;
+    let guard = QueryGuard;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _guard = guard;
+        query()
+    }).await.map_err(|_|"query-error".to_string())?
+}
+#[tauri::command]
+async fn read_checks() -> Answer<aegis::checks::Audit> {
+    one_shot(aegis::checks::audit).await
+}
+#[tauri::command]
+async fn read_dns() -> Answer<aegis::checks::Dns> {
+    one_shot(aegis::checks::dns).await
+}
+
+fn build_tray(app: &tauri::AppHandle, enabled: bool, english: bool) -> tauri::Result<()> {
+    use tauri::{menu::{Menu,MenuItem},tray::TrayIconBuilder};
+    const ID:&str = "aegis-status";
+    let existing = app.tray_by_id(ID);
+    if !enabled {
+        if let Some(icon) = existing { icon.set_visible(false)?; }
+        return Ok(());
+    }
+    let show = MenuItem::with_id(app, "aegis-show", if english {"Open AEGIS"} else {"Pokaż AEGIS"}, true, None::<&str>)?;
+    let label = match (cfg!(windows), english) {
+        (true,true) => "Hide to tray", (true,false) => "Ukryj w zasobniku",
+        (_,true) => "Minimize", (_,false) => "Minimalizuj",
+    };
+    let hide = MenuItem::with_id(app, "aegis-hide", label, true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "aegis-quit", if english {"Quit"} else {"Zakończ"}, true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&show,&hide,&quit])?;
+    if let Some(icon) = existing {
+        icon.set_menu(Some(menu))?;
+        icon.set_visible(true)?;
+    } else {
+        let mut builder = TrayIconBuilder::with_id(ID).menu(&menu).tooltip("AEGIS");
+        if let Some(icon) = app.default_window_icon() { builder = builder.icon(icon.clone()); }
+        builder.on_menu_event(|app,event| {
+            let Some(window) = app.get_webview_window("main") else { return };
+            match event.id.as_ref() {
+                "aegis-show" => {
+                    let _ = window.show();
+                    let _ = window.unminimize();
+                    let _ = window.set_focus();
+                },
+                "aegis-hide" => {
+                    // Linux desktops can lack indicator support. Keep the task switcher available.
+                    #[cfg(windows)] let _ = window.hide();
+                    #[cfg(not(windows))] let _ = window.minimize();
+                },
+                "aegis-quit" => app.exit(0),
+                _ => {}
+            }
+        }).build(app)?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn set_tray(app: tauri::AppHandle, enabled: bool, english: bool) -> Answer<()> {
+    build_tray(&app,enabled,english).map_err(|e|e.to_string())
+}
+
 #[tauri::command]
 fn rendered(app:tauri::AppHandle){
     // CI launches the release binary with this flag. Only the rendered UI signals success.
-    if std::env::var("AEGIS_SMOKE_TEST").as_deref()==Ok("1"){ app.exit(0); }
+    if std::env::var("AEGIS_SMOKE_TEST").as_deref()==Ok("1"){
+        let test = build_tray(&app,true,false)
+            .and_then(|_|build_tray(&app,true,true))
+            .and_then(|_|build_tray(&app,false,true));
+        if let Err(e) = test { eprintln!("Tray test failed: {e}"); app.exit(1); }
+        else { app.exit(0); }
+    }
 }
 
 fn main() {
@@ -124,7 +206,7 @@ fn main() {
             app.manage(worker(app.path().app_local_data_dir().map_err(|e|e.to_string()))?);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![poll,history,configure,export,rendered])
+        .invoke_handler(tauri::generate_handler![poll,history,configure,export,read_checks,read_dns,set_tray,rendered])
         .run(tauri::generate_context!())
         .expect("AEGIS desktop initialization failed");
 }

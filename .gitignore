@@ -12,3 +12,4 @@ src-tauri/gen/
 .DS_Store
 src-tauri/icons/
 measured.json
+checks.local.json

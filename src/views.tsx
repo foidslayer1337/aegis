@@ -6,10 +6,10 @@ import { activity, bytes, daySpan, percent, speed, today, uptime, type Maybe, ty
 import { Spark, clock, type L } from './charts'
 
 type Base = {s:Snapshot; t:L}
-export type Page='dashboard'|'system'|'network'|'connections'|'devices'|'diagnostics'|'events'|'history'|'settings'
+export type Page='dashboard'|'system'|'network'|'connections'|'devices'|'diagnostics'|'protection'|'events'|'history'|'settings'
 export type Go=(page:Page,query?:string)=>void
 type Settings=ReturnType<typeof validSettings>
-export function Metrics({s,t,data}:Base&{data:Point[]}) {
+export function Metrics({s,t,data,eco}:Base&{data:Point[];eco:boolean}) {
   const values=[
     {key:'cpu',name:'CPU',Icon:Cpu,hint:s.model},
     {key:'ram',name:'RAM',Icon:MemoryStick,hint:bytes(s.used)+' / '+bytes(s.memory)},
@@ -17,10 +17,10 @@ export function Metrics({s,t,data}:Base&{data:Point[]}) {
     {key:'established',name:t('Połączenia TCP','TCP connections'),Icon:Waypoints,hint:'ESTABLISHED'}
   ] as const
   return <div className="metrics">{values.map(({key,name,Icon,hint})=>{
-    const v=s.point[key], tail=data.slice(-42).map(p=>p[key])
+    const v=s.point[key], tail=eco?[]:data.slice(-42).map(p=>p[key])
     return <section key={key} className={'card metric '+key} title={hint}><div><Icon/>{name}</div>
       <strong>{key==='established'?v??'—':percent(v)}</strong>
-      {v===null?<small>{data.length===1&&key!=='established'?t('Pierwszy odczyt','First sample'):t('Brak odczytu','Unavailable')}</small>:<Spark values={tail} cap={key==='established'?Math.max(1,...tail.map(x=>x??0))*1.12:100}/>}</section>
+      {v===null?<small>{data.length===1&&key!=='established'?t('Pierwszy odczyt','First sample'):t('Brak odczytu','Unavailable')}</small>:eco?null:<Spark values={tail} cap={key==='established'?Math.max(1,...tail.map(x=>x??0))*1.12:100}/>}</section>
   })}</div>
 }
 
@@ -129,7 +129,10 @@ export function Preferences({t,days,configure,cfg,setCfg,notify}:{t:L;days:Maybe
     <label>{t('Akcent','Accent')}<select value={cfg.color} onChange={e=>setCfg({...cfg,color:e.target.value})}><option value="jade">{t('Szmaragd','Emerald')}</option><option value="ice">{t('Błękit','Ice blue')}</option></select></label>
     <label>{t('Odświeżanie','Refresh interval')}<select value={cfg.interval} onChange={e=>setCfg({...cfg,interval:Number(e.target.value)})}>{[2,5,10].map(v=><option key={v} value={v}>{v} s</option>)}</select></label>
     <label>{t('Ogranicz ruch','Reduce motion')}<input type="checkbox" checked={cfg.quiet} onChange={e=>setCfg({...cfg,quiet:e.target.checked})}/></label>
-    <p>{t('Ukryte okno odświeża się co 10 s. Wstrzymanie i zmiana interwału rozpoczynają nowy wykres.','Hidden windows refresh every 10 s. Resuming or changing intervals starts a new graph.')}</p>
+    <label>{t('Tryb oszczędny','Eco mode')}<input data-eco type="checkbox" checked={cfg.eco} onChange={e=>setCfg({...cfg,eco:e.target.checked})}/></label>
+    <p>{t('ECO wyłącza miniwykresy i animacje. Odstęp między odczytami wynosi co najmniej 5 s. Ukryte okno próbuje odczytu co 20 s. Wznowienie lub zmiana interwału zeruje wykres.','Eco disables mini charts and motion and waits at least 5 seconds between readings. Hidden windows request a reading every 20 seconds. Resuming or changing intervals resets the graph.')}</p>
+    <label>{t('Ikona w zasobniku','System tray icon')}<input data-tray type="checkbox" checked={cfg.tray} onChange={e=>setCfg({...cfg,tray:e.target.checked})}/></label>
+    <p>{t('Menu ikony pozwala wrócić do okna lub zakończyć program. Na Windowsie możesz w nim ukryć okno, na Linuksie je zminimalizować. Zamknięcie okna kończy pracę. Widoczność ikony zależy od pulpitu.','Use the tray menu to reopen or quit AEGIS. The menu can hide the window on Windows or minimize it on Linux. Closing the window quits. Icon availability depends on your desktop.')}</p>
     </section><div className="stack"><section className="card prefs"><h2><Database/>{t('Dane lokalne','Local data')}</h2>
     <label>{t('Historia','History')}<select disabled={days===null||busy} value={days??''} onChange={e=>{const n=Number(e.target.value);if(n<(days??0))setPending(n);else void apply(n)}}>
       {days===null&&<option value="">—</option>}{[0,1,7,30].map(v=><option key={v} value={v}>{v===0?t('Wyłączona','Off'):v===1?t('1 dzień','1 day'):v+t(' dni',' days')}</option>)}</select></label>

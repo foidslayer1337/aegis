@@ -23,7 +23,7 @@ test('selected adapter cannot inherit combined totals or object keys',()=>{
   assert.equal(selectRate(t,'').down,50)
 })
 test('reject invalid preferences',()=>{
-  assert.deepEqual(validSettings({interval:-1,en:'false',color:'pink'}),{interval:2,en:false,quiet:false,color:'jade'})
+  assert.deepEqual(validSettings({interval:-1,en:'false',color:'pink'}),{interval:2,en:false,quiet:false,color:'jade',eco:false,tray:false})
 })
 test('local dates respect a clock change',()=>{
   const {from,until}=daySpan('2026-10-25')

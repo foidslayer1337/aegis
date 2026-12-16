@@ -74,7 +74,7 @@ export function Events({session,profiles,t,go,select}:Props&{session:Session;pro
           <option value="all">{t('Wszystkie zdarzenia','All events')}</option>
           {Object.entries(names).map(([v,n])=><option key={v} value={v}>{n}</option>)}
         </select></div>
-      <p>{t('Do 100 ostatnich zmian w pamięci, do zamknięcia aplikacji. Pierwszy odczyt i wznowienie ustawiają punkt odniesienia.','Up to 100 recent changes in memory until you quit. Starting or resuming establishes a baseline.')}</p>
+      <p>{t('Do 100 ostatnich zmian w pamięci, do zamknięcia aplikacji. Takie same wpisy w odstępach poniżej minuty są grupowane.','Up to 100 recent changes in memory until you quit. Identical changes less than a minute apart are grouped.')}</p>
       {!rows.length&&<div className="empty">{t('Brak zmian dla wybranego filtra.','No changes for this filter.')}</div>}
       {rows.map((event,i)=>{
         const id=event.device
@@ -84,7 +84,7 @@ export function Events({session,profiles,t,go,select}:Props&{session:Session;pro
         const open=()=>id?select(id):event.kind==='gateway'?go('diagnostics'):go('connections','local:'+event.detail.split(' · ')[0])
         return <div key={event.at+'-'+i} className="eventRow">
           <time title={new Date(event.at).toLocaleString()}>{clock(event.at)}</time><Icon/>
-          <div><b>{names[event.kind]}</b>
+          <div><b>{names[event.kind]}{event.repeats&&<span className="repeat">×{event.repeats}</span>}</b>
             <p>{profile?.name&&profile.name+' · '}{event.subject}{event.kind==='gateway'?' → ':' · '}{event.detail}</p></div>
           {available&&<button className="icon" aria-label={t('Pokaż szczegóły','Show details')} onClick={open}><ArrowRight/></button>}
         </div>

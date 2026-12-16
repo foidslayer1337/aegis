@@ -61,9 +61,9 @@ test('profiles are opt-in, updateable, removable and bounded',()=>{
 })
 test('bounded events and expiry',()=>{
   let session=observe(blank(),snap(1,[]))
-  for(let n=2;n<250;n++)session=observe(session,snap(n,n%2?[a]:[]))
+  for(let n=2;n<250;n++)session=observe(session,snap(n*61000,n%2?[a]:[]))
   assert.equal(session.log.length,100)
-  assert.equal(observe(session,snap(9*3600000,[])).devices.length,0)
+  assert.equal(observe(session,snap(14*3600000,[])).devices.length,0)
 })
 test('diagnosis reports configuration evidence without asserting internet reachability',()=>{
   const sample=snap(1,[a])

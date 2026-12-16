@@ -5,6 +5,8 @@ import {readFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 const data=JSON.parse(await readFile('measured.json','utf8'))
 assert(data.lan.neighbors_ok && data.lan.routes_ok)
+const checks=JSON.parse(await readFile('checks.local.json','utf8'))
+assert.equal(checks.read_checks.checks.length,5)
 const devices=new Set(data.lan.neighbors.map(n=>JSON.stringify([n.adapter,n.mac]))).size
 assert(data.memory>0 && data.processes.length && data.adapters.length)
 const server=await preview({preview:{host:'127.0.0.1',port:4191,strictPort:true}})
@@ -13,13 +15,17 @@ try {
   const page=await browser.newPage({viewport:{width:1280,height:840}})
   const errors=[]
   page.on('pageerror',err=>errors.push(String(err)))
-  await page.addInitScript(sample=>{
-    window.__TAURI_INTERNALS__={invoke:async(command)=>{
+  await page.addInitScript(({sample,checks})=>{
+    window.calls=[]
+    window.__TAURI_INTERNALS__={invoke:async(command,args)=>{
+      window.calls.push(command)
+      if(command==='set_tray') { window.tray=args.enabled; return }
+      if(command==='read_checks'||command==='read_dns')return checks[command]
       if(command==='poll')return {sample,retention:0}
       if(command==='rendered')return
       throw Error('Unexpected command '+command)
     }}
-  },data)
+  },{sample:data,checks})
   await page.goto('http://127.0.0.1:4191')
   await page.locator('.metrics').waitFor({timeout:8000})
   assert.equal(await page.locator('.metric').count(),4)
@@ -29,11 +35,32 @@ try {
   const go=async name=>page.locator('[data-nav="'+name+'"]').click()
   for (const width of [1280,820]) {
     await page.setViewportSize({width,height:800})
-    for(const name of ['dashboard','system','network','connections','devices','diagnostics','events','history','settings']) {
+    for(const name of ['dashboard','system','network','connections','devices','diagnostics','protection','events','history','settings']) {
       await go(name)
       await page.locator('article .card').first().waitFor({timeout:4000})
       assert(await page.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth+1),name+' overflow at '+width)
       if(name==='diagnostics')assert.equal(await page.locator('.routes tbody tr').count(),data.lan.routes.length)
+      if(name==='protection'){
+        assert.equal(await page.locator('.checkRow').count(),0)
+        if(width===1280)assert.equal(await page.evaluate(()=>window.calls.includes('read_checks')),false)
+        await page.locator('.checkHero [data-read]').click()
+        await page.locator('.checkRow').first().waitFor({timeout:4000})
+        assert.equal(await page.locator('.checkRow.met').count(),checks.read_checks.checks.filter(c=>c.value===c.expected).length)
+        assert.equal(await page.locator('.checkRow.unknown').count(),checks.read_checks.checks.filter(c=>c.value===null).length)
+        assert.equal(await page.locator('.checkRow').count(),5)
+        await page.locator('.checkHero [data-clear]').click()
+        assert.equal(await page.locator('.checkRow').count(),0)
+      }
+      if(name==='diagnostics'){
+        if(width===1280)assert.equal(await page.evaluate(()=>window.calls.includes('read_dns')),false)
+        await page.locator('.dnsCard [data-read]').click()
+        await page.locator('.dnsMeta').waitFor({timeout:3000})
+        assert.equal(await page.locator('.dnsServer').count(),checks.read_dns.servers.length)
+        await page.locator('.dnsCard [data-read]').click()
+        if(!checks.read_dns.partial)await page.locator('.dnsMeta').filter({hasText:'+0 / −0'}).waitFor({timeout:3000})
+        await page.locator('.dnsCard [data-clear]').click()
+        assert.equal(await page.locator('.dnsMeta').count(),0)
+      }
       if(name==='events')assert.equal(await page.locator('.eventRow').count(),0)
       if(name==='devices'){
         assert.equal(await page.locator('.deviceNode').count(),Math.min(8,devices))
@@ -61,6 +88,16 @@ try {
       }
     }
   }
+  await page.locator('[data-eco]').check()
+  await page.locator('[data-tray]').check()
+  await page.waitForFunction(()=>window.tray===true)
+  await go('dashboard')
+  assert.equal(await page.locator('.spark').count(),0)
+  assert.match(await page.locator('.subtitle').textContent(),/5 s · ECO/)
+  await go('settings')
+  await page.locator('[data-tray]').uncheck()
+  await page.waitForFunction(()=>window.tray===false)
+  await page.locator('[data-eco]').uncheck()
   await page.locator('.prefs select').first().selectOption('en')
   assert.equal(await page.locator('h1').textContent(),'Settings')
   await page.keyboard.press('Control+k')
@@ -77,8 +114,12 @@ try {
   await search.press('Enter')
   await page.getByRole('heading',{name:'Connections',exact:true}).waitFor({timeout:5000})
   assert.equal(await page.locator('input[type="search"]:visible').inputValue(),'pid:0')
+  await page.keyboard.press('Control+k')
+  await search.fill('DNS')
+  await search.press('Enter')
+  await page.getByRole('heading',{name:'DNS servers',exact:true}).waitFor({timeout:5000})
   assert.deepEqual(errors,[])
-  console.log('UI: real runner snapshot, 9 pages, pause, search, translation and two widths passed. Grouped devices:',devices,'routes:',data.lan.routes.length)
+  console.log('UI: real runner snapshot, 10 pages, checks, DNS, tray setting, ECO, pause, search, translation and two widths passed. Grouped devices:',devices,'routes:',data.lan.routes.length)
 } finally {
   await browser.close()
   server.httpServer.close()

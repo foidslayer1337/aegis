@@ -1,3 +1,4 @@
+pub mod checks;
 mod gpu;
 pub mod lan;
 pub mod history;

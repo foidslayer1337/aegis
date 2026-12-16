@@ -16,7 +16,7 @@ export type Device = {
 }
 export type Change = {
   at:number; kind:'appeared'|'returned'|'gateway'|'listener'
-  subject:string; detail:string; device?:string
+  subject:string; detail:string; device?:string; repeats?:number
 }
 export type Session = {
   devices:Device[]; log:Change[]; cacheTime:number; routeKey:string|null
@@ -72,6 +72,21 @@ export function groupDevices(lan:Lan) {
 }
 
 // A cache entry can outlive a physical device. "present" only describes the OS table.
+export function mergeChanges(log:Change[],changes:Change[]){
+  if(!changes.length)return log
+  const out=[...log]
+  for(const event of changes){
+    const same=out.findIndex(e=>e.kind===event.kind&&e.device===event.device&&
+      e.subject===event.subject&&e.detail===event.detail&&event.at>=e.at&&event.at-e.at<60000)
+    if(same>=0){
+      const [old]=out.splice(same,1)
+      out.unshift({...event,repeats:(old.repeats??1)+1})
+    }else out.unshift(event)
+    if(out.length>100)out.pop()
+  }
+  return out
+}
+
 export function observe(previous:Session,s:Snapshot,restart=false):Session {
   const lan=s.lan
   const next={...previous}
@@ -122,7 +137,7 @@ export function observe(previous:Session,s:Snapshot,restart=false):Session {
     }
   }
   next.listeners=ok?keys:null
-  if(changes.length)next.log=[...changes.reverse(),...previous.log].slice(0,100)
+  next.log=mergeChanges(previous.log,changes)
   return next
 }
 
