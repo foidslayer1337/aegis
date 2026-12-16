@@ -22,7 +22,7 @@ pub struct Server {
     pub ip: String,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Debug, Serialize)]
 pub struct Dns {
     pub at: i64,
     pub source: &'static str,
