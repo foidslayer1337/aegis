@@ -15,7 +15,8 @@ AEGIS 0.4 runs as the signed-in user. It requests no capture driver, elevated de
 | Alert thresholds, categories, quiet schedule, snooze time and notification preference | Local webview storage | Until changed or the profile is cleared |
 | Manual protection and DNS results | Application memory | Up to two readings per panel until cleared, a failed refresh or exit |
 | Retention preference and optional aggregate points | Local SQLite file | History off by default, otherwise 1, 7 or 30 days |
-| CSV | System Downloads folder | User-managed |
+| Optional process names, PID, remote IP and port, adapter, device MACs and IPs | Local SQLite file after separate confirmation | At most 24 hours of minute snapshots, up to 24 KiB per snapshot |
+| Aggregate CSV, PDF and JSON | System Downloads folder | User-managed |
 
 The SQLite database is `metrics.sqlite3` below the app-local data directory for `io.github.foidslayer1337.aegis`. The usual parent is `%LOCALAPPDATA%` on Windows and `$XDG_DATA_HOME` or `~/.local/share` on Linux. An empty schema can exist even with history disabled. The database is not separately encrypted. Protect the user profile and exported files. Retention runs at startup, on configuration and during sampled writes. No job runs while the app is closed. Turning off history clears stored samples after confirmation. Filesystem snapshots or backups can retain copies.
 
@@ -23,14 +24,14 @@ Device names and trust labels are optional and stored separately from SQLite in 
 
 ## Boundaries
 
-- The bundled main webview has no shell, arbitrary filesystem or network plugin grants. The production CSP limits resource loading. IPC supports snapshot retrieval, history operations, numeric CSV export, two fixed read-only host queries, startup Eco selection, a tray toggle, fixed local notices and the CI render signal.
+- The bundled main webview has no shell, arbitrary filesystem or network plugin grants. The production CSP limits resource loading. IPC supports snapshot retrieval, history operations, numeric CSV export, bounded aggregate reports and minute details, two fixed read-only host queries, startup Eco selection, a tray toggle, fixed local notices and the CI render signal.
 - The system notification command accepts only two booleans for language and test mode. Messages contain no event details. The OS may keep notification history. The delivery path uses a fixed D-Bus service on Linux or a temporary Windows notification-area icon. It cannot deliver arbitrary text or contact a remote server.
 - On Windows, host checks use the system Windows PowerShell executable with fixed query text, no profiles, restricted module path and a 12-second child timeout. The UI cannot submit a command, file path, address or domain. On Linux the new checks read bounded data from fixed paths. Neither panel modifies a firewall, elevates privileges or requests a DNS lookup.
-- Adapter and process names are rendered as text. Export accepts typed numeric samples only, with at most 1,500 rows. It creates a new file under Downloads and cannot accept a path from the UI.
+- Adapter and process names are rendered as text. Legacy CSV accepts up to 1,500 numeric samples. Reports accept up to 31 contiguous time bins and a format identifier. The native process queries aggregates without reading the sensitive detail table. It creates a new file under Downloads and cannot accept a path from the UI.
 - Linux runs iproute2 from fixed system locations with constant arguments. Neither addresses nor labels enter a command line. The fallback reads the IPv4 ARP table. The radar and diagnostic views send no discovery traffic.
 - The sampler uses one native worker and a bounded request queue. Windows IP Helper and PDH accesses require unsafe bindings. Review buffer sizing, changing table sizes, counter status and handle lifetime on every binding update.
 - The smoke-test flag only asks the program to exit after rendering samples. Keep it unset for normal operation.
-- The local measurement fixtures `measured.json` and `checks.local.json` can include endpoint addresses, configured resolvers, adapter names and system settings. Keep them private. CI uses ephemeral runner samples and uploads only the selected distribution files.
+- The local measurement fixtures `measured.json`, `checks.local.json`, `activity.local.json` and `report.local.*` can include endpoint addresses, configured resolvers, adapter names and system settings. Keep them private. CI uses ephemeral runner samples and uploads only the selected distribution files.
 - If reporting a bug, include the version, OS, steps and the error text with identifying data removed. Do not attach raw socket exports, full activity logs or credentials. Use the private repository's security channel if available.
 
 Before a stable release, review the dependency graph and bundled notices, sign distributables, validate the update path and run acceptance tests on physical machines.

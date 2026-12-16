@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 · 2026-12-16 · Calendar reports and activity history
+
+- Added 1, 7 and 30-day aggregate reports, measured byte increments and hour navigation.
+- Added local PDF, JSON and CSV export with independent format checks.
+- Added optional 24-hour snapshots of TCP peers and cached devices, with separate consent, size display and deletion.
+- Handled repeated local hours, missing counters and long pauses without estimating transfer.
+
 ## 0.4.0 · 2026-12-16 · Alerts and power profiles
 
 - Added opt-in local notifications, category selection, quiet hours, snooze, exclusion of trusted devices and a manual test.

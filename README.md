@@ -8,9 +8,9 @@
 
 A local-first desktop monitor for Windows 11 and Linux. Follow a burst of network traffic, identify applications holding TCP connections, review devices your OS has encountered, and inspect system load without sending your activity to a service.
 
-[Download 0.4.0](https://github.com/foidslayer1337/aegis/releases/tag/v0.4.0) · [Raport po polsku](docs/REPORT-0.4.0.pl.md) · [Install and build](docs/installation.md) · [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Changes](CHANGELOG.md)
+[Download 0.5.0](https://github.com/foidslayer1337/aegis/releases/tag/v0.5.0) · [Raport po polsku](docs/REPORT-0.5.0.pl.md) · [Install and build](docs/installation.md) · [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Changes](CHANGELOG.md)
 
-## Desktop preview · 0.4.0
+## Desktop preview · 0.5.0
 
 | View | What you can do |
 | --- | --- |
@@ -22,7 +22,8 @@ A local-first desktop monitor for Windows 11 and Linux. Follow a burst of networ
 | Diagnostics | Review adapter addresses and default routes with guidance for configuration issues. Read configured DNS addresses on demand and compare two readings. |
 | Protection | Run five read-only platform checks and see the evidence, number of verified settings and review guidance. |
 | Events | Follow new and returning entries, default gateway changes and newly observed wildcard TCP listeners. Search observations, filter entries to review, inspect evidence and follow the suggested checks. |
-| History | Enable local snapshots in Settings, choose a calendar date, and export the day's retained aggregate measurements. |
+| History | Pick a date and hour. Select a timestamp for its stored activity, if enabled. |
+| Reports | Review one, seven or thirty local days and export totals to PDF, JSON and CSV. |
 | Settings | Switch between Polish and English, choose emerald or blue, configure local notifications, thresholds, the tray menu and reduced motion, select Eco mode and adjust sampling or history retention. |
 
 The default UI is Polish. Switch to English under **Ustawienia → Język**. Press **Ctrl + K** for global search. Use **Space** outside controls or the pause button to suspend sampling. Resuming starts a new chart. The first reading establishes a baseline.
@@ -46,7 +47,7 @@ Use **Zdarzenia → Ustaw alerty** to opt into desktop notifications. Choose eve
 
 Optional CPU, RAM, download and upload limits create a log entry after three consecutive qualifying readings. A sustained episode triggers once and rearms below 90% of the limit. Recording thresholds and sending desktop messages are independent. Events remain local and unverified by external services.
 
-Start with `--eco` to try Eco for one session without changing the saved preference. The [stage report](docs/REPORT-0.4.0.pl.md) compares both profiles in short native launch tests.
+Start with `--eco` to try Eco for one session without changing the saved preference. The [stage report](docs/REPORT-0.5.0.pl.md) compares both profiles in short native launch tests.
 
 ## Measurement boundaries
 
@@ -59,11 +60,13 @@ Start with `--eco` to try Eco for one session without changing the saved prefere
 
 ## Local data
 
-No AEGIS telemetry, login, packet payload capture or automatic system changes. The default keeps history off. Optional SQLite storage includes timestamps, resource percentages, aggregate adapter rates and established TCP counts. History contains discrete samples, not daily transfer totals. IPs, socket owners and process lists stay out of SQLite and CSV.
+No AEGIS telemetry, login, packet payload capture or automatic system changes. The default keeps history off. Optional SQLite storage includes timestamps, resource percentages, aggregate adapter rates and established TCP counts. From 0.5, reports include bytes observed between comparable adapter readings. The totals cover measured intervals only, through the last save. VPNs can count traffic more than once. Samples created by earlier versions have no volume totals. Aggregate exports exclude process lists and endpoints.
+
+**Optional minute details** require a separate confirmation in Settings after enabling aggregate storage. Local SQLite may then include process names, PIDs, addresses and MACs. A snapshot holds up to 24 TCP groups and 24 devices. Click the timestamp in History to inspect it. Details expire after 24 hours. Turn the option off to delete them independently. AEGIS does not encrypt this database.
 
 The event log keeps at most 100 entries in memory. Matching changes less than a minute apart share a counter. Up to 256 user-saved aliases and trust flags persist locally, keyed by adapter name and MAC. These labels carry no privileges. Forget a label in device details, or remove all in the Devices view. Aggregate history and labels are independent.
 
-Read [Security and privacy](SECURITY.md) for storage paths and limitations. The [roadmap](docs/roadmap.md) describes the unimplemented work, including aggregate reports, longer performance tests and a sandbox-aware Flatpak client.
+Read [Security and privacy](SECURITY.md) for storage paths and limitations. The [roadmap](docs/roadmap.md) describes the unimplemented work, including audit reports, longer performance tests and a sandbox-aware Flatpak client.
 
 ## Development
 
@@ -80,6 +83,6 @@ npm run tauri -- dev
 
 [Verification guide](docs/verification.md) · [Private release process](docs/releases.md) · [Desktop pipeline](https://github.com/foidslayer1337/aegis/actions/workflows/desktop.yml)
 
-The [release report](docs/REPORT-0.4.0.pl.md) includes measurements from two virtual machines. The app exceeded its memory target, and Linux CPU use under Xvfb needs further work.
+The [release report](docs/REPORT-0.5.0.pl.md) includes measurements from two virtual machines. The app exceeded its memory target, and Linux CPU use under Xvfb needs further work.
 
 Private development preview. No redistribution license is granted for the application. Third-party dependencies retain their respective licenses.

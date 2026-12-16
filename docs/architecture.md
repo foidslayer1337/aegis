@@ -70,3 +70,11 @@ Linux uses [GIO](https://gtk-rs.org/gtk-rs-core/stable/latest/docs/gio/) with a 
 ## Additional dependencies
 
 [Lucide](https://lucide.dev/license) supplies component icons under its ISC license. [Vite](https://github.com/vitejs/vite) is an MIT-licensed build tool. [Playwright](https://github.com/microsoft/playwright) is used only in testing. The shield is a project-specific SVG. Exact package resolutions live in `package-lock.json` and `src-tauri/Cargo.lock`.
+
+## Calendar reporting and sensitive observations
+
+The UI computes adjacent UTC boundaries from local calendar dates and supplies the offset for each label. The SQLite worker validates the bounds and counts available CPU, RAM and GPU observations independently. The report view weights averages by those counts. The PDF, JSON and CSV writers consume native aggregate rows, with fixed headings and no user-controlled text fields.
+
+The volume accumulator requires valid adapter rates, matching interface names, increasing counters and a bounded interval. A pause or gap above 30 seconds discards the unfinished batch. The next retained timestamp receives the entire batch, so an interval can cross a calendar boundary. The first reading and missing coverage remain unknown.
+
+Minute details use separate consent, a 24 KiB row bound and a strict 24-hour read window. Up to 24 established TCP groups and 24 observed neighbors are retained per snapshot. Only the selected timestamp is fetched. The worker prunes on startup, configuration and saved samples. The profile owner must protect the local SQLite file and backups.
