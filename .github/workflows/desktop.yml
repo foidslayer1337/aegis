@@ -94,7 +94,11 @@ jobs:
             cp src-tauri/target/release/bundle/rpm/*.rpm packages/AEGIS-0.1.0-linux-x86_64.rpm
             cp src-tauri/target/release/bundle/appimage/*.AppImage packages/AEGIS-0.1.0-linux-x86_64.AppImage
           fi
+      - name: Hash packages
+        shell: bash
+        run: cd packages && sha256sum AEGIS-*
       - uses: actions/upload-artifact@v6
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: AEGIS-${{ runner.os }}
           path: packages/*

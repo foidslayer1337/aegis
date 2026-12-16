@@ -24,7 +24,7 @@ nav [aria-current=page] svg{stroke-width:2}
 .local svg{color:var(--accent)}
 .local p{font-size:11px;color:var(--faint);margin-top:3px}
 main{min-width:0;overflow:auto;scrollbar-gutter:stable}
-header{height:63px;gap:12px;border-bottom:1px solid var(--line);padding:0 clamp(20px,3vw,48px);background:#090d0dc7;backdrop-filter:blur(26px);position:sticky;top:0;z-index:5}
+header{height:63px;gap:12px;border-bottom:1px solid var(--line);padding:0 clamp(20px,3vw,48px);background:#0b1011;position:sticky;top:0;z-index:5}
 .crumb{gap:10px;font-size:13px;margin-right:auto}
 .crumb span,.crumb svg,.os,time,.subtitle,.prefs p,.info p,.apps p,.note,.hint{color:var(--dim)}
 .crumb svg+span+svg{width:13px}
@@ -40,7 +40,7 @@ article{padding:26px clamp(20px,3vw,48px) 36px;max-width:1550px;display:grid;gri
 h1{font-size:29px;font-weight:600;line-height:1.23;letter-spacing:-.95px}
 .subtitle{margin-top:7px;gap:10px;font-size:12px}
 .indicator{color:var(--accent);gap:7px;font-weight:500}
-.indicator i{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px var(--soft);margin:0 3px;animation:breathe 3s ease-in-out infinite}
+.indicator i{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px var(--soft);margin:0 3px;}
 .indicator.inactive{color:#f5c47e}
 .inactive i{animation:none}
 .os{font-size:12px}
@@ -92,7 +92,7 @@ h2 em{font-size:11px;letter-spacing:0;font-weight:500;font-style:normal;padding:
 .row b,.os{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-weight:500}
 .row span{color:var(--dim);font-size:12px}
 .bar{margin-top:8px;width:100%;height:4px;border-radius:5px;overflow:hidden;background:#ffffff0b}
-.bar i{display:block;height:100%;background:var(--accent);border-radius:5px;transition:width .35s ease}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:5px;}
 .apps .bar{height:3px}
 .table{padding:0}
 .table .title{padding:20px 21px}
@@ -133,16 +133,17 @@ input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
 .warning p{padding:3px 0;font-size:12px}
 .toast{position:fixed;right:25px;bottom:25px;max-width:560px;background:#172223;border-color:var(--line);box-shadow:0 10px 40px #0009;color:white;z-index:9}
 dialog{background:var(--surface);color:white;box-shadow:0 30px 90px #0009;border:1px solid #ffffff1f;border-radius:16px;padding:0;margin:13vh auto 0;width:480px;max-height:76vh}
-dialog::backdrop{background:#0009;backdrop-filter:blur(6px)}
+dialog::backdrop{background:#000b}
 .palette{padding:10px}
 .palette form{gap:12px;padding:5px 10px 12px;border-bottom:1px solid var(--line);margin-bottom:9px}
 .palette input{flex:1}
 .palette>button{overflow-wrap:anywhere;text-align:left}
 .palette>button svg:last-child{margin-left:auto}
 @keyframes open{from{opacity:.3;transform:translateY(4px)}}
-@keyframes breathe{50%{opacity:.63}}
+
 @keyframes spin{to{transform:rotate(360deg)}}
-.spin{animation:spin 1s linear infinite}
+.spin{animation:spin 1s linear 3}
+@media (update:slow){*{animation:none!important;transition:none!important}}
 .quiet *{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:1140px){

@@ -72,7 +72,7 @@ function App(){
     return ()=>clearTimeout(handle)
   },[notice])
   useEffect(()=>{
-    if(series.length===8 && s?.point.cpu!=null && s.memory>0 && s.processes.length && s.adapters.length && document.querySelector('.metric')){
+    if(series.length===16 && s?.point.cpu!=null && s.memory>0 && s.processes.length && s.adapters.length && document.querySelector('.metric')){
       void invoke('rendered').catch(e=>notify(String(e)))
     }
   },[series.length])
