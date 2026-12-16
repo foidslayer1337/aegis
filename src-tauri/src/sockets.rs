@@ -29,10 +29,7 @@ mod tests {
     #[test]
     fn observes_local_listener_and_connected_pair() {
         use std::net::{TcpListener,TcpStream,UdpSocket};
-        let Ok(listener) = TcpListener::bind("127.0.0.1:0") else {
-            eprintln!("No loopback binding available");
-            return;
-        };
+        let listener = TcpListener::bind("127.0.0.1:0").expect("loopback bind");
         let addr=listener.local_addr().unwrap();
         let client=TcpStream::connect(addr).unwrap();
         let (_peer,_)=listener.accept().unwrap();

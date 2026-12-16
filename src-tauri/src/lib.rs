@@ -96,6 +96,7 @@ impl Collector {
             Ok(nets)=>{
                 nets.refresh(true);
                 for (name,data) in nets.iter() {
+                    let name=name.to_string_lossy().into_owned();
                     let ips=data.ip_networks();
                     if name=="lo" || name.starts_with("Loopback Pseudo-Interface") ||
                         (!ips.is_empty() && ips.iter().all(|i|i.addr.is_loopback())) { continue; }
@@ -117,7 +118,7 @@ impl Collector {
         match &mut self.disks {
             Ok(d)=>{
                 if slow {d.refresh(true);}
-                disks.extend(d.list().iter().filter(|v|v.total_space()>0).map(|v|
+                disks.extend(d.iter().filter(|v|v.total_space()>0).map(|v|
                     (v.mount_point().to_string_lossy().into_owned(),v.total_space(),v.available_space())));
             },
             Err(e)=>errors.push(format!("Disk: {e}")),
@@ -126,7 +127,7 @@ impl Collector {
         match &mut self.sensors {
             Ok(c)=>{
                 if slow {c.refresh(true);}
-                for sensor in c.list() {
+                for sensor in c.iter() {
                     if let Some(t)=sensor.temperature().filter(|t|t.is_finite()){
                         sensors.push((sensor.label().to_string(),t));
                     }
