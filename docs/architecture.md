@@ -43,7 +43,7 @@ The React view schedules a poll after the previous invocation completes. At most
 | `src/model.ts` | Display calculations and settings validation |
 | `src/main.tsx`, `views.tsx`, `charts.tsx` | Navigation, controls, tables and accessible chart labels |
 
-Performance decisions include 30-second storage and sensor refreshes, a 15-minute rolling UI history, 50-row table pages, a 10-second hidden-window cadence and optional 5 or 10 second foreground sampling. Each rate uses the interval between samples. A missing adapter or a decreasing byte counter does not become a burst of bandwidth. The next valid interval restores the measurement.
+Performance decisions include 30-second storage and sensor refreshes, a 15-minute rolling UI history, 50-row table pages, a 20-second hidden-window cadence and optional 5 or 10 second foreground sampling. Each rate uses the interval between samples. A missing adapter or a decreasing byte counter does not become a burst of bandwidth. The next valid interval restores the measurement.
 
 ## Local network observations
 
@@ -51,7 +51,15 @@ Windows reads GetIpNetTable2 and GetIpForwardTable2. Native table allocations ar
 
 The UI groups IPv4 and IPv6 unicast entries by adapter name and six-byte MAC. Up to 1,024 current address records and 1,280 grouped current or recent devices are retained. Absent entries age out after eight hours on successful updates. Only the current page is drawn. A failed read cannot establish departures. New entries are compared only after a baseline. Trust is descriptive and MAC addresses can be reassigned or randomized.
 
-Gateway events compare the set of displayed default adapters, families and next hops, ignoring metric-only changes. Wildcard TCP listener events compare the visible PID and local socket. A change of owner visibility may create another observation. The last 100 changes live only in webview memory. Configuration checks use only local interface and route evidence.
+Gateway events compare the set of displayed default adapters, families and next hops, ignoring metric-only changes. Wildcard TCP listener events compare the visible PID and local socket. A change of owner visibility may create another observation. The last 100 grouped changes live only in webview memory. Identical event kind, device, subject and detail within one minute of the most recent occurrence update a single entry and its count. Configuration checks use only local interface and route evidence.
+
+## On-demand observations and window lifecycle
+
+The React view invokes `read_checks` and `read_dns` only from explicit controls. Both use a shared single-query guard, run on the blocking pool and return structured data independently of live sampling. Fixed source names and criteria are documented in [check coverage](checks.md). Successful reads replace prior state and failed queries clear stale state. No new SQLite columns or CSV fields are needed.
+
+The tray menu is implemented natively using Tauri. A saved preference applies when AEGIS starts. The user can restore the window or quit via the menu. Linux minimizes instead of relying on the panel for recovery. Closing the window still exits. The render test also checks icon creation, menu replacement and hiding via the native API.
+
+When the document is hidden, the polling loop collects in-memory changes without rendering the charts on every tick. Foreground visibility triggers a fresh read without overlapping a pending request. Eco mode limits foreground requests to at most one per five seconds during uninterrupted sampling. Short-lived events may be missed between samples.
 
 ## Additional dependencies
 

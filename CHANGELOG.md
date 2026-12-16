@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 · 2026-12-16 · Protection and diagnostics
+
+- Added on-demand checks with explicit coverage, source values and review suggestions for Windows and Linux.
+- Added opt-in DNS configuration comparison without DNS requests or domain history. Raw readings stay out of SQLite and CSV.
+- Added grouped event counts, a tray menu, Eco mode and hidden-window scheduling with a resume refresh.
+- Extended automated coverage for real local configuration, the tray lifecycle, user-initiated checks and ten views.
+
 ## 0.2.0 · 2026-12-16 · Local network preview
 
 - Added a paginated, passive IPv4/IPv6 radar, device details, local aliases and trust labels.

@@ -4,10 +4,10 @@
 
 | Layer | What a passing run establishes | Boundary |
 | --- | --- | --- |
-| Frontend unit tests | Byte formatting, zero values, graph gaps, socket grouping, settings validation, adapter isolation, date boundaries, dual-stack grouping, missing tables, session changes, label validation, exact address filters and diagnostic states | Pure calculations only |
-| Rust library tests | Real CPU, RAM, interface deltas, socket ownership on a test loopback pair, UDP binding, counter resets SQLite retention and native route/neighbor reads | Each platform runs only its own native tests |
-| UI integration | The production bundle renders a real Linux runner snapshot, all nine views fit at 1280 and 820 px, route and radar counts match, pause, filters, search and translation respond, and a label survives reload and can be forgotten when devices are present | The test uses a fixed local IPC response and Chromium |
-| Desktop smoke test | The built app launches and its webview receives and renders actual OS measurements over IPC for sixteen ticks | Windows runner and Linux Xvfb only |
+| Frontend unit tests | Byte formatting, zero values, graph gaps, socket grouping, settings validation, adapter isolation, date boundaries, dual-stack grouping, missing tables, session changes, label validation, exact address filters, grouping, Eco cadence, coverage and DNS comparison | Pure calculations only |
+| Rust library tests | Real CPU, RAM, interface deltas, socket ownership on a test loopback pair, UDP binding, counter resets, SQLite retention, native route/neighbor reads and manual check results against a real host | Each platform runs only its own native tests |
+| UI integration | The production bundle renders a real Linux runner snapshot, all ten views fit at 1280 and 820 px, route and radar counts match, manual check and DNS controls, Eco, tray preference, pause, filters, search and translation respond, and a label survives reload and can be forgotten when devices are present | The test uses a fixed local IPC response and Chromium |
+| Desktop smoke test | The built app launches and its webview receives and renders actual OS measurements over IPC for sixteen ticks and the native test creates, updates and hides the tray icon | Windows runner and Linux Xvfb only |
 | Packaging | Required file patterns exist and the release stage sees four build artifacts | Neither installer execution nor driver compatibility is covered |
 
 Run the commands below from the repository root after installing the [prerequisites](installation.md).
@@ -21,9 +21,21 @@ cargo test --release --locked --manifest-path src-tauri/Cargo.toml --lib
 cargo run --release --locked --manifest-path src-tauri/Cargo.toml --example measure
 ```
 
-The example measures ten two-second intervals after initialization. For the browser integration test, pass `-- measured.json` after the measurement command. This writes a single real snapshot in the current directory. It can contain process names and IP addresses. Use an isolated test machine and keep this file out of Git. Install Chromium with `npx playwright install chromium` and run `node tests/ui.mjs`.
+The example measures ten two-second intervals after initialization. For the browser integration test, pass `-- measured.json` after the measurement command. This writes a real snapshot to `measured.json` and local protection and DNS results to `checks.local.json`. Both files contain potentially identifying information. Use an isolated machine and keep both files out of Git. Install Chromium with `npx playwright install chromium` and run `node tests/ui.mjs`.
 
 After packaging, install psutil in an isolated Python environment and run `python scripts/desktop_smoke.py`. The test passes a flag to the child process. The UI requests exit after sixteen valid frames on the dashboard. The test stops after 75 seconds if the signal never arrives. Use a clean test profile with the default interval.
+
+## Polling cadence experiment
+
+For an isolated scheduler test, use the actual `useMonitor` hook with a virtual clock. Supply an immediate successful IPC result, a fake document visibility event and a counter for snapshot state changes. Start one loop at t = 0 and advance time up to, but excluding, t = 60 seconds. Count the initial read. In the hidden case, hide immediately after that initial read.
+
+| Configuration | Expected poll requests | Expected snapshot updates |
+| --- | ---: | ---: |
+| 2 s foreground | 30 | 30 |
+| 2 s setting with Eco | 12 | 12 |
+| Hidden after the first sample | 3 | 1 |
+
+Make the document visible at 60 seconds and expect one immediate request. After unmount, check that the pending timer and listener are gone. This tests scheduling only. Real rates are lower when the IPC call takes time or the webview throttles background timers.
 
 ## Resource measurement
 
@@ -39,4 +51,6 @@ The target of less than 150 MB RAM and 1–2% idle CPU needs a longer run on rep
 4. Test focus order, Ctrl + K, screen scaling, reduced motion and keyboard-only operation in both languages.
 5. Install, upgrade and remove the packages on clean test systems. Inspect retained data separately. Exercise a long minimized session and a controlled game workload, with and without AEGIS. Compare median and tail frame times.
 6. Compare the radar to OS cache entries, including a dual-stack device. Label an entry, restart, search by alias and verify Forget and Clear. Disconnect and resume. Confirm no stale entry is presented as proof of connectivity. Check configuration guidance offline and with a VPN.
-7. Review security boundaries, bundled license notices, signing and recovery before promoting any preview to stable.
+7. Check the tray on a real Windows desktop and a Fedora KDE session. Use the menu to hide or minimize, restore and exit. Under each language, toggle it off and on and restart. Test a desktop without a tray host too.
+8. Compare all reported system values with the corresponding OS tools. Verify absence of automatic DNS reads, reload with unavailable sources and compare the two Eco settings on the same hardware.
+9. Review security boundaries, bundled license notices, signing and recovery before promoting any preview to stable.
