@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { ArrowRight, Bell, CircleAlert, CircleCheck, Network, Radar, Router, Stethoscope, Waypoints } from 'lucide-react'
+import { names } from './Notices'
+import { filterEvents, requiresReview, sensors, type Sensor } from './alerts'
+import { ArrowRight, Bell, Gauge, Search, CircleAlert, CircleCheck, Network, Radar, Router, Stethoscope, Waypoints } from 'lucide-react'
 import { clock, type L } from './charts'
 import { diagnose, type Profile, type Session, type Change } from './lan'
 import type { Snapshot } from './model'
@@ -58,38 +60,57 @@ export function Diagnostics({s,t,go}:Props&{s:Snapshot}){
   </>
 }
 
+
 export function Events({session,profiles,t,go,select}:Props&{session:Session;profiles:Profile[];select:(id:string)=>void}){
   const [kind,filter]=useState('all')
-  const rows=session.log.filter(e=>kind==='all'||e.kind===kind)
-  const names:Record<Change['kind'],string>={
-    appeared:t('Nowy wpis urządzenia','New device entry'),
-    returned:t('Ponowny wpis urządzenia','Device listed again'),
-    gateway:t('Zmiana trasy domyślnej','Default route changed'),
-    listener:t('Nowy nasłuch TCP','New TCP listener')
+  const [query,search]=useState('')
+  const [review,toggle]=useState(false)
+  const rows=filterEvents(session.log,profiles,kind,review,query)
+  const labels=names(t)
+  const advice:Record<Change['kind'],string>={
+    appeared:t('Sprawdź kartę, adres i własne oznaczenia. System mógł dopiero poznać urządzenie.','Review the adapter, address and local labels. The OS may have just learned about a device.'),
+    returned:t('Powrót do tabeli może wynikać z odświeżenia pamięci adresów.','A cache refresh can make a device reappear.'),
+    gateway:t('Porównaj z aktywnym VPN i używaną siecią. Po lewej jest poprzednia trasa.','Compare with your VPN and active network. The previous route is on the left.'),
+    listener:t('Sprawdź proces i PID. Lokalny nasłuch nie potwierdza dostępności z internetu.','Review the process and PID. Listening locally does not prove internet exposure.'),
+    cpu:t('Trzy pomiary CPU powyżej lub na poziomie progu. Sprawdź listę procesów.','CPU met the limit for three readings. Review the process list.'),
+    ram:t('Trzy pomiary RAM powyżej lub na poziomie progu. Sprawdź pamięć procesów.','RAM met the limit for three readings. Review process memory.'),
+    down:t('Trzy pomiary pobierania osiągnęły próg. Sprawdź pobieranie plików i aktualizacje.','Three download samples reached the limit. Check downloads and updates.'),
+    up:t('Trzy pomiary wysyłania osiągnęły próg. Sprawdź synchronizację i kopie zapasowe.','Three upload samples reached the limit. Review cloud sync and backups.')
   }
   return <>
     <section className="card info">
       <div className="title"><h2><Bell/>{t('Zmiany w tej sesji','Changes this session')}<em>{rows.length}</em></h2>
+      <button className="link" onClick={()=>go('settings','notices')}>{t('Ustaw alerty','Configure alerts')}<ArrowRight/></button></div>
+      <div className="eventTools">
+        <label className="filter"><Search/><input type="search" aria-label={t('Szukaj w zdarzeniach','Search events')} placeholder={t('Nazwa, adres, PID…','Name, address, PID…')} value={query} onChange={e=>search(e.target.value)}/></label>
         <select value={kind} aria-label={t('Rodzaj zdarzenia','Event type')} onChange={e=>filter(e.target.value)}>
           <option value="all">{t('Wszystkie zdarzenia','All events')}</option>
-          {Object.entries(names).map(([v,n])=><option key={v} value={v}>{n}</option>)}
-        </select></div>
-      <p>{t('Do 100 ostatnich zmian w pamięci, do zamknięcia aplikacji. Takie same wpisy w odstępach poniżej minuty są grupowane.','Up to 100 recent changes in memory until you quit. Identical changes less than a minute apart are grouped.')}</p>
+          {Object.entries(labels).map(([v,n])=><option key={v} value={v}>{n}</option>)}
+        </select>
+        <label className="trust"><input type="checkbox" checked={review} onChange={e=>toggle(e.target.checked)}/>{t('Do sprawdzenia','Review only')}</label>
+      </div>
+      <p>{t('W pamięci do 100 zmian do końca sesji. Identyczne wpisy w odstępach poniżej minuty są grupowane.','Up to 100 changes until you quit. Identical changes less than a minute apart are grouped.')}</p>
       {!rows.length&&<div className="empty">{t('Brak zmian dla wybranego filtra.','No changes for this filter.')}</div>}
       {rows.map((event,i)=>{
         const id=event.device
-        const Icon=id?Radar:event.kind==='gateway'?Router:Waypoints
+        const resource=sensors.includes(event.kind as Sensor)
+        const Icon=id?Radar:resource?Gauge:event.kind==='gateway'?Router:Waypoints
         const available=!id||session.devices.some(d=>d.id===id)
         const profile=id?profiles.find(p=>p.id===id):null
-        const open=()=>id?select(id):event.kind==='gateway'?go('diagnostics'):go('connections','local:'+event.detail.split(' · ')[0])
-        return <div key={event.at+'-'+i} className="eventRow">
+        const open=()=>id?select(id):event.kind==='gateway'?go('diagnostics'):resource?
+          go(event.kind==='cpu'||event.kind==='ram'?'system':'network'):go('connections','local:'+event.detail.split(' · ')[0])
+        const attention=requiresReview(event.kind)
+        return <div key={event.at+'-'+i} className={'eventRow '+(attention?'attention':'')}>
           <time title={new Date(event.at).toLocaleString()}>{clock(event.at)}</time><Icon/>
-          <div><b>{names[event.kind]}{event.repeats&&<span className="repeat">×{event.repeats}</span>}</b>
-            <p>{profile?.name&&profile.name+' · '}{event.subject}{event.kind==='gateway'?' → ':' · '}{event.detail}</p></div>
+          <div><b>{labels[event.kind]}{event.repeats&&<span className="repeat">×{event.repeats}</span>}</b>
+            <small>{attention?t('Sprawdź','Review'):t('Informacja','Info')}</small>
+            <p>{profile?.name&&profile.name+' · '}{event.subject}{event.kind==='gateway'?' → ':' · '}{event.detail}</p>
+            <p className="advice">{advice[event.kind]}</p>
+          </div>
           {available&&<button className="icon" aria-label={t('Pokaż szczegóły','Show details')} onClick={open}><ArrowRight/></button>}
         </div>
       })}
     </section>
-    <p className="hint"><CircleAlert/>{t('Nowy wpis może pochodzić ze zwykłego ruchu sieciowego. Nasłuch na wszystkich adresach lokalnych nie oznacza dostępności z internetu. Zmiany między odczytami mogą umknąć.','Normal network activity can create new entries. A wildcard listener does not prove internet exposure. Changes between samples can be missed.')}</p>
+    <p className="hint"><CircleAlert/>{t('Zdarzenie opisuje zaobserwowaną zmianę. Sama zmiana nie jest dowodem ataku. Ruch przez VPN może być liczony na kilku kartach.','An observation alone is not evidence of an attack. VPN traffic can count on multiple adapters.')}</p>
   </>
 }

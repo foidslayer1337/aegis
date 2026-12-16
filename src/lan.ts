@@ -1,3 +1,4 @@
+import type { Kind } from './alerts'
 import type { Snapshot, Socket } from './model'
 
 export type Neighbor = {
@@ -15,7 +16,7 @@ export type Device = {
   gateway:boolean; first:number; last:number; present:boolean
 }
 export type Change = {
-  at:number; kind:'appeared'|'returned'|'gateway'|'listener'
+  at:number; kind:Kind
   subject:string; detail:string; device?:string; repeats?:number
 }
 export type Session = {

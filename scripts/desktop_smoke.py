@@ -1,4 +1,4 @@
-"""Launch the built desktop. Only an sixteen-frame render may finish the test."""
+"""Launch the actual release in both default and Eco configurations."""
 import os
 import pathlib
 import subprocess
@@ -8,8 +8,14 @@ import time
 import psutil
 
 exe = pathlib.Path("src-tauri/target/release") / ("aegis.exe" if os.name == "nt" else "aegis")
+if len(sys.argv) == 1:
+    for mode in ["default","eco"]:
+        subprocess.run([sys.executable,__file__,mode],check=True)
+    sys.exit(0)
+eco = sys.argv[1] == "eco"
+print("PROFILE:",sys.argv[1],flush=True)
 start = time.monotonic()
-process = subprocess.Popen([str(exe.resolve())], env={**os.environ, "AEGIS_SMOKE_TEST": "1"})
+process = subprocess.Popen([str(exe.resolve())]+(["--eco"] if eco else []), env={**os.environ, "AEGIS_SMOKE_TEST": "1"})
 root = psutil.Process(process.pid)
 cpu = {}
 rss = []
@@ -53,7 +59,7 @@ try:
             samples.append(100 * delta / ((now-last) * (psutil.cpu_count() or 1)))
         last = now
     code = process.wait(timeout=5)
-    if code != 0 or time.monotonic() - start < 29 or not samples:
+    if code != 0 or time.monotonic() - start < (34 if eco else 29) or not samples:
         sys.exit(f"Unexpected desktop exit {code}, no confirmed render")
     print(f"DESKTOP: {len(samples)} post-warmup samples, mean CPU {sum(samples)/len(samples):.2f}%, "
           f"mean summed RSS {sum(rss)/len(rss):.1f} MiB, peak {max(rss):.1f} MiB")

@@ -19,6 +19,8 @@ try {
     window.calls=[]
     window.__TAURI_INTERNALS__={invoke:async(command,args)=>{
       window.calls.push(command)
+      if(command==='start_eco')return false
+      if(command==='notify_local') { if(args.test!==true)throw Error('Unexpected alert'); return }
       if(command==='set_tray') { window.tray=args.enabled; return }
       if(command==='read_checks'||command==='read_dns')return checks[command]
       if(command==='poll')return {sample,retention:0}
@@ -88,6 +90,19 @@ try {
       }
     }
   }
+  assert.equal(await page.locator('[data-notify]').isChecked(),false)
+  await page.locator('[data-notify]').check()
+  await page.locator('[data-night]').check()
+  await page.locator('[data-kind="listener"]').uncheck()
+  await page.locator('[data-sensor="cpu"]').selectOption('90')
+  await page.locator('[data-snooze]').click()
+  await page.locator('[data-notice-test]').click()
+  assert.equal(await page.evaluate(()=>window.calls.filter(c=>c==='notify_local').length),1)
+  await go('events')
+  await page.getByRole('button',{name:'Ustaw alerty'}).click()
+  assert.equal(await page.locator('[data-kind="listener"]').isChecked(),false)
+  assert.equal(await page.locator('[data-sensor="cpu"]').inputValue(),'90')
+  await page.locator('[data-notify]').uncheck()
   await page.locator('[data-eco]').check()
   await page.locator('[data-tray]').check()
   await page.waitForFunction(()=>window.tray===true)
@@ -119,7 +134,7 @@ try {
   await search.press('Enter')
   await page.getByRole('heading',{name:'DNS servers',exact:true}).waitFor({timeout:5000})
   assert.deepEqual(errors,[])
-  console.log('UI: real runner snapshot, 10 pages, checks, DNS, tray setting, ECO, pause, search, translation and two widths passed. Grouped devices:',devices,'routes:',data.lan.routes.length)
+  console.log('UI: real runner snapshot, 10 pages, notification controls, thresholds, checks, DNS, tray setting, ECO, pause, search, translation and two widths passed. Grouped devices:',devices,'routes:',data.lan.routes.length)
 } finally {
   await browser.close()
   server.httpServer.close()

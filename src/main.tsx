@@ -15,6 +15,8 @@ import './lan.css'
 import { DnsCard, Protection, useReading } from './Protection'
 import { cadence, type Audit, type Dns } from './review'
 import './protection.css'
+import { Notices, Pulse, useNotices } from './Notices'
+import './alerts.css'
 
 const pages=[
   ['dashboard',LayoutGrid,'Przegląd','Overview'],
@@ -32,7 +34,8 @@ function load(){
   try{return validSettings(JSON.parse(localStorage.getItem('prefs')??'{}'))}
   catch{return validSettings({})}
 }
-function App(){
+function App({startEco}:{startEco:boolean}){
+  const [override,forceEco]=useState(startEco)
   const [cfg,setCfg]=useState(load)
   const [profiles,setProfiles]=useState<Profile[]|null>(()=>{
     try{return restoreLabels(localStorage.getItem(profileKey))}catch{return null}
@@ -55,9 +58,14 @@ function App(){
   const searchInput=useRef<HTMLInputElement>(null)
   const audit=useReading<Audit>('read_checks')
   const dns=useReading<Dns>('read_dns')
-  const interval=cadence(cfg.interval,cfg.eco,false)
-  const {snapshot:s,series,session,error,days,retryNow,configure}=useMonitor(interval,paused)
   const t:L=(a,b)=>cfg.en?b:a
+  const eco=override||cfg.eco
+  const alerts=useNotices(t,cfg.en,profiles??[],notify)
+  const interval=cadence(cfg.interval,eco,false)
+  const {snapshot:s,series,session,error,days,retryNow,configure}=useMonitor(interval,paused,alerts.rules,alerts.onChanges)
+  useEffect(()=>{
+    if(page==='settings'&&query==='notices')document.querySelector('.notices')?.scrollIntoView({block:'start'})
+  },[page,query])
   const active=pages.find(([id])=>id===page)!
   const go:Go=(id,q='')=>{
     setPage(id);setQuery(q);setFocus('');setPalette(false);setSearch('');setAdapter('')
@@ -110,7 +118,7 @@ function App(){
     return ()=>clearTimeout(handle)
   },[notice])
   useEffect(()=>{
-    if(series.length===16 && s?.point.cpu!=null && s.memory>0 && s.processes.length && s.adapters.length && document.querySelector('.metric')){
+    if(series.length===(startEco?8:16) && s?.point.cpu!=null && s.memory>0 && s.processes.length && s.adapters.length && document.querySelector('.metric')){
       void invoke('rendered').catch(e=>notify(String(e)))
     }
   },[series.length])
@@ -141,13 +149,13 @@ function App(){
   const matchingDevices=term?findDevices(session.devices,profiles??[],term).slice(0,5):[]
   const matchingProcesses=term?s?.processes.filter(p=>(p.name+' '+p.pid).toLowerCase().includes(term)).slice(0,5)??[]:[]
   const status=error?t('Błąd odczytu','Read error'):paused?t('Pauza','Paused'):s?t('Na żywo','Live'):t('Łączenie','Starting')
-  return <div id="shell" className={cfg.color+(cfg.eco?' eco':'')+(cfg.quiet||cfg.eco?' quiet':'')}>
+  return <div id="shell" className={cfg.color+(eco?' eco':'')+(cfg.quiet||eco?' quiet':'')}>
     <aside><div className="brand"><img src={mark} alt=""/><span>AEGIS</span></div>
       <nav>{pages.map(([id,Icon,pl,en],i)=><div key={id}>
         {(i===0||i===2||i===6)&&<small>{[t('Monitor','Monitor'),t('Sieć','Network'),t('Narzędzia','Tools')][i===6?2:i/2]}</small>}
         <button data-nav={id} title={t(pl,en)} aria-label={t(pl,en)} aria-current={page===id?'page':undefined} onClick={()=>go(id)}><Icon/><span>{t(pl,en)}</span></button>
       </div>)}</nav>
-      <div className="local"><LockKeyhole/><div><b>{t('Tryb lokalny','Local mode')}</b><p>AEGIS · 0.3.0</p></div></div>
+      <div className="local"><LockKeyhole/><div><b>{t('Tryb lokalny','Local mode')}</b><p>AEGIS · 0.4.0</p></div></div>
     </aside>
     <main ref={scroller}>
       <header><div className="crumb"><Monitor/><span>{t('Ten komputer','This computer')}</span><ChevronRight/>{t(active[2],active[3])}</div>
@@ -158,7 +166,7 @@ function App(){
       <article key={page}>
         <div className="intro"><div><h1>{t(active[2],active[3])}</h1>
           <div className="subtitle"><span className={'indicator '+(error||paused?'inactive':'')}><i/>{status}</span>
-          {s&&<><time>{clock(s.point.at)}</time><span>·</span><span>{interval} s{cfg.eco?' · ECO':''}</span></>}</div></div>
+          {s&&<><time>{clock(s.point.at)}</time><span>·</span><span>{interval} s{eco?' · ECO':''}</span></>}</div></div>
           {s&&page==='network'&&<div className="controls"><select aria-label={t('Interfejs','Interface')} value={adapter} onChange={e=>setAdapter(e.target.value)}>
             <option value="">{t('Wszystkie interfejsy','All interfaces')}</option>
             {adapter&&!s.adapters.some(a=>a.name===adapter)&&<option value={adapter}>{adapter} · {t('odłączony','disconnected')}</option>}
@@ -170,10 +178,11 @@ function App(){
         {s?.errors.length?<div className="warning"><CircleAlert/><div><button onClick={()=>setDetail(v=>!v)}>{t('Część danych jest niedostępna','Some data is unavailable')} ({s.errors.length}) · {detail?t('Ukryj','Hide'):t('Szczegóły','Details')}</button>{detail&&s.errors.map((e,i)=><p key={i}>{e}</p>)}</div></div>:null}
         {!s&&!error&&<div className="empty"><LoaderCircle className="spin"/> {t('Odczyt liczników systemowych…','Reading system counters…')}</div>}
         {s&&series.length>0&&<>
-          {(page==='dashboard'||page==='system')&&<Metrics s={s} data={data} t={t} eco={cfg.eco}/>}
+          {(page==='dashboard'||page==='system')&&<Metrics s={s} data={data} t={t} eco={eco}/>}
           {page==='dashboard'&&<>
             <div className="split dashboard"><Chart points={data} range={range} setRange={setRange} t={t}/><Apps s={s} t={t} go={go}/></div>
             <LanSummary s={s} session={session} t={t} go={go}/>
+            <Pulse audit={audit.data} log={session.log} t={t} go={go}/>
             <Adapters s={s} t={t} compact choose={choose}/>
           </>}
           {page==='system'&&<SystemPanel s={s} t={t} go={go} query={query} setQuery={setQuery}/>}
@@ -194,7 +203,11 @@ function App(){
           {page==='history'&&<HistoryView t={t} days={days} go={go} save={save} at={s.point.at}/>}
         </>}
         {page==='protection'&&<Protection reading={audit} t={t} go={go}/>}
-        {page==='settings'&&<Preferences t={t} days={days} configure={configure} cfg={cfg} setCfg={setCfg} notify={notify}/>}
+        {page==='settings'&&<>
+          <Preferences t={t} days={days} configure={configure} cfg={{...cfg,eco}}
+            setCfg={next=>{if(override&&next.eco){setCfg({...next,eco:cfg.eco})}else{forceEco(false);setCfg(next)}}} notify={notify}/>
+          <Notices controls={alerts} t={t} at={Date.now()}/>
+        </>}
       </article>
     </main>
     <dialog ref={dialog} onCancel={()=>setPalette(false)} onClick={e=>{if(e.target===dialog.current)setPalette(false)}}>
@@ -226,4 +239,5 @@ function App(){
     {notice&&<div className="toast" role="status">{notice}<button className="icon" onClick={()=>notify('')}><X/></button></div>}
   </div>
 }
-createRoot(document.getElementById('root')!).render(<App/>)
+const root=createRoot(document.getElementById('root')!)
+void invoke<boolean>('start_eco').catch(()=>false).then(startEco=>root.render(<App startEco={startEco}/>))

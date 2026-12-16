@@ -189,6 +189,21 @@ fn set_tray(app: tauri::AppHandle, enabled: bool, english: bool) -> Answer<()> {
 }
 
 #[tauri::command]
+async fn notify_local(_window:tauri::WebviewWindow, english:bool, test:bool) -> Answer<()> {
+    #[cfg(windows)]
+    let owner=_window.hwnd().map_err(|_|"owner-window")?.0 as isize;
+    #[cfg(not(windows))]
+    let owner=0isize;
+    tauri::async_runtime::spawn_blocking(move||aegis::notices::send(owner,english,test))
+        .await.map_err(|_|"notification-worker".to_owned())?
+}
+
+#[tauri::command]
+fn start_eco()->bool{
+    std::env::args_os().skip(1).any(|arg|arg=="--eco")
+}
+
+#[tauri::command]
 fn rendered(app:tauri::AppHandle){
     // CI launches the release binary with this flag. Only the rendered UI signals success.
     if std::env::var("AEGIS_SMOKE_TEST").as_deref()==Ok("1"){
@@ -206,7 +221,7 @@ fn main() {
             app.manage(worker(app.path().app_local_data_dir().map_err(|e|e.to_string()))?);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![poll,history,configure,export,read_checks,read_dns,set_tray,rendered])
+        .invoke_handler(tauri::generate_handler![poll,history,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
         .run(tauri::generate_context!())
         .expect("AEGIS desktop initialization failed");
 }

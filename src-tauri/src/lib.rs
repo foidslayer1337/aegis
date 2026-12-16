@@ -1,3 +1,4 @@
+pub mod notices;
 pub mod checks;
 mod gpu;
 pub mod lan;
