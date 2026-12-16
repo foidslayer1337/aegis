@@ -1,0 +1,8 @@
+{
+  "identifier": "local-desktop",
+  "description": "The bundled main window has no plugin privileges.",
+  "windows": [
+    "main"
+  ],
+  "permissions": []
+}

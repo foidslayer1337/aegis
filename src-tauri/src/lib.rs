@@ -1,0 +1,172 @@
+mod gpu;
+pub mod history;
+mod rate;
+mod sockets;
+
+use gpu::Gpu;
+use history::Point;
+use rate::Meter;
+use serde::Serialize;
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use sysinfo::{System, Disks, Components, Networks, ProcessRefreshKind, ProcessesToUpdate};
+
+pub fn epoch()->i64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as i64
+}
+
+#[derive(Serialize,Clone)]
+pub struct Process {
+    pub pid:u32,
+    pub name:String,
+    pub memory:u64,
+    pub cpu:Option<f64>,
+    pub started:u64,
+}
+#[derive(Serialize,Clone)]
+pub struct Interface {
+    pub name:String,
+    pub ips:Vec<String>,
+    pub received:u64,
+    pub sent:u64,
+    pub rates:Option<rate::Rates>,
+}
+#[derive(Serialize,Clone)]
+pub struct Snapshot {
+    pub point:Point,
+    pub model:String,
+    pub cores:usize,
+    pub os:String,
+    pub uptime:Option<u64>,
+    pub memory:u64,
+    pub used:u64,
+    pub disks:Vec<(String,u64,u64)>,
+    pub sensors:Vec<(String,f32)>,
+    pub processes:Vec<Process>,
+    pub adapters:Vec<Interface>,
+    pub sockets:Vec<sockets::Socket>,
+    pub errors:Vec<String>,
+}
+pub struct Collector {
+    system:System,
+    networks:Result<Networks,String>,
+    disks:Result<Disks,String>,
+    sensors:Result<Components,String>,
+    refreshed:Option<Instant>,
+    gpu:Gpu,
+    meter:Meter,
+    os:String,
+    last:Option<Instant>,
+}
+
+impl Collector {
+    pub fn new()->Result<Self,String>{
+        let mut system=System::new().map_err(|e|e.to_string())?;
+        system.refresh_cpu_all();
+        Ok(Self {
+            system,
+            networks:Networks::new().map_err(|e|e.to_string()),
+            disks:Disks::new().map_err(|e|e.to_string()),
+            sensors:Components::new().map_err(|e|e.to_string()),
+            refreshed:None, gpu:Gpu::new(),meter:Meter::default(),
+            os:System::long_os_version().unwrap_or_else(|_|std::env::consts::OS.to_string()),
+            last:None,
+        })
+    }
+
+    pub fn sample(&mut self, reset:bool)->Snapshot {
+        let start=Instant::now();
+        let ready=!reset && self.last.is_some_and(|t|(0.25..30.).contains(&start.duration_since(t).as_secs_f64()));
+        self.last=Some(start);
+        if !ready {self.meter=Meter::default();}
+        let sys=&mut self.system;
+        sys.refresh_memory();
+        sys.refresh_cpu_usage();
+        sys.refresh_processes_specifics(ProcessesToUpdate::All,true,
+            ProcessRefreshKind::nothing().with_memory().with_cpu());
+        let cores=sys.cpus().len();
+        let mut processes:Vec<_>=sys.processes().iter().filter(|(pid,_)|pid.as_u32()!=0).map(|(pid,p)|Process{
+            pid:pid.as_u32(),name:p.name().to_string_lossy().into_owned(),memory:p.memory(),
+            cpu:(ready&&cores>0).then(||(f64::from(p.cpu_usage())/cores as f64).clamp(0.,100.)),
+            started:p.start_time(),
+        }).collect();
+        processes.sort_unstable_by_key(|p|std::cmp::Reverse(p.memory));
+        let mut errors=vec![];
+        let mut adapters=vec![];
+        match &mut self.networks {
+            Ok(nets)=>{
+                nets.refresh(true);
+                for (name,data) in nets.iter() {
+                    let ips=data.ip_networks();
+                    if name=="lo" || name.starts_with("Loopback Pseudo-Interface") ||
+                        (!ips.is_empty() && ips.iter().all(|i|i.addr.is_loopback())) { continue; }
+                    adapters.push(Interface{name:name.clone(),ips:ips.iter().map(|ip|ip.addr.to_string()).collect(),
+                        received:data.total_received(),sent:data.total_transmitted(),rates:None});
+                }
+                adapters.sort_unstable_by(|a,b|a.name.cmp(&b.name));
+                let rates=self.meter.tick(Instant::now(),adapters.iter().map(|a|(a.name.clone(),(a.received,a.sent))).collect());
+                for a in &mut adapters {a.rates=rates.get(&a.name).copied();}
+            },
+            Err(e)=>errors.push(format!("Network: {e}")),
+        }
+        let totals=if adapters.is_empty(){None}else{
+            adapters.iter().try_fold((0.,0.),|(rx,tx),a|a.rates.map(|(x,y)|(rx+x,tx+y)))
+        };
+        let slow=self.refreshed.is_none_or(|t|t.elapsed().as_secs()>=30);
+        if slow {self.refreshed=Some(start);}
+        let mut disks=vec![];
+        match &mut self.disks {
+            Ok(d)=>{
+                if slow {d.refresh(true);}
+                disks.extend(d.list().iter().filter(|v|v.total_space()>0).map(|v|
+                    (v.mount_point().to_string_lossy().into_owned(),v.total_space(),v.available_space())));
+            },
+            Err(e)=>errors.push(format!("Disk: {e}")),
+        }
+        let mut sensors=vec![];
+        match &mut self.sensors {
+            Ok(c)=>{
+                if slow {c.refresh(true);}
+                for sensor in c.list() {
+                    if let Some(t)=sensor.temperature().filter(|t|t.is_finite()){
+                        sensors.push((sensor.label().to_string(),t));
+                    }
+                }
+            },
+            Err(e)=>errors.push(format!("Sensors: {e}")),
+        }
+        let tables=sockets::read();
+        let established=(!tables.errors.iter().any(|e|e.to_ascii_lowercase().starts_with("tcp")))
+            .then(||tables.sockets.iter().filter(|s|s.state=="ESTABLISHED").count());
+        errors.extend(tables.errors);
+        let memory=sys.total_memory();
+        let used=sys.used_memory();
+        let gpu=self.gpu.usage().filter(|_|ready);
+        let point=Point{
+            at:epoch(),cpu:(ready&&cores>0).then(||f64::from(sys.global_cpu_usage()).clamp(0.,100.)),
+            ram:(memory>0).then(||100.*used as f64/memory as f64),
+            gpu,down:totals.map(|t|t.0),up:totals.map(|t|t.1),established,
+        };
+        Snapshot{
+            point,os:self.os.clone(),cores,model:sys.cpus().first().map(|c|c.brand().to_string()).unwrap_or_default(),
+            uptime:System::uptime().ok(),memory,used,disks,sensors,processes,adapters,
+            sockets:tables.sockets,errors,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test] fn two_real_samples() {
+        let mut collector=Collector::new().unwrap();
+        let first=collector.sample(false);
+        assert!(first.point.cpu.is_none() && first.point.down.is_none());
+        std::thread::sleep(std::time::Duration::from_millis(1100));
+        let second=collector.sample(false);
+        assert!(second.point.cpu.is_some_and(|n|(0.0..=100.0).contains(&n)));
+        assert!(second.point.ram.is_some_and(|n|(0.0..=100.0).contains(&n)));
+        assert!(second.processes.iter().any(|p|p.pid==std::process::id()));
+        assert!(second.adapters.iter().any(|a|a.rates.is_some()));
+        assert!(collector.sample(true).point.cpu.is_none());
+    }
+}
