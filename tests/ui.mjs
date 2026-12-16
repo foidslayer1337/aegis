@@ -32,7 +32,7 @@ try {
       await page.locator('article .card').first().waitFor({timeout:4000})
       assert(await page.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth+1),name+' overflow at '+width)
       if(name==='connections') {
-        await page.locator('input[type="search"]').fill('pid:0')
+        await page.locator('article input[type="search"]').fill('pid:0')
         assert.equal(await page.locator('tbody tr').count(),0)
       }
     }
@@ -40,9 +40,19 @@ try {
   await page.locator('.prefs select').first().selectOption('en')
   assert.equal(await page.locator('h1').textContent(),'Settings')
   await page.keyboard.press('Control+k')
-  await page.locator('dialog[open] input').fill('Overview')
-  await page.keyboard.press('Enter')
+  const search=page.locator('dialog[open] input')
+  await search.waitFor({state:'visible', timeout:5000})
+  assert(await search.evaluate(el=>el===document.activeElement))
+  await search.fill('Overview')
+  await page.locator('.palette>button').filter({hasText:'Overview'}).first().waitFor({timeout:5000})
+  await search.press('Enter')
+  await page.getByRole('heading',{name:'Overview',exact:true}).waitFor({timeout:5000})
   assert.equal(await page.locator('h1').textContent(),'Overview')
+  await page.keyboard.press('Control+k')
+  await search.fill('pid:0')
+  await search.press('Enter')
+  await page.getByRole('heading',{name:'Connections',exact:true}).waitFor({timeout:5000})
+  assert.equal(await page.locator('input[type="search"]:visible').inputValue(),'pid:0')
   assert.deepEqual(errors,[])
   console.log('UI: real runner snapshot, navigation, pause, search, translation and two widths passed')
 } finally {

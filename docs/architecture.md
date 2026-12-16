@@ -23,3 +23,25 @@ This review covers the named projects. Audit bundled transitive notices and sign
 ## Linux distribution
 
 Start with [RPM](https://v2.tauri.app/distribute/rpm/) and [AppImage](https://v2.tauri.app/distribute/appimage/). Under [Flatpak](https://docs.flatpak.org/en/latest/sandbox-permissions.html), sharing a network namespace does not provide a complete host process view or capture capabilities. Host filesystem access does not remap reserved paths such as /proc. A separate narrow, authenticated host service or an explicitly limited client needs its own security review. Do not grant blanket devices, host command execution or unrestricted session bus access to make numbers appear.
+
+## Runtime flow
+
+The React view schedules a poll after the previous invocation completes. At most four queued IPC requests can reach the native worker. A worker thread owns the OS collector, GPU query and database. A bounded response wait keeps the application responsive if a platform call hangs. The UI shows the last observed timestamp and reports an error on failure. Resuming clears the baseline and live graph.
+
+| Component | Responsibility |
+| --- | --- |
+| `src-tauri/src/main.rs` | IPC, request queue, storage path resolution and numeric CSV export |
+| `src-tauri/src/lib.rs` | Shared snapshot model, process normalization and sampling schedule |
+| `src-tauri/src/rate.rs` | Per-interface deltas with reset detection |
+| `src-tauri/src/windows.rs`, `linux.rs`, `sockets.rs` | Local endpoint and ownership observations |
+| `src-tauri/src/gpu.rs` | Optional GPU engine or DRM samples |
+| `src-tauri/src/history.rs` | SQLite schema, retention and bounded reads |
+| `src/useMonitor.ts` | Sequential polling, pause, recovery and temporary history |
+| `src/model.ts` | Display calculations and settings validation |
+| `src/main.tsx`, `views.tsx`, `charts.tsx` | Navigation, controls, tables and accessible chart labels |
+
+Performance decisions include 30-second storage and sensor refreshes, a 15-minute rolling UI history, 50-row table pages, a 10-second hidden-window cadence and optional 5 or 10 second foreground sampling. Each rate uses the interval between samples. A missing adapter or a decreasing byte counter does not become a burst of bandwidth. The next valid interval restores the measurement.
+
+## Additional dependencies
+
+[Lucide](https://lucide.dev/license) supplies component icons under ISC and MIT terms. [Vite](https://github.com/vitejs/vite) is an MIT-licensed build tool. [Playwright](https://github.com/microsoft/playwright) is used only in testing. The shield is a project-specific SVG. Exact package resolutions live in `package-lock.json` and `src-tauri/Cargo.lock`.

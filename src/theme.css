@@ -11,7 +11,7 @@ svg{width:17px;height:17px;flex-shrink:0;stroke-width:1.75;vertical-align:middle
 ::-webkit-scrollbar{width:8px;height:8px}
 ::-webkit-scrollbar-thumb{background:#ffffff1a;border-radius:8px}
 aside{padding:0 15px 20px;display:flex;flex-direction:column;background:#090d0efa;border-right:1px solid var(--line);overflow:auto}
-.brand,.local,.crumb,header,.intro,.title,.controls,h2,.indicator,.subtitle,.action,.filter,.row,.readings,.palette label,.warning,.toast,.pager,.hint{display:flex;align-items:center}
+.brand,.local,.crumb,header,.intro,.title,.controls,h2,.indicator,.subtitle,.action,.filter,.row,.readings,.palette form,.warning,.toast,.pager,.hint{display:flex;align-items:center}
 .brand{font-size:21px;font-weight:700;letter-spacing:4px;gap:11px;padding:24px 9px 16px}
 .brand img{width:38px;height:38px}
 nav small{display:block;color:var(--faint);text-transform:uppercase;letter-spacing:1.55px;font-weight:600;font-size:10px;margin:27px 14px 10px}
@@ -135,7 +135,7 @@ input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
 dialog{background:var(--surface);color:white;box-shadow:0 30px 90px #0009;border:1px solid #ffffff1f;border-radius:16px;padding:0;margin:13vh auto 0;width:480px;max-height:76vh}
 dialog::backdrop{background:#0009;backdrop-filter:blur(6px)}
 .palette{padding:10px}
-.palette label{gap:12px;padding:5px 10px 12px;border-bottom:1px solid var(--line);margin-bottom:9px}
+.palette form{gap:12px;padding:5px 10px 12px;border-bottom:1px solid var(--line);margin-bottom:9px}
 .palette input{flex:1}
 .palette>button{overflow-wrap:anywhere;text-align:left}
 .palette>button svg:last-child{margin-left:auto}

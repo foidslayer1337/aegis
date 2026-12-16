@@ -53,7 +53,7 @@ jobs:
             aegis-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}-
       - run: cargo test --release --locked --manifest-path src-tauri/Cargo.toml --lib
       - uses: actions/cache/save@v5
-        if: always() && steps.cache.outputs.cache-hit != 'true' && steps.cache.outputs.cache-primary-key != ''
+        if: always() && steps.cache.outputs.cache-matched-key == '' && steps.cache.outputs.cache-primary-key != ''
         with:
           path: |
             ~/.cargo/registry
@@ -65,7 +65,7 @@ jobs:
       - name: Test browser layout with runner data
         if: runner.os == 'Linux'
         run: |
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps --only-shell chromium
           node tests/ui.mjs
       - name: Build Windows desktop
         if: runner.os == 'Windows'
@@ -100,28 +100,3 @@ jobs:
           path: packages/*
           retention-days: 10
           if-no-files-found: error
-  preview:
-    needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, '[v0.1.0]')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-          sparse-checkout: RELEASE.md
-          sparse-checkout-cone-mode: false
-      - uses: actions/download-artifact@v7
-        with:
-          pattern: AEGIS-*
-          path: packages
-          merge-multiple: true
-      - name: Publish only the approved private preview
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          test "$(gh repo view --json visibility --jq .visibility)" = PRIVATE
-          test "$(find packages -type f | wc -l)" -eq 4
-          (cd packages && sha256sum AEGIS-* > SHA256SUMS.txt)
-          gh release create v0.1.0 packages/* --prerelease --target "$GITHUB_SHA" --title "AEGIS 0.1.0 · Desktop preview" --notes-file RELEASE.md

@@ -1,0 +1,41 @@
+# Verification guide
+
+## Automated checks
+
+| Layer | What a passing run establishes | Boundary |
+| --- | --- | --- |
+| Frontend unit tests | Byte formatting, zero values, graph gaps, socket grouping, settings validation, adapter isolation and date boundaries | Pure calculations only |
+| Rust library tests | Real CPU, RAM, interface deltas, socket ownership on a test loopback pair, UDP binding, counter resets and SQLite retention | Each platform runs only its own native tests |
+| UI integration | The production bundle renders a real Linux runner snapshot, navigation works at 1280 and 820 px, and the pause control, filters, search and translation respond | The test uses a fixed local IPC response and Chromium |
+| Desktop smoke test | The built app launches and its webview receives and renders actual OS measurements over IPC for eight ticks | Windows runner and Linux Xvfb only |
+| Packaging | Required file patterns exist and the release stage sees four build artifacts | Neither installer execution nor driver compatibility is covered |
+
+Run the commands below from the repository root after installing the [prerequisites](installation.md).
+
+```sh
+npm ci
+npm run icons
+npm test
+npm run build
+cargo test --release --locked --manifest-path src-tauri/Cargo.toml --lib
+cargo run --release --locked --manifest-path src-tauri/Cargo.toml --example measure
+```
+
+The example measures ten two-second intervals after initialization. For the browser integration test, pass `-- measured.json` after the measurement command. This writes a single real snapshot in the current directory. It can contain process names and IP addresses. Use an isolated test machine and keep this file out of Git. Install Chromium with `npx playwright install chromium` and run `node tests/ui.mjs`.
+
+After packaging, install psutil in an isolated Python environment and run `python scripts/desktop_smoke.py`. The test passes a flag to the child process. The UI requests exit after eight valid frames on the dashboard. The test stops after 75 seconds if the signal never arrives. Use a clean test profile with the default interval.
+
+## Resource measurement
+
+The collector example samples its own RSS and normalized process CPU. The launch test observes the release process and accessible descendants once per second, discards the first four seconds and records the mean CPU and mean/peak summed working sets. Shared pages can be counted more than once. Services outside the process tree are excluded. Virtualized graphics can make CPU costs much higher than hardware-accelerated rendering.
+
+The target of less than 150 MB RAM and 1–2% idle CPU needs a longer run on representative desktops. The short CI run cannot establish game impact or leak-free background use.
+
+## Before a stable release
+
+1. On Windows 11 and Fedora KDE Wayland, compare visible rates with OS counters during a normal download. Repeat with a VPN, sleep/resume, a disconnected cable and a missing GPU driver. Verify the initial gap after a reset.
+2. Check CPU and memory against Task Manager or System Monitor after two minutes. Record the adapter selection, refresh rate, driver and display scaling.
+3. On a disposable profile, enable one-day history, wait two minutes, restart, and check the local date. Export the day and inspect the header. Check cancellation before testing the delete confirmation.
+4. Test focus order, Ctrl + K, screen scaling, reduced motion and keyboard-only operation in both languages.
+5. Install, upgrade and remove the packages on clean test systems. Inspect retained data separately. Exercise a long minimized session and a controlled game workload, with and without AEGIS. Compare median and tail frame times.
+6. Review security boundaries, bundled license notices, signing and recovery before promoting any preview to stable.

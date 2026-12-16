@@ -35,6 +35,7 @@ function App(){
   const [exporting,setExporting]=useState(false)
   const scroller=useRef<HTMLElement>(null)
   const dialog=useRef<HTMLDialogElement>(null)
+  const searchInput=useRef<HTMLInputElement>(null)
   const {snapshot:s,series,error,days,retryNow,configure}=useMonitor(cfg.interval,paused)
   const t:L=(a,b)=>cfg.en?b:a
   const active=pages.find(([id])=>id===page)!
@@ -59,7 +60,10 @@ function App(){
     return ()=>window.removeEventListener('keydown',key)
   },[!!s,palette])
   useEffect(()=>{
-    if(palette)dialog.current?.showModal()
+    if(palette){
+      dialog.current?.showModal()
+      searchInput.current?.focus()
+    }
     else dialog.current?.close()
   },[palette])
   useEffect(()=>{
@@ -133,7 +137,22 @@ function App(){
       </article>
     </main>
     <dialog ref={dialog} onCancel={()=>setPalette(false)} onClick={e=>{if(e.target===dialog.current)setPalette(false)}}>
-      <div className="palette"><label><Command/><input value={search} onKeyDown={e=>{if(e.key==='Enter'){if(matchingPages.length)go(matchingPages[0][0]);else if(term)go('connections',term)}}} onChange={e=>setSearch(e.target.value)} placeholder={t('Widok, proces, IP lub port…','View, process, IP or port…')}/><button className="icon" aria-label="Esc" onClick={()=>setPalette(false)}><X/></button></label>
+      <div className="palette">
+        <form onSubmit={e=>{
+          e.preventDefault()
+          const value=searchInput.current?.value.trim().toLowerCase()??''
+          const match=pages.find(([, ,a,b])=>(a+' '+b).toLowerCase().includes(value))
+          if(match)go(match[0])
+          else if(value)go('connections',value)
+        }}>
+          <Command/>
+          <input ref={searchInput} type="search" autoComplete="off" value={search}
+            onChange={e=>setSearch(e.target.value)}
+            aria-label={t('Szukaj','Search')}
+            placeholder={t('Widok, proces, IP lub port…','View, process, IP or port…')}/>
+          <button type="submit" className="icon" aria-label="Enter"><ArrowRight/></button>
+          <button type="button" className="icon" aria-label="Esc" onClick={()=>setPalette(false)}><X/></button>
+        </form>
         {matchingPages.map(([id,I,a,b])=><button key={id} onClick={()=>go(id)}><I/>{t(a,b)}<ArrowRight/></button>)}
         {term&&<button onClick={()=>go('connections',term)}><Waypoints/>{t('Filtruj połączenia','Filter connections')} · {term}<ArrowRight/></button>}
         {matchingProcesses.map(p=><button key={p.pid} onClick={()=>go('system',String(p.pid))}><Monitor/>{p.name} · {p.pid}<ArrowRight/></button>)}

@@ -34,6 +34,7 @@
       "icons/icon.ico"
     ],
     "category": "Utility",
+    "license": "LicenseRef-Proprietary",
     "shortDescription": "Local-first system and network monitor",
     "windows": {
       "nsis": {
