@@ -45,6 +45,9 @@ public final class ReportInstrumentation extends Instrumentation {
         expectInvalid(aggregate.replace("\"count\":1","\"count\":-1"));
         expectInvalid(audit.replace("secureboot","fake"));
         expectInvalid("[]");
+        String nested="{}";
+        for(int i=0;i<30;i++)nested="["+nested+"]";
+        expectInvalid(nested);
         try {
             Reports.read(new ByteArrayInputStream(new byte[Reports.MAX_BYTES+1]));
             throw new IllegalStateException("size limit");

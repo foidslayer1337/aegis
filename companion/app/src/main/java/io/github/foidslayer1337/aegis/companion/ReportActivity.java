@@ -230,7 +230,7 @@ public final class ReportActivity extends Activity {
         }
 
         private void drawBar(Canvas canvas,float x,float y,float width,Long bytes,double max,int color){
-            if (bytes==null)return;
+            if (bytes==null||bytes==0)return;
             ink.setColor(color);
             float height=(float)(bytes/max)*(y-dp(6));
             canvas.drawRect(x,y-Math.max(1,height),x+width,y,ink);

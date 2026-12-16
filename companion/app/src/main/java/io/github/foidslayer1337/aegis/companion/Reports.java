@@ -65,7 +65,30 @@ final class Reports {
         return value;
     }
 
+    // The exported schemas have at most four nested containers.
+    // Bound nesting before passing external data to Android's recursive JSON parser.
+    private static void structure(String text) throws JSONException {
+        if(text.length()>MAX_BYTES)throw new JSONException("size");
+        int depth=0;
+        boolean quoted=false,escaped=false;
+        for(int i=0;i<text.length();i++){
+            char current=text.charAt(i);
+            if(quoted){
+                if(escaped)escaped=false;
+                else if(current=='\\')escaped=true;
+                else if(current=='"')quoted=false;
+            }else if(current=='"')quoted=true;
+            else if(current=='{'||current=='['){
+                if(++depth>16)throw new JSONException("depth");
+            }else if(current=='}'||current==']'){
+                if(--depth<0)throw new JSONException("structure");
+            }
+        }
+        if(depth!=0||quoted)throw new JSONException("structure");
+    }
+
     static Report parse(String text) throws JSONException {
+        structure(text);
         JSONObject file = new JSONObject(text);
         return switch (file.getString("schema")) {
             case "aegis.aggregate.v1" -> activity(file.getJSONArray("periods"));
