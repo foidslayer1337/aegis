@@ -34,6 +34,9 @@ The React view schedules a poll after the previous invocation completes. At most
 | `src-tauri/src/lib.rs` | Shared snapshot model, process normalization and sampling schedule |
 | `src-tauri/src/rate.rs` | Per-interface deltas with reset detection |
 | `src-tauri/src/windows.rs`, `linux.rs`, `sockets.rs` | Local endpoint and ownership observations |
+| `src-tauri/src/lan.rs` | Read Windows IP Helper or Linux neighbor and route tables at a slower cadence |
+| `src/lan.ts` | Group records, maintain session state, compare snapshots and validate local labels |
+| `src/Devices.tsx`, `src/Insights.tsx` | Radar, details, diagnostics, session event history and overview counters |
 | `src-tauri/src/gpu.rs` | Optional GPU engine or DRM samples |
 | `src-tauri/src/history.rs` | SQLite schema, retention and bounded reads |
 | `src/useMonitor.ts` | Sequential polling, pause, recovery and temporary history |
@@ -41,6 +44,14 @@ The React view schedules a poll after the previous invocation completes. At most
 | `src/main.tsx`, `views.tsx`, `charts.tsx` | Navigation, controls, tables and accessible chart labels |
 
 Performance decisions include 30-second storage and sensor refreshes, a 15-minute rolling UI history, 50-row table pages, a 10-second hidden-window cadence and optional 5 or 10 second foreground sampling. Each rate uses the interval between samples. A missing adapter or a decreasing byte counter does not become a burst of bandwidth. The next valid interval restores the measurement.
+
+## Local network observations
+
+Windows reads GetIpNetTable2 and GetIpForwardTable2. Native table allocations are released with FreeMibTable. Linux executes the system ip binary with fixed arguments and cleared environment. A failed neighbor read falls back to IPv4 ARP when available. The Linux route table represents simple default routes on the main table. Policy routing and multipath details are outside this preview. The displayed metric is the per-route value.
+
+The UI groups IPv4 and IPv6 unicast entries by adapter name and six-byte MAC. Up to 1,024 current address records and 1,280 grouped current or recent devices are retained. Absent entries age out after eight hours on successful updates. Only the current page is drawn. A failed read cannot establish departures. New entries are compared only after a baseline. Trust is descriptive and MAC addresses can be reassigned or randomized.
+
+Gateway events compare the set of displayed default adapters, families and next hops, ignoring metric-only changes. Wildcard TCP listener events compare the visible PID and local socket. A change of owner visibility may create another observation. The last 100 changes live only in webview memory. Configuration checks use only local interface and route evidence.
 
 ## Additional dependencies
 

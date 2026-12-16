@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 · 2026-12-16 · Local network preview
+
+- Added a paginated, passive IPv4/IPv6 radar, device details, local aliases and trust labels.
+- Added configuration diagnostics for adapter addresses and default routes.
+- Added the in-memory event feed and unread counter for new or returning neighbor entries, gateway changes and newly observed wildcard TCP listeners.
+- Added exact IP and local endpoint filtering, device search and dashboard shortcuts.
+- Extended native, frontend and browser tests. Retained the existing SQLite schema. No active discovery, privileged service, firewall changes or packet inspection.
+
 ## 0.1.0 · 2026-12-16 · Desktop preview
 
 ### Added

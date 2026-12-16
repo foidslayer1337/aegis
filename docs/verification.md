@@ -4,9 +4,9 @@
 
 | Layer | What a passing run establishes | Boundary |
 | --- | --- | --- |
-| Frontend unit tests | Byte formatting, zero values, graph gaps, socket grouping, settings validation, adapter isolation and date boundaries | Pure calculations only |
-| Rust library tests | Real CPU, RAM, interface deltas, socket ownership on a test loopback pair, UDP binding, counter resets and SQLite retention | Each platform runs only its own native tests |
-| UI integration | The production bundle renders a real Linux runner snapshot, navigation works at 1280 and 820 px, and the pause control, filters, search and translation respond | The test uses a fixed local IPC response and Chromium |
+| Frontend unit tests | Byte formatting, zero values, graph gaps, socket grouping, settings validation, adapter isolation, date boundaries, dual-stack grouping, missing tables, session changes, label validation, exact address filters and diagnostic states | Pure calculations only |
+| Rust library tests | Real CPU, RAM, interface deltas, socket ownership on a test loopback pair, UDP binding, counter resets SQLite retention and native route/neighbor reads | Each platform runs only its own native tests |
+| UI integration | The production bundle renders a real Linux runner snapshot, all nine views fit at 1280 and 820 px, route and radar counts match, pause, filters, search and translation respond, and a label survives reload and can be forgotten when devices are present | The test uses a fixed local IPC response and Chromium |
 | Desktop smoke test | The built app launches and its webview receives and renders actual OS measurements over IPC for sixteen ticks | Windows runner and Linux Xvfb only |
 | Packaging | Required file patterns exist and the release stage sees four build artifacts | Neither installer execution nor driver compatibility is covered |
 
@@ -38,4 +38,5 @@ The target of less than 150 MB RAM and 1–2% idle CPU needs a longer run on rep
 3. On a disposable profile, enable one-day history, wait two minutes, restart, and check the local date. Export the day and inspect the header. Check cancellation before testing the delete confirmation.
 4. Test focus order, Ctrl + K, screen scaling, reduced motion and keyboard-only operation in both languages.
 5. Install, upgrade and remove the packages on clean test systems. Inspect retained data separately. Exercise a long minimized session and a controlled game workload, with and without AEGIS. Compare median and tail frame times.
-6. Review security boundaries, bundled license notices, signing and recovery before promoting any preview to stable.
+6. Compare the radar to OS cache entries, including a dual-stack device. Label an entry, restart, search by alias and verify Forget and Clear. Disconnect and resume. Confirm no stale entry is presented as proof of connectivity. Check configuration guidance offline and with a VPN.
+7. Review security boundaries, bundled license notices, signing and recovery before promoting any preview to stable.

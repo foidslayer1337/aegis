@@ -6,12 +6,14 @@ Open [Releases](https://github.com/foidslayer1337/aegis/releases) while signed i
 
 | Platform | Asset | How to start |
 | --- | --- | --- |
-| Windows x64 | `AEGIS-0.1.0-windows-x64-setup.exe` | Run the per-user NSIS installer and open AEGIS. |
-| Windows x64 | `AEGIS-0.1.0-windows-x64-portable.exe` | Run the standalone executable. Settings and SQLite still use the local profile. |
-| Fedora x86_64 | `AEGIS-0.1.0-linux-x86_64.rpm` | Open with the software installer or use DNF. |
-| Other compatible x86_64 Linux | `AEGIS-0.1.0-linux-x86_64.AppImage` | Make the file executable and run it as your usual user. |
+| Windows x64 | `AEGIS-0.2.0-windows-x64-setup.exe` | Run the per-user NSIS installer and open AEGIS. |
+| Windows x64 | `AEGIS-0.2.0-windows-x64-portable.exe` | Run the standalone executable. Settings and SQLite still use the local profile. |
+| Fedora x86_64 | `AEGIS-0.2.0-linux-x86_64.rpm` | Open with the software installer or use DNF. |
+| Other compatible x86_64 Linux | `AEGIS-0.2.0-linux-x86_64.AppImage` | Make the file executable and run it as your usual user. |
 
 This preview has no trusted publisher signature. Keep operating system protections enabled. SHA-256 can detect a changed download. A checksum distributed alongside a file cannot independently authenticate the publisher.
+
+Close any running copy before upgrading. Keep the existing application profile if you want to retain preferences and optional history. Version 0.2.0 keeps the same application ID and SQLite schema as 0.1.0. The portable Windows binary also writes user settings to disk.
 
 ### Windows 11
 
@@ -20,26 +22,28 @@ The desktop needs Microsoft Edge WebView2 Runtime. It normally ships with Window
 From a PowerShell window in the download folder, compute the hash and compare the selected filename's entry in `SHA256SUMS.txt`.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\AEGIS-0.1.0-windows-x64-portable.exe
+Get-FileHash -Algorithm SHA256 .\AEGIS-0.2.0-windows-x64-portable.exe
 ```
 
 Use the setup filename instead when installing. Remove the installed application from Settings → Apps. The portable binary can be removed after closing it.
 
 ### Fedora KDE and other Linux desktops
 
+For full passive neighbor and route data, AEGIS reads the system's iproute2 utility from fixed paths. Without it, the Linux fallback reads completed IPv4 entries from `/proc/net/arp` when available. Diagnostics will mark missing routes as unavailable.
+
 In the download directory with the matching checksum file, check the selected file. Continue only when the check succeeds.
 
 ```sh
-grep -F '  AEGIS-0.1.0-linux-x86_64.rpm' SHA256SUMS.txt | sha256sum --check
-sudo dnf install ./AEGIS-0.1.0-linux-x86_64.rpm
+grep -F '  AEGIS-0.2.0-linux-x86_64.rpm' SHA256SUMS.txt | sha256sum --check
+sudo dnf install ./AEGIS-0.2.0-linux-x86_64.rpm
 ```
 
 DNF requires administrator approval for installation. Launch AEGIS as a normal user. To use the AppImage instead, check it and mark it executable.
 
 ```sh
-grep -F '  AEGIS-0.1.0-linux-x86_64.AppImage' SHA256SUMS.txt | sha256sum --check
-chmod u+x AEGIS-0.1.0-linux-x86_64.AppImage
-./AEGIS-0.1.0-linux-x86_64.AppImage
+grep -F '  AEGIS-0.2.0-linux-x86_64.AppImage' SHA256SUMS.txt | sha256sum --check
+chmod u+x AEGIS-0.2.0-linux-x86_64.AppImage
+./AEGIS-0.2.0-linux-x86_64.AppImage
 ```
 
 AppImage support can depend on the host's FUSE setup. If the image cannot mount, use the RPM on Fedora or build from source. Linux CI uses Ubuntu and a virtual X display. Native KDE Wayland, driver-specific rendering, and distribution upgrades require separate validation.
