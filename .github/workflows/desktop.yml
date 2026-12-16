@@ -1,0 +1,127 @@
+name: Desktop
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'src-tauri/**'
+      - 'assets/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'package*.json'
+      - 'tsconfig.json'
+      - 'index.html'
+      - '.github/workflows/desktop.yml'
+      - 'RELEASE.md'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-22.04]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: npm run icons
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get -o Acquire::Retries=2 update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf rpm libfuse2 xvfb xauth
+      - uses: actions/cache/restore@v5
+        id: cache
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target/release
+          key: aegis-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}-v3
+          restore-keys: |
+            aegis-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}-
+      - run: cargo test --release --locked --manifest-path src-tauri/Cargo.toml --lib
+      - uses: actions/cache/save@v5
+        if: always() && steps.cache.outputs.cache-hit != 'true' && steps.cache.outputs.cache-primary-key != ''
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target/release
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+      - name: Measure native collector
+        run: cargo run --release --locked --manifest-path src-tauri/Cargo.toml --example measure -- measured.json
+      - name: Test browser layout with runner data
+        if: runner.os == 'Linux'
+        run: |
+          npx playwright install --with-deps chromium
+          node tests/ui.mjs
+      - name: Build Windows desktop
+        if: runner.os == 'Windows'
+        run: npm run tauri -- build --bundles nsis
+      - name: Build Linux desktop
+        if: runner.os == 'Linux'
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+          NO_STRIP: 'true'
+        run: npm run tauri -- build --bundles rpm,appimage
+      - run: python -m pip install psutil
+      - name: Windows launch and performance smoke test
+        if: runner.os == 'Windows'
+        run: python scripts/desktop_smoke.py
+      - name: Linux launch and performance smoke test
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python scripts/desktop_smoke.py
+      - name: Collect verified builds
+        shell: bash
+        run: |
+          mkdir packages
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            cp src-tauri/target/release/aegis.exe packages/AEGIS-0.1.0-windows-x64-portable.exe
+            cp src-tauri/target/release/bundle/nsis/*.exe packages/AEGIS-0.1.0-windows-x64-setup.exe
+          else
+            cp src-tauri/target/release/bundle/rpm/*.rpm packages/AEGIS-0.1.0-linux-x86_64.rpm
+            cp src-tauri/target/release/bundle/appimage/*.AppImage packages/AEGIS-0.1.0-linux-x86_64.AppImage
+          fi
+      - uses: actions/upload-artifact@v6
+        with:
+          name: AEGIS-${{ runner.os }}
+          path: packages/*
+          retention-days: 10
+          if-no-files-found: error
+  preview:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, '[v0.1.0]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: RELEASE.md
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: AEGIS-*
+          path: packages
+          merge-multiple: true
+      - name: Publish only the approved private preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh repo view --json visibility --jq .visibility)" = PRIVATE
+          test "$(find packages -type f | wc -l)" -eq 4
+          (cd packages && sha256sum AEGIS-* > SHA256SUMS.txt)
+          gh release create v0.1.0 packages/* --prerelease --target "$GITHUB_SHA" --title "AEGIS 0.1.0 · Desktop preview" --notes-file RELEASE.md

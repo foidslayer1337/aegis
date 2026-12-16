@@ -1,0 +1,145 @@
+import { useState, useEffect, useRef } from 'react'
+import { createRoot } from 'react-dom/client'
+import { invoke } from '@tauri-apps/api/core'
+import { Activity, ArrowRight, ChevronRight, CircleAlert, Command, Download, History, LayoutGrid, LoaderCircle, LockKeyhole, Monitor, Network, Pause, Play, RotateCw, Search, Settings2, Waypoints, X } from 'lucide-react'
+import mark from '../assets/mark.svg'
+import { useMonitor } from './useMonitor'
+import { validSettings, selectRate, type Point } from './model'
+import { Chart, clock, type L } from './charts'
+import { Adapters, Apps, Connections, HistoryView, Metrics, Preferences, SystemPanel, type Go, type Page } from './views'
+import './theme.css'
+
+const pages=[
+  ['dashboard',LayoutGrid,'Przegląd','Overview'],
+  ['system',Monitor,'System','System'],
+  ['network',Activity,'Ruch sieciowy','Live traffic'],
+  ['connections',Waypoints,'Połączenia','Connections'],
+  ['history',History,'Historia','History'],
+  ['settings',Settings2,'Ustawienia','Settings']
+] as const
+function load(){
+  try{return validSettings(JSON.parse(localStorage.getItem('prefs')??'{}'))}
+  catch{return validSettings({})}
+}
+function App(){
+  const [cfg,setCfg]=useState(load)
+  const [page,setPage]=useState<Page>('dashboard')
+  const [query,setQuery]=useState('')
+  const [paused,setPaused]=useState(false)
+  const [palette,setPalette]=useState(false)
+  const [search,setSearch]=useState('')
+  const [adapter,setAdapter]=useState('')
+  const [range,setRange]=useState(60)
+  const [notice,notify]=useState('')
+  const [detail,setDetail]=useState(false)
+  const [exporting,setExporting]=useState(false)
+  const scroller=useRef<HTMLElement>(null)
+  const dialog=useRef<HTMLDialogElement>(null)
+  const {snapshot:s,series,error,days,retryNow,configure}=useMonitor(cfg.interval,paused)
+  const t:L=(a,b)=>cfg.en?b:a
+  const active=pages.find(([id])=>id===page)!
+  const go:Go=(id,q='')=>{
+    setPage(id);setQuery(q);setPalette(false);setSearch('');setAdapter('')
+    scroller.current?.scrollTo(0,0)
+  }
+  useEffect(()=>{
+    document.documentElement.lang=cfg.en?'en':'pl'
+    try{localStorage.setItem('prefs',JSON.stringify(cfg))}catch(e){notify(String(e))}
+  },[cfg])
+  useEffect(()=>{
+    const key=(e:KeyboardEvent)=>{
+      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){
+        e.preventDefault();setSearch('');setPalette(x=>!x)
+      }
+      if(e.code==='Space'&&e.target===document.body&&s&&!palette){
+        e.preventDefault();setPaused(x=>!x)
+      }
+    }
+    window.addEventListener('keydown',key)
+    return ()=>window.removeEventListener('keydown',key)
+  },[!!s,palette])
+  useEffect(()=>{
+    if(palette)dialog.current?.showModal()
+    else dialog.current?.close()
+  },[palette])
+  useEffect(()=>{
+    if(!notice)return
+    const handle=setTimeout(()=>notify(''),8000)
+    return ()=>clearTimeout(handle)
+  },[notice])
+  useEffect(()=>{
+    if(series.length===8 && s?.point.cpu!=null && s.memory>0 && s.processes.length && s.adapters.length && document.querySelector('.metric')){
+      void invoke('rendered').catch(e=>notify(String(e)))
+    }
+  },[series.length])
+  const save=async(points:Point[])=>{
+    if(exporting)return
+    setExporting(true)
+    try{
+      const path=await invoke<string>('export',{points})
+      notify(t('Zapisano plik ','Saved file ')+path)
+    }catch(e){notify(String(e))}finally{setExporting(false)}
+  }
+  const choose=(name:string)=>{go('network');setAdapter(name)}
+  const data=series.map(x=>x.p)
+  const selected=series.map(x=>selectRate(x,adapter))
+  const term=search.trim().toLowerCase()
+  const matchingPages=pages.filter(([, ,a,b])=>(a+' '+b).toLowerCase().includes(term))
+  const matchingProcesses=term?s?.processes.filter(p=>(p.name+' '+p.pid).toLowerCase().includes(term)).slice(0,5)??[]:[]
+  const status=error?t('Błąd odczytu','Read error'):paused?t('Pauza','Paused'):s?t('Na żywo','Live'):t('Łączenie','Starting')
+  return <div id="shell" className={cfg.color+(cfg.quiet?' quiet':'')}>
+    <aside><div className="brand"><img src={mark} alt=""/><span>AEGIS</span></div>
+      <nav>{pages.map(([id,Icon,pl,en],i)=><div key={id}>
+        {(i===0||i===2||i===4)&&<small>{[t('Monitor','Monitor'),t('Sieć','Network'),t('Narzędzia','Tools')][i/2]}</small>}
+        <button data-nav={id} title={t(pl,en)} aria-label={t(pl,en)} aria-current={page===id?'page':undefined} onClick={()=>go(id)}><Icon/><span>{t(pl,en)}</span></button>
+      </div>)}</nav>
+      <div className="local"><LockKeyhole/><div><b>{t('Tryb lokalny','Local mode')}</b><p>AEGIS · 0.1.0</p></div></div>
+    </aside>
+    <main ref={scroller}>
+      <header><div className="crumb"><Monitor/><span>{t('Ten komputer','This computer')}</span><ChevronRight/>{t(active[2],active[3])}</div>
+        <button className="search" onClick={()=>{setSearch('');setPalette(true)}}><Search/>{t('Szukaj','Search')}<kbd>Ctrl K</kbd></button>
+        <button className="icon" data-action="pause" disabled={!s} onClick={()=>setPaused(v=>!v)} aria-label={paused?t('Wznów','Resume'):t('Wstrzymaj','Pause')} title={paused?t('Wznów','Resume'):t('Wstrzymaj','Pause')}>{paused?<Play/>:<Pause/>}</button>
+      </header>
+      <article key={page}>
+        <div className="intro"><div><h1>{t(active[2],active[3])}</h1>
+          <div className="subtitle"><span className={'indicator '+(error||paused?'inactive':'')}><i/>{status}</span>
+          {s&&<><time>{clock(s.point.at)}</time><span>·</span><span>{cfg.interval} s</span></>}</div></div>
+          {s&&page==='network'&&<div className="controls"><select aria-label={t('Interfejs','Interface')} value={adapter} onChange={e=>setAdapter(e.target.value)}>
+            <option value="">{t('Wszystkie interfejsy','All interfaces')}</option>
+            {adapter&&!s.adapters.some(a=>a.name===adapter)&&<option value={adapter}>{adapter} · {t('odłączony','disconnected')}</option>}
+            {s.adapters.map(a=><option key={a.name}>{a.name}</option>)}</select>
+            <button className="action" disabled={exporting||!selected.length} onClick={()=>save(selected.filter(p=>p.at>=s.point.at-range*1000))}><Download/>CSV</button></div>}
+          {page==='dashboard'&&s&&<span className="os">{s.os}</span>}
+        </div>
+        {error&&<div className="warning" role="alert"><CircleAlert/><div>{t('Odczyt przerwany. ','Sampling interrupted. ')}{error}</div><button onClick={()=>{setPaused(false);retryNow()}}><RotateCw/>{t('Ponów','Retry')}</button></div>}
+        {s?.errors.length?<div className="warning"><CircleAlert/><div><button onClick={()=>setDetail(v=>!v)}>{t('Część danych jest niedostępna','Some data is unavailable')} ({s.errors.length}) · {detail?t('Ukryj','Hide'):t('Szczegóły','Details')}</button>{detail&&s.errors.map((e,i)=><p key={i}>{e}</p>)}</div></div>:null}
+        {!s&&!error&&<div className="empty"><LoaderCircle className="spin"/> {t('Odczyt liczników systemowych…','Reading system counters…')}</div>}
+        {s&&data.length>0&&<>
+          {(page==='dashboard'||page==='system')&&<Metrics s={s} data={data} t={t}/>}
+          {page==='dashboard'&&<>
+            <div className="split dashboard"><Chart points={data} range={range} setRange={setRange} t={t}/><Apps s={s} t={t} go={go}/></div>
+            <Adapters s={s} t={t} compact choose={choose}/>
+          </>}
+          {page==='system'&&<SystemPanel s={s} t={t} go={go} query={query} setQuery={setQuery}/>}
+          {page==='network'&&<>
+            <Chart points={selected} range={range} setRange={setRange} t={t}/>
+            <p className="hint"><Network/>{t('RX i TX to liczniki systemowe. Suma kart może dwukrotnie uwzględniać ruch przez VPN. CSV obejmuje widoczny zakres.','RX and TX are system counters. Adapter totals can double-count VPN traffic. CSV includes the visible range.')}</p>
+            <Adapters s={s} t={t} choose={choose}/>
+          </>}
+          {page==='connections'&&<Connections s={s} t={t} query={query} setQuery={setQuery}/>}
+          {page==='history'&&<HistoryView t={t} days={days} go={go} save={save} at={s.point.at}/>}
+        </>}
+        {page==='settings'&&<Preferences t={t} days={days} configure={configure} cfg={cfg} setCfg={setCfg} notify={notify}/>}
+      </article>
+    </main>
+    <dialog ref={dialog} onCancel={()=>setPalette(false)} onClick={e=>{if(e.target===dialog.current)setPalette(false)}}>
+      <div className="palette"><label><Command/><input value={search} onKeyDown={e=>{if(e.key==='Enter'){if(matchingPages.length)go(matchingPages[0][0]);else if(term)go('connections',term)}}} onChange={e=>setSearch(e.target.value)} placeholder={t('Widok, proces, IP lub port…','View, process, IP or port…')}/><button className="icon" aria-label="Esc" onClick={()=>setPalette(false)}><X/></button></label>
+        {matchingPages.map(([id,I,a,b])=><button key={id} onClick={()=>go(id)}><I/>{t(a,b)}<ArrowRight/></button>)}
+        {term&&<button onClick={()=>go('connections',term)}><Waypoints/>{t('Filtruj połączenia','Filter connections')} · {term}<ArrowRight/></button>}
+        {matchingProcesses.map(p=><button key={p.pid} onClick={()=>go('system',String(p.pid))}><Monitor/>{p.name} · {p.pid}<ArrowRight/></button>)}
+      </div>
+    </dialog>
+    {notice&&<div className="toast" role="status">{notice}<button className="icon" onClick={()=>notify('')}><X/></button></div>}
+  </div>
+}
+createRoot(document.getElementById('root')!).render(<App/>)
