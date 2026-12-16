@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 · 2026-12-16 · Alerts and power profiles
+
+- Added opt-in local notifications, category selection, quiet hours, snooze, exclusion of trusted devices and a manual test.
+- Added CPU, memory and traffic thresholds with sustained-reading requirements and rearming.
+- Added event search, review guidance, overview shortcuts and temporary `--eco` launches.
+- Extended CI to measure both power profiles in the native application.
+
 ## 0.3.0 · 2026-12-16 · Protection and diagnostics
 
 - Added on-demand checks with explicit coverage, source values and review suggestions for Windows and Linux.

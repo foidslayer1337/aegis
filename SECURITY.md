@@ -1,6 +1,6 @@
 # Security and privacy
 
-AEGIS 0.3 runs as the signed-in user. It requests no capture driver, elevated debug rights, kernel module, firewall permission or remote API key. The monitoring code reads local data. It does not probe other hosts. The app has no background server in a production build.
+AEGIS 0.4 runs as the signed-in user. It requests no capture driver, elevated debug rights, kernel module, firewall permission or remote API key. The monitoring code reads local data. It does not probe other hosts. The app has no background server in a production build.
 
 ## Data lifecycle
 
@@ -12,6 +12,7 @@ AEGIS 0.3 runs as the signed-in user. It requests no capture driver, elevated de
 | Explicitly saved device labels | Local webview storage under `aegis.labels.v1` | Adapter name, MAC, optional alias and trust flag until forgotten or cleared |
 | Aggregate rates and per-adapter live chart | Application memory | Up to 15 minutes or 460 ticks, reset on resume |
 | Language, interval, accent, motion, tray and Eco preferences | Local webview storage | Until reset with the application profile |
+| Alert thresholds, categories, quiet schedule, snooze time and notification preference | Local webview storage | Until changed or the profile is cleared |
 | Manual protection and DNS results | Application memory | Up to two readings per panel until cleared, a failed refresh or exit |
 | Retention preference and optional aggregate points | Local SQLite file | History off by default, otherwise 1, 7 or 30 days |
 | CSV | System Downloads folder | User-managed |
@@ -22,7 +23,8 @@ Device names and trust labels are optional and stored separately from SQLite in 
 
 ## Boundaries
 
-- The bundled main webview has no shell, arbitrary filesystem or network plugin grants. The production CSP limits resource loading. IPC supports snapshot retrieval, history operations, numeric CSV export, two fixed read-only host queries, a tray toggle with language selection and the CI render signal.
+- The bundled main webview has no shell, arbitrary filesystem or network plugin grants. The production CSP limits resource loading. IPC supports snapshot retrieval, history operations, numeric CSV export, two fixed read-only host queries, startup Eco selection, a tray toggle, fixed local notices and the CI render signal.
+- The system notification command accepts only two booleans for language and test mode. Messages contain no event details. The OS may keep notification history. The delivery path uses a fixed D-Bus service on Linux or a temporary Windows notification-area icon. It cannot deliver arbitrary text or contact a remote server.
 - On Windows, host checks use the system Windows PowerShell executable with fixed query text, no profiles, restricted module path and a 12-second child timeout. The UI cannot submit a command, file path, address or domain. On Linux the new checks read bounded data from fixed paths. Neither panel modifies a firewall, elevates privileges or requests a DNS lookup.
 - Adapter and process names are rendered as text. Export accepts typed numeric samples only, with at most 1,500 rows. It creates a new file under Downloads and cannot accept a path from the UI.
 - Linux runs iproute2 from fixed system locations with constant arguments. Neither addresses nor labels enter a command line. The fallback reads the IPv4 ARP table. The radar and diagnostic views send no discovery traffic.

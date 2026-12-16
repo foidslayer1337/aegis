@@ -4,10 +4,10 @@
 
 | Layer | What a passing run establishes | Boundary |
 | --- | --- | --- |
-| Frontend unit tests | Byte formatting, zero values, graph gaps, socket grouping, settings validation, adapter isolation, date boundaries, dual-stack grouping, missing tables, session changes, label validation, exact address filters, grouping, Eco cadence, coverage and DNS comparison | Pure calculations only |
+| Frontend unit tests | Byte formatting, zero values, graph gaps, socket grouping, settings validation, adapter isolation, date boundaries, dual-stack grouping, missing tables, session changes, label validation, exact address filters, grouping, alert categories, thresholds, quiet hours, Eco cadence, coverage and DNS comparison | Pure calculations only |
 | Rust library tests | Real CPU, RAM, interface deltas, socket ownership on a test loopback pair, UDP binding, counter resets, SQLite retention, native route/neighbor reads and manual check results against a real host | Each platform runs only its own native tests |
 | UI integration | The production bundle renders a real Linux runner snapshot, all ten views fit at 1280 and 820 px, route and radar counts match, manual check and DNS controls, Eco, tray preference, pause, filters, search and translation respond, and a label survives reload and can be forgotten when devices are present | The test uses a fixed local IPC response and Chromium |
-| Desktop smoke test | The built app launches and its webview receives and renders actual OS measurements over IPC for sixteen ticks and the native test creates, updates and hides the tray icon | Windows runner and Linux Xvfb only |
+| Desktop smoke test | The built app launches and its webview receives and renders actual OS measurements over IPC for sixteen default ticks and eight Eco ticks, then the native test creates, updates and hides the tray icon | Windows runner and Linux Xvfb only |
 | Packaging | Required file patterns exist and the release stage sees four build artifacts | Neither installer execution nor driver compatibility is covered |
 
 Run the commands below from the repository root after installing the [prerequisites](installation.md).
@@ -23,7 +23,7 @@ cargo run --release --locked --manifest-path src-tauri/Cargo.toml --example meas
 
 The example measures ten two-second intervals after initialization. For the browser integration test, pass `-- measured.json` after the measurement command. This writes a real snapshot to `measured.json` and local protection and DNS results to `checks.local.json`. Both files contain potentially identifying information. Use an isolated machine and keep both files out of Git. Install Chromium with `npx playwright install chromium` and run `node tests/ui.mjs`.
 
-After packaging, install psutil in an isolated Python environment and run `python scripts/desktop_smoke.py`. The test passes a flag to the child process. The UI requests exit after sixteen valid frames on the dashboard. The test stops after 75 seconds if the signal never arrives. Use a clean test profile with the default interval.
+After packaging, install psutil in an isolated Python environment and run `python scripts/desktop_smoke.py`. The test passes a flag to the child process. The script runs the default and temporary Eco profiles, in sequence. The UI requests exit after sixteen default or eight Eco frames on the dashboard. Each run times out after 75 seconds if the signal never arrives. Use a clean test profile with the default interval.
 
 ## Polling cadence experiment
 
@@ -53,4 +53,5 @@ The target of less than 150 MB RAM and 1–2% idle CPU needs a longer run on rep
 6. Compare the radar to OS cache entries, including a dual-stack device. Label an entry, restart, search by alias and verify Forget and Clear. Disconnect and resume. Confirm no stale entry is presented as proof of connectivity. Check configuration guidance offline and with a VPN.
 7. Check the tray on a real Windows desktop and a Fedora KDE session. Use the menu to hide or minimize, restore and exit. Under each language, toggle it off and on and restart. Test a desktop without a tray host too.
 8. Compare all reported system values with the corresponding OS tools. Verify absence of automatic DNS reads, reload with unavailable sources and compare the two Eco settings on the same hardware.
-9. Review security boundaries, bundled license notices, signing and recovery before promoting any preview to stable.
+9. Enable notices and send a manual test on real desktops. Verify quiet hours, trusted-device filtering, unavailable services, the absence of private details and a return to the disabled state. CI verifies the native message format, cooldown, alert logic and UI controls. Display by the user's OS remains a separate acceptance check.
+10. Review security boundaries, bundled license notices, signing and recovery before promoting any preview to stable.

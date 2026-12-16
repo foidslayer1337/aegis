@@ -61,6 +61,12 @@ The tray menu is implemented natively using Tauri. A saved preference applies wh
 
 When the document is hidden, the polling loop collects in-memory changes without rendering the charts on every tick. Foreground visibility triggers a fresh read without overlapping a pending request. Eco mode limits foreground requests to at most one per five seconds during uninterrupted sampling. Short-lived events may be missed between samples.
 
+## Event handling and notifications
+
+Use the in-memory event queue for both the UI and notification eligibility. The sampler evaluates fresh entries when the document is hidden too. The UI ignores repeat groups, applies opt-in categories, trust labels, snooze and local quiet hours, and requests at most one automatic notice per minute. A native 12-second cooldown applies to all attempts. There is no delayed queue of muted notices. Threshold checks reset after missing readings, a restart, a limit change or a gap over 30 seconds.
+
+Linux uses [GIO](https://gtk-rs.org/gtk-rs-core/stable/latest/docs/gio/) with a typed [freedesktop notification](https://specifications.freedesktop.org/notification/latest/protocol.html). Windows uses [Shell_NotifyIconW](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shell_notifyiconw) with a fixed message and an ephemeral icon. The system can suppress delivery. Notifications do not require a separate online service. No endpoint detail is put into the native message.
+
 ## Additional dependencies
 
 [Lucide](https://lucide.dev/license) supplies component icons under its ISC license. [Vite](https://github.com/vitejs/vite) is an MIT-licensed build tool. [Playwright](https://github.com/microsoft/playwright) is used only in testing. The shield is a project-specific SVG. Exact package resolutions live in `package-lock.json` and `src-tauri/Cargo.lock`.
