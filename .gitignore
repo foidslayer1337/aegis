@@ -18,3 +18,4 @@ activity.local.json
 
 /src-tauri/countries.bin
 /countries.local.json
+audit.local.*

@@ -2,13 +2,13 @@
 use serde::{Deserialize, Serialize};
 use std::net::IpAddr;
 
-#[derive(Debug, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 pub struct Audit {
     pub at: i64,
     pub checks: Vec<Check>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 pub struct Check {
     pub id: &'static str,
     pub value: Option<i32>,
@@ -22,7 +22,7 @@ pub struct Server {
     pub ip: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 pub struct Dns {
     pub at: i64,
     pub source: &'static str,

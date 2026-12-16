@@ -31,3 +31,22 @@ for row in csv_rows:
 run_tool("pdftoppm","-singlefile","-scale-to","800","-png",doc,"report.local")
 assert Path("report.local.png").stat().st_size>5000
 print("REPORT: PDF parsed and rendered, 24 labels confirmed, JSON/CSV values match")
+
+audit = json.loads(Path("audit.local.json").read_text())
+assert audit["schema"] == "aegis.audit.v1"
+assert len(audit["checks"]) == 5
+with open("audit.local.csv", encoding="utf-8", newline="") as file:
+    audits = list(csv.DictReader(file))
+assert len(audits) == len(audit["checks"])
+for row, expected in zip(audits, audit["checks"]):
+    assert row["check"] == expected["id"]
+    assert row["source"] == expected["source"]
+    assert row["result"] == (
+        "unknown" if expected["value"] is None
+        else "met" if expected["value"] == expected["expected"] else "review"
+    )
+audit_body = run_tool("pdftotext","-layout","audit.local.pdf","-")
+assert "Local audit" in audit_body and all(r["check"] in audit_body for r in audits)
+run_tool("pdftoppm","-singlefile","-scale-to","800","-png","audit.local.pdf","audit.local")
+assert Path("audit.local.png").stat().st_size>5000
+print("REPORT: local audit PDF parsed and rendered, JSON/CSV values match")

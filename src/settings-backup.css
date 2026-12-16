@@ -1,0 +1,4 @@
+.backupFile { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 15px 0; font-size: 13px; }
+.backupFile input { max-width: 100%; }
+.settingsBackup .warning { flex-wrap: wrap; }
+.settingsBackup .warning div { margin-right: auto; }

@@ -55,6 +55,10 @@ fn main() {
         }
         println!("REPORT: 24 slots, one real sample, CSV/JSON/PDF generated");
         let audit = aegis::checks::audit().expect("checks");
+        for kind in ["pdf","csv","json"]{
+            let report = aegis::documents::encode_audit(&audit, kind).unwrap();
+            std::fs::write(format!("audit.local.{kind}"), report).expect("audit fixture");
+        }
         let dns = aegis::checks::dns().expect("dns");
         println!("CHECKS: {} available of {}, {} resolver entries", audit.checks.iter()
             .filter(|c|c.value.is_some()).count(),audit.checks.len(),dns.servers.len());

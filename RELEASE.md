@@ -1,12 +1,10 @@
-## AEGIS 0.6.0 · Offline connection map and adapter topology
+## AEGIS 0.7.0 · Local analyst, audit export and settings backup
 
-- **Mapa połączeń / Connection map** shows the countries associated with observed established TCP peers. Select a country to focus the map, or filter by process, IP family and remote endpoint. Local, private, special and unknown addresses are counted separately.
-- **Historia / History** can open the same map for a retained minute when optional details were enabled. No retroactive collection.
-- **Urządzenia / Devices** now groups current default routes and cached neighbors by interface. Choose a device to see the existing detail panel. The diagram does not infer a physical wiring layout.
-- The desktop now uses a dark console layout, monospace typography for headings and telemetry, and stronger selection markers in both color themes.
-- The country database ships in the application. No endpoint addresses leave AEGIS for lookups. Results are approximate and reflect the included edition. VPNs and CDNs affect attribution. Counts describe sockets. They cannot measure bytes per country or identify attacks.
+- **Analityk / Analyst** explains selected observations using a local Ollama GGUF model. List installed models, choose a topic, preview the exact numeric context and confirm sending. Use Ollama's local-only mode. Model output is displayed as plain text.
+- **Ochrona / Protection** can export a completed audit to PDF, CSV or JSON. Each row keeps the source and distinguishes missing observations from values that need review.
+- **Ustawienia / Settings** can export and restore appearance, sampling and alert preferences from a validated JSON file. The preview shows key settings before changes are applied.
 
-IP Geolocation by [DB-IP](https://db-ip.com/), Country Lite. Converted to a local interval index under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Simplified map from [Natural Earth](https://www.naturalearthdata.com/).
+The chart and audit use local observations. Intermittent connections and other changes between readings can be missed. Model output requires human review.
 
 ### Installation
 

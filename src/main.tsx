@@ -1,9 +1,11 @@
+import { version } from '../package.json'
+import { SettingsBackup } from './SettingsBackup'
 import { HistoryPrivacy } from './ActivityLog'
 import './activity.css'
 import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { invoke } from '@tauri-apps/api/core'
-import { Earth, Activity, FileChartColumn, ArrowRight, Bell, Radar, ShieldCheck, Stethoscope, ChevronRight, CircleAlert, Command, Download, History, LayoutGrid, LoaderCircle, LockKeyhole, Monitor, Network, Pause, Play, RotateCw, Search, Settings2, Waypoints, X } from 'lucide-react'
+import { BrainCircuit, Earth, Activity, FileChartColumn, ArrowRight, Bell, Radar, ShieldCheck, Stethoscope, ChevronRight, CircleAlert, Command, Download, History, LayoutGrid, LoaderCircle, LockKeyhole, Monitor, Network, Pause, Play, RotateCw, Search, Settings2, Waypoints, X } from 'lucide-react'
 import mark from '../assets/mark.svg'
 import { useMonitor } from './useMonitor'
 import { validSettings, selectRate, type Point } from './model'
@@ -25,6 +27,8 @@ import './console.css'
 
 const LiveMap=lazy(()=>import('./Atlas').then(m=>({default:m.LiveMap})))
 
+const Analyst=lazy(()=>import('./Analyst').then(m=>({default:m.Analyst})))
+
 const pages=[
   ['dashboard',LayoutGrid,'Przegląd','Overview'],
   ['system',Monitor,'System','System'],
@@ -37,6 +41,7 @@ const pages=[
   ['events',Bell,'Zdarzenia','Events'],
   ['history',History,'Historia','History'],
   ['reports',FileChartColumn,'Raporty','Reports'],
+  ['analyst',BrainCircuit,'Analityk','Analyst'],
   ['settings',Settings2,'Ustawienia','Settings']
 ] as const
 function load(){
@@ -164,7 +169,7 @@ function App({startEco}:{startEco:boolean}){
         {(i===0||i===2||i===7)&&<small>{[t('Monitor','Monitor'),t('Sieć','Network'),t('Narzędzia','Tools')][i===7?2:i/2]}</small>}
         <button data-nav={id} title={t(pl,en)} aria-label={t(pl,en)} aria-current={page===id?'page':undefined} onClick={()=>go(id)}><Icon/><span>{t(pl,en)}</span></button>
       </div>)}</nav>
-      <div className="local"><LockKeyhole/><div><b>{t('Tryb lokalny','Local mode')}</b><p>AEGIS · 0.6.0</p></div></div>
+      <div className="local"><LockKeyhole/><div><b>{t('Tryb lokalny','Local mode')}</b><p>AEGIS · {version}</p></div></div>
     </aside>
     <main ref={scroller}>
       <header><div className="crumb"><Monitor/><span>{t('Ten komputer','This computer')}</span><ChevronRight/>{t(active[2],active[3])}</div>
@@ -214,12 +219,26 @@ function App({startEco}:{startEco:boolean}){
           {page==='reports'&&<Reports t={t} days={days} go={go} notify={notify} at={s.point.at}/>}
 
         </>}
-        {page==='protection'&&<Protection reading={audit} t={t} go={go}/>}
+        {page==='protection'&&<Protection reading={audit} t={t} go={go} notify={notify}/>}
+        {page==='analyst'&&<Suspense fallback={<section className="card"><LoaderCircle/></section>}><Analyst audit={audit.data} s={s} t={t}/></Suspense>}
         {page==='settings'&&<>
           <Preferences t={t} days={days} configure={configure} cfg={{...cfg,eco}}
             setCfg={next=>{if(override&&next.eco){setCfg({...next,eco:cfg.eco})}else{forceEco(false);setCfg(next)}}} notify={notify}/>
           {!!days&&<HistoryPrivacy t={t} at={s?.point.at??Date.now()}/>}
           <Notices controls={alerts} t={t} at={Date.now()}/>
+          <SettingsBackup cfg={cfg} rules={alerts.rules} t={t} notify={notify}
+            apply={backup=>{
+              const old=localStorage.getItem('prefs')
+              localStorage.setItem('prefs',JSON.stringify(backup.settings))
+              try{alerts.restore(backup.alerts)}catch(e){
+                if(old===null)localStorage.removeItem('prefs')
+                else localStorage.setItem('prefs',old)
+                throw e
+              }
+              forceEco(false)
+              setCfg(backup.settings)
+              notify(t('Przywrócono ustawienia','Settings restored'))
+            }}/>
         </>}
       </article>
     </main>

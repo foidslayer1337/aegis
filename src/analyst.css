@@ -1,0 +1,19 @@
+.analyst .title { flex-wrap: wrap; }
+.analystControls { flex-wrap: wrap; margin-top: 16px; }
+.analystPreview pre {
+  padding: 14px;
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #070e14;
+  color: var(--accent);
+  font-family: var(--type-data);
+}
+.analyst .analystAnswer {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #e3edef;
+  font-size: 14px;
+  max-width: 80ch;
+}

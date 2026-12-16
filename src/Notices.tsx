@@ -32,6 +32,11 @@ export function useNotices(t:L,english:boolean,profiles:Profile[],notify:(s:stri
     try{localStorage.setItem(rulesKey,JSON.stringify(value))}
     catch{notify(t('Ustawienia zmieniono tylko na tę sesję.','Changes apply to this session only.'))}
   }
+  const restore=(incoming:Rules)=>{
+    const value=normalize(incoming)
+    localStorage.setItem(rulesKey,JSON.stringify(value))
+    setRules(value)
+  }
   const send=async(test:boolean)=>{
     if(!rules.enabled)return
     last.current=Date.now()
@@ -48,7 +53,7 @@ export function useNotices(t:L,english:boolean,profiles:Profile[],notify:(s:stri
   const onChanges=(entries:Change[])=>{
     if(shouldSend(entries,rules,profiles,Date.now(),last.current))void send(false)
   }
-  return {rules,update,send,onChanges,failure}
+  return {rules,update,restore,send,onChanges,failure}
 }
 
 type Controls=ReturnType<typeof useNotices>

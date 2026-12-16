@@ -1,3 +1,5 @@
+pub mod backup;
+pub mod analyst;
 pub mod geo;
 pub mod activity;
 pub mod reports;

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { ArrowRight, CircleCheck, CircleHelp, CircleAlert, LoaderCircle, RotateCw, ShieldCheck, Globe, Trash2 } from 'lucide-react'
+import { Download, ArrowRight, CircleCheck, CircleHelp, CircleAlert, LoaderCircle, RotateCw, ShieldCheck, Globe, Trash2 } from 'lucide-react'
 import { clock, type L } from './charts'
 import { compareDns, outcome, summarize, type Check, type CheckId, type Audit, type Dns } from './review'
 import type { Go } from './views'
@@ -12,6 +12,12 @@ export function useReading<T>(command:'read_checks'|'read_dns'){
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const clear=()=>{setData(null);setBefore(null);setError('')}
+  const discard=async()=>{
+    if(command==='read_checks'){
+      try{await invoke('clear_checks')}catch(e){setError(String(e));return}
+    }
+    clear()
+  }
   const refresh=async()=>{
     if(busy)return
     setBusy(true);setError('')
@@ -21,7 +27,7 @@ export function useReading<T>(command:'read_checks'|'read_dns'){
     }catch(e){clear();setError(String(e))}
     finally{setBusy(false)}
   }
-  return {data,before,busy,error,clear,refresh}
+  return {data,before,busy,error,clear:discard,refresh}
 }
 
 type Reading<T>=ReturnType<typeof useReading<T>>
@@ -76,8 +82,18 @@ function CheckRow({c,t}:{c:Check;t:L}){
   </div>
 }
 
-export function Protection({reading,t,go}:{reading:Reading<Audit>;t:L;go:Go}){
+export function Protection({reading,t,go,notify}:{reading:Reading<Audit>;t:L;go:Go;notify:(msg:string)=>void}){
   const {data}=reading
+  const [format,setFormat]=useState('pdf')
+  const [saving,setSaving]=useState(false)
+  const save=async()=>{
+    if(!data||saving)return
+    setSaving(true)
+    try{
+      const path=await invoke<string>('export_audit',{at:data.at,format})
+      notify(t('Zapisano plik ','Saved file ')+path)
+    }catch(e){notify(String(e))}finally{setSaving(false)}
+  }
   const stats=summarize(data?.checks??[])
   const ratio=stats.total?stats.met/stats.total*100:0
   return <>
@@ -95,7 +111,15 @@ export function Protection({reading,t,go}:{reading:Reading<Audit>;t:L;go:Go}){
     </section>
     <Failure message={reading.error} t={t}/>
     {data&&<section className="card info checkList">
-      <h2><ShieldCheck/>{t('Ustawienia systemu','System settings')}</h2>
+      <div className="title">
+        <h2><ShieldCheck/>{t('Ustawienia systemu','System settings')}</h2>
+        <div className="controls">
+          <select aria-label={t('Format audytu','Audit format')} value={format} onChange={e=>setFormat(e.target.value)}>
+            <option value="pdf">PDF</option><option value="json">JSON</option><option value="csv">CSV</option>
+          </select>
+          <button data-export-audit className="action" disabled={saving||reading.busy} onClick={save}><Download/>{t('Zapisz audyt','Save audit')}</button>
+        </div>
+      </div>
       {[...data.checks].sort((a,b)=>['review','unknown','met'].indexOf(outcome(a))-['review','unknown','met'].indexOf(outcome(b)))
         .map(c=><CheckRow key={c.id} c={c} t={t}/>)}
     </section>}

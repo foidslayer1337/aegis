@@ -88,6 +88,10 @@ fn pdf(rows:&[Bucket])->Vec<u8>{
     text(&mut p,32,68,"R",9,"RX/TX are observed adapter bytes assigned to sample end times. VPN paths may overlap.");
     text(&mut p,32,52,"R",9,"Gaps, resets and legacy samples are excluded from byte totals. No extrapolation.");
     text(&mut p,32,28,"B",8,"AEGIS     /     LOCAL REPORT                                                                                                         1 / 1");
+    page(p)
+}
+
+fn page(p: String) -> Vec<u8> {
     let objects=[
         "<< /Type /Catalog /Pages 2 0 R >>".to_owned(),
         "<< /Type /Pages /Count 1 /Kids [3 0 R] >>".into(),
@@ -121,6 +125,58 @@ pub fn encode(rows:&[Bucket],kind:&str)->Result<Vec<u8>,String>{
         })).map_err(|e|e.to_string()),
         "pdf"=>Ok(pdf(rows)),
         _=>Err("Unknown format".into()),
+    }
+}
+
+pub fn encode_audit(audit: &crate::checks::Audit, format: &str) -> Result<Vec<u8>, String> {
+    let result = |value: Option<i32>, expected| match value {
+        Some(observed) if observed == expected => "met",
+        Some(_) => "review",
+        None => "unknown",
+    };
+    match format {
+        "json" => serde_json::to_vec_pretty(&serde_json::json!({
+            "schema": "aegis.audit.v1",
+            "at": audit.at,
+            "checks": audit.checks,
+        })).map_err(|e| e.to_string()),
+        "csv" => {
+            let mut out = String::from("unix_ms,check,observed,expected,result,source\n");
+            for c in &audit.checks {
+                let value = c.value.map(|n| n.to_string()).unwrap_or_default();
+                let source = c.source.replace('"', "\"\"");
+                let _ = writeln!(out,"{},{},{},{},{},\"{}\"",audit.at,c.id,value,c.expected,
+                    result(c.value,c.expected), source);
+            }
+            Ok(out.into_bytes())
+        },
+        "pdf" => {
+            let mut p = String::from("0.035 0.090 0.100 rg 0 736 595 106 re f\n0.23 0.88 0.67 rg\n");
+            text(&mut p,32,800,"B",20,"AEGIS    /    Local audit");
+            p.push_str("0.87 0.94 0.92 rg\n");
+            let utc = time::OffsetDateTime::from_unix_timestamp(audit.at.div_euclid(1000))
+                .map_err(|_| "Invalid audit timestamp")?;
+            text(&mut p,32,774,"M",10,&format!("UTC {} {:02}:{:02}:{:02}", utc.date(), utc.hour(), utc.minute(), utc.second()));
+            p.push_str("0.04 0.17 0.18 rg\n");
+            text(&mut p,32,704,"B",11,"CHECK / SOURCE");
+            text(&mut p,331,704,"B",10,"OBSERVED  EXPECTED  RESULT");
+            for (i,c) in audit.checks.iter().enumerate() {
+                let y = 663 - i as i32*67;
+                let origin: String = c.source.chars().map(|char| {
+                    if char.is_ascii_graphic() && !['(',')','\\'].contains(&char) { char } else { ' ' }
+                }).take(100).collect();
+                let value = c.value.map(|n|n.to_string()).unwrap_or_else(|| "--".into());
+                text(&mut p,32,y,"B",13,c.id);
+                text(&mut p,32,y-17,"M",8,&origin);
+                text(&mut p,332,y,"M",11,&format!("{value:8}  {:8}  {}",c.expected,result(c.value,c.expected)));
+                let _ = writeln!(p,"0.82 0.88 0.87 RG 32 {} m 562 {} l S",y-28,y-28);
+            }
+            text(&mut p,32,86,"R",9,"This report covers the listed settings at the time of the local read.");
+            text(&mut p,32,69,"R",9,"Review means the observed value differs. Unknown means the value was unavailable.");
+            text(&mut p,32,28,"B",8,"AEGIS     /     LOCAL AUDIT");
+            Ok(page(p))
+        },
+        _ => Err("Unknown format".into()),
     }
 }
 

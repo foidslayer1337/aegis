@@ -137,21 +137,8 @@ async fn export_report(app:tauri::AppHandle,state:tauri::State<'_,Worker>,slots:
     if !matches!(format.as_str(),"csv"|"json"|"pdf"){return Err("Unknown format".into());}
     let data=report(state,slots).await?;
     if data.iter().all(|r|r.count==0){return Err("No recorded samples".into());}
-    let path=app.path().download_dir().map_err(|e|e.to_string())?
-        .join(format!("AEGIS-report-{}.{}",epoch(),format));
-    tauri::async_runtime::spawn_blocking(move||->Answer<String>{
-        let bytes=aegis::documents::encode(&data,&format)?;
-        let mut options=std::fs::OpenOptions::new();
-        options.create_new(true).write(true);
-        #[cfg(unix)] {use std::os::unix::fs::OpenOptionsExt; options.mode(0o600);}
-        let mut file=options.open(&path).map_err(|e|e.to_string())?;
-        if let Err(e)=file.write_all(&bytes).and_then(|_|file.sync_all()) {
-            drop(file);
-            let _=std::fs::remove_file(&path);
-            return Err(e.to_string());
-        }
-        Ok(path.display().to_string())
-    }).await.map_err(|e|e.to_string())?
+    let bytes=aegis::documents::encode(&data,&format)?;
+    download(app,format!("AEGIS-report-{}.{}",epoch(),format),bytes).await
 }
 #[tauri::command]
 async fn configure(state:tauri::State<'_,Worker>,days:u8)->Answer<()>{
@@ -196,9 +183,28 @@ async fn one_shot<T: Send + 'static>(query: fn() -> Answer<T>) -> Answer<T> {
         query()
     }).await.map_err(|_|"query-error".to_string())?
 }
+#[derive(Default)]
+struct LastAudit(std::sync::Mutex<Option<aegis::checks::Audit>>);
+
 #[tauri::command]
-async fn read_checks() -> Answer<aegis::checks::Audit> {
-    one_shot(aegis::checks::audit).await
+async fn read_checks(state: tauri::State<'_,LastAudit>) -> Answer<aegis::checks::Audit> {
+    let result = one_shot(aegis::checks::audit).await;
+    *state.0.lock().map_err(|_| "Audit state unavailable")? = result.as_ref().ok().cloned();
+    result
+}
+
+#[tauri::command]
+fn clear_checks(state: tauri::State<'_,LastAudit>) -> Answer<()> {
+    *state.0.lock().map_err(|_| "Audit state unavailable")? = None;
+    Ok(())
+}
+
+#[tauri::command]
+async fn export_audit(app: tauri::AppHandle, state: tauri::State<'_,LastAudit>, at: i64, format: String) -> Answer<String> {
+    let data = state.0.lock().map_err(|_| "Audit state unavailable")?
+        .as_ref().filter(|a| a.at == at).cloned().ok_or("Refresh the audit before exporting")?;
+    let bytes = aegis::documents::encode_audit(&data, &format)?;
+    download(app, format!("AEGIS-audit-{}.{}", epoch(), format), bytes).await
 }
 #[tauri::command]
 async fn read_dns() -> Answer<aegis::checks::Dns> {
@@ -285,13 +291,58 @@ fn locate(remotes:Vec<String>)->Answer<std::collections::BTreeMap<String,&'stati
     aegis::geo::lookup(remotes)
 }
 
+// Write only application-defined files under the OS Downloads folder.
+async fn download(app: tauri::AppHandle, name: String, bytes: Vec<u8>) -> Answer<String> {
+    let path=app.path().download_dir().map_err(|e|e.to_string())?.join(name);
+    tauri::async_runtime::spawn_blocking(move || -> Answer<String> {
+        let mut options = std::fs::OpenOptions::new();
+        options.create_new(true).write(true);
+        #[cfg(unix)] { use std::os::unix::fs::OpenOptionsExt; options.mode(0o600); }
+        let mut file = options.open(&path).map_err(|err| err.to_string())?;
+        if let Err(err) = file.write_all(&bytes).and_then(|_| file.sync_all()) {
+            drop(file);
+            let _ = std::fs::remove_file(&path);
+            return Err(err.to_string());
+        }
+        Ok(path.display().to_string())
+    }).await.map_err(|err| err.to_string())?
+}
+
+#[tauri::command]
+async fn export_settings(app: tauri::AppHandle, backup: serde_json::Value) -> Answer<String> {
+    let bytes = aegis::backup::prepare(backup)?;
+    download(app, format!("AEGIS-settings-{}.json", epoch()), bytes).await
+}
+
+static ANALYST_BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+struct AnalystGuard;
+impl Drop for AnalystGuard {
+    fn drop(&mut self) { ANALYST_BUSY.store(false, std::sync::atomic::Ordering::Release); }
+}
+fn analyst_guard() -> Answer<AnalystGuard> {
+    use std::sync::atomic::Ordering;
+    ANALYST_BUSY.compare_exchange(false, true, Ordering::Acquire, Ordering::Relaxed)
+        .map(|_| AnalystGuard).map_err(|_| "ollama-busy".into())
+}
+#[tauri::command]
+async fn analyst_models() -> Answer<Vec<String>> {
+    let _guard = analyst_guard()?;
+    aegis::analyst::models().await
+}
+#[tauri::command]
+async fn analyst_explain(model: String, evidence: aegis::analyst::Evidence, topic: String, english: bool) -> Answer<String> {
+    let _guard = analyst_guard()?;
+    aegis::analyst::explain(model, evidence, topic, english).await
+}
+
 fn main() {
     tauri::Builder::default()
+        .manage(LastAudit::default())
         .setup(|app|{
             app.manage(worker(app.path().app_local_data_dir().map_err(|e|e.to_string()))?);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![locate,poll,history,report,export_report,context_usage,set_context,read_context,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
+        .invoke_handler(tauri::generate_handler![clear_checks,export_audit,export_settings,analyst_models,analyst_explain,locate,poll,history,report,export_report,context_usage,set_context,read_context,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
         .run(tauri::generate_context!())
         .expect("AEGIS desktop initialization failed");
 }

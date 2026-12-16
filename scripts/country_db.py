@@ -1,11 +1,11 @@
 """Build-time only. Convert the licensed DB-IP Lite CSV into two sorted interval tables."""
+import argparse
 import csv
 import hashlib
 import io
 import ipaddress
 import re
 import struct
-import sys
 import time
 import urllib.request
 import urllib.parse
@@ -14,7 +14,6 @@ from pathlib import Path
 RELEASES = "https://github.com/sapics/ip-location-db/releases/download"
 URL = RELEASES + "/latest/dbip-country.csv"
 CHECKSUM = RELEASES + "/checksum/dbip-country.csv.sha256"
-SHA256 = ""
 ROWS = 900_000
 OUT = Path(__file__).resolve().parents[1] / "src-tauri" / "countries.bin"
 
@@ -55,8 +54,14 @@ def fetch(url, limit):
 
 
 if __name__ == "__main__":
-    raw = Path(sys.argv[1]).read_bytes() if len(sys.argv) > 1 else fetch(URL, 45_000_000)
-    expected = SHA256 or fetch(CHECKSUM, 2048).decode("ascii").split()[0]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("csv", type=Path, nargs="?")
+    parser.add_argument("--sha256", help="Expected checksum for a pinned source CSV")
+    args = parser.parse_args()
+    if args.csv and args.csv.stat().st_size > 45_000_000:
+        raise SystemExit("Data exceeds the size limit")
+    raw = args.csv.read_bytes() if args.csv else fetch(URL, 45_000_000)
+    expected = args.sha256 or fetch(CHECKSUM, 2048).decode("ascii").split()[0]
     digest = hashlib.sha256(raw).hexdigest()
     print("GEO: SHA-256", digest, "source bytes", len(raw), flush=True)
     if not re.fullmatch(r"[a-f0-9]{64}", expected) or digest != expected:

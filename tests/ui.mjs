@@ -25,6 +25,21 @@ try {
     window.calls=[]
     window.__TAURI_INTERNALS__={invoke:async(command,args)=>{
       window.calls.push(command)
+      if(command==='clear_checks')return
+      if(command==='export_audit'){
+        if(args.at!==checks.read_checks.at)throw Error('Incorrect audit timestamp')
+        window.auditFormat=args.format
+        return 'audit.local.'+args.format
+      }
+      if(command==='export_settings'){
+        window.backup=args.backup
+        return 'settings.json'
+      }
+      if(command==='analyst_models')return ['qwen2.5:3b']
+      if(command==='analyst_explain'){
+        window.analyst=args
+        return 'Fixture response. No model used by this UI test.'
+      }
       if(command==='locate')return Object.fromEntries(args.remotes.map(r=>[r,countries[r]??'unknown']))
       if(command==='start_eco')return false
       if(command==='notify_local') { if(args.test!==true)throw Error('Unexpected alert'); return }
@@ -50,10 +65,23 @@ try {
   const go=async name=>page.locator('[data-nav="'+name+'"]').click()
   for (const width of [1280,820]) {
     await page.setViewportSize({width,height:800})
-    for(const name of ['dashboard','system','network','connections','map','devices','diagnostics','protection','events','history','reports','settings']) {
+    for(const name of ['dashboard','system','network','connections','map','devices','diagnostics','protection','events','history','reports','analyst','settings']) {
       await go(name)
       await page.locator('article .card').first().waitFor({timeout:4000})
       assert(await page.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth+1),name+' overflow at '+width)
+      if(name==='analyst'){
+        assert.equal(await page.locator('[data-run-analyst]').count(),0)
+        if(width===1280){
+          assert.equal(await page.evaluate(()=>window.calls.includes('analyst_models')),false)
+          await page.locator('[data-models]').click()
+          await page.locator('[data-preview-analyst]').click()
+          const proposed=JSON.parse(await page.locator('.analystPreview pre').textContent())
+          assert.equal(proposed.ram_percent,Math.round(data.point.ram))
+          await page.locator('[data-run-analyst]').click()
+          await page.locator('.analystAnswer').waitFor({timeout:4000})
+          assert.deepEqual(await page.evaluate(()=>window.analyst.evidence),proposed)
+        }
+      }
       if(name==='map'){
         await page.locator('.world').waitFor({timeout:4000})
         const tcp=data.sockets.filter(s=>s.protocol==='TCP'&&s.state==='ESTABLISHED'&&s.remote)
@@ -70,6 +98,10 @@ try {
         if(width===1280)assert.equal(await page.evaluate(()=>window.calls.includes('read_checks')),false)
         await page.locator('.checkHero [data-read]').click()
         await page.locator('.checkRow').first().waitFor({timeout:4000})
+        if(width===1280){
+          await page.locator('[data-export-audit]').click()
+          assert.equal(await page.evaluate(()=>window.auditFormat),'pdf')
+        }
         assert.equal(await page.locator('.checkRow.met').count(),checks.read_checks.checks.filter(c=>c.value===c.expected).length)
         assert.equal(await page.locator('.checkRow.unknown').count(),checks.read_checks.checks.filter(c=>c.value===null).length)
         assert.equal(await page.locator('.checkRow').count(),5)
@@ -195,8 +227,20 @@ try {
   await page.locator('[data-detail-choice]').click()
   await page.locator('[data-detail-confirm]').click()
   await page.waitForFunction(()=>window.saved===false)
+  await go('settings')
+  await page.locator('[data-export-settings]').click()
+  const original=await page.evaluate(()=>window.backup)
+  assert.equal(original.schema,'aegis.settings.v1')
+  const uploaded={...original,settings:{...original.settings,interval:10,eco:true}}
+  await page.locator('[data-open-settings]').setInputFiles({
+    name:'AEGIS-settings.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(uploaded))
+  })
+  await page.locator('[data-apply-settings]').waitFor({timeout:4000})
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.prefs).interval),original.settings.interval)
+  await page.locator('[data-apply-settings]').click()
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.prefs).interval),10)
   assert.deepEqual(errors,[])
-  console.log('UI: real runner snapshot, 12 pages, adapter topology, live and historic country map, opt-in and delete, observed minute details, 3 report exports, history hour, notification controls, thresholds, checks, DNS, tray setting, ECO, pause, search, translation and two widths passed. Grouped devices:',devices,'routes:',data.lan.routes.length)
+  console.log('UI: real runner snapshot, 13 pages, local analyst bridge, settings round trip, audit export, adapter topology, live and historic country map, opt-in and delete, observed minute details, 3 report exports, history hour, notification controls, thresholds, checks, DNS, tray setting, ECO, pause, search, translation and two widths passed. Grouped devices:',devices,'routes:',data.lan.routes.length)
 } finally {
   await browser.close()
   server.httpServer.close()
