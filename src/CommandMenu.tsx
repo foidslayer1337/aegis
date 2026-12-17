@@ -17,22 +17,31 @@ export function CommandMenu({t, search, update, items, close}: {
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
-  const [picked, select] = useState(0)
-  const index = Math.min(picked, Math.max(items.length-1, 0))
+  const [picked, select] = useState<string>()
+  const index = Math.max(0, items.findIndex(item => item.id === picked))
 
   useLayoutEffect(() => {
     const modal = dialog.current
+    const opener = document.activeElement
     modal?.showModal()
     input.current?.focus()
-    return () => modal?.close()
+    return () => {
+      modal?.close()
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({preventScroll:true})
+    }
   }, [])
 
   const pick = (n: number) => {
-    select(n)
+    select(items[n]?.id)
     dialog.current?.querySelector('#command-option-'+n)?.scrollIntoView({block:'nearest'})
   }
   const key = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      close()
+      return
+    }
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
       pick(moveSelection(index, event.key === 'ArrowDown' ? 1 : -1, items.length))
@@ -50,13 +59,13 @@ export function CommandMenu({t, search, update, items, close}: {
           aria-label={t('Szukaj','Search')} aria-expanded="true" aria-controls="command-results"
           aria-autocomplete="list" aria-activedescendant={items.length ? 'command-option-'+index : undefined}
           placeholder={t('np. tcp, dns, pid:1234','e.g. tcp, dns, pid:1234')}
-          onKeyDown={key} onChange={event => { select(0); update(event.target.value) }}/>
+          onKeyDown={key} onChange={event => { select(undefined); update(event.target.value) }}/>
         <button type="button" className="icon" aria-label={t('Zamknij wyszukiwanie','Close search')} onClick={close}><X/></button>
       </form>
       <div id="command-results" className="commandResults" role="listbox" aria-label={t('Wyniki','Results')}>
         {items.map(({id,label,context,icon:Icon,run},i) =>
           <button key={id} id={'command-option-'+i} type="button" role="option" aria-selected={i===index}
-            tabIndex={-1} onPointerMove={() => select(i)} onClick={run}>
+            tabIndex={-1} onPointerMove={() => select(id)} onClick={run}>
             <Icon aria-hidden="true"/>
             <span>{label}{context && <small>{context}</small>}</span>
             <ArrowRight aria-hidden="true"/>

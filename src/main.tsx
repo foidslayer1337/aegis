@@ -100,7 +100,7 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
   const goFromPalette=(run:()=>void)=>{
     setPalette(false)
     run()
-    requestAnimationFrame(()=>pageTitle.current?.focus())
+    requestAnimationFrame(()=>pageTitle.current?.focus({preventScroll:true}))
   }
   const lastChange=session.log[0]?.at??0
   useEffect(()=>{if(page==='events')setSeen(lastChange)},[lastChange,page])
@@ -131,6 +131,16 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
         e.preventDefault()
         setSearch('')
         setPalette(x=>!x)
+      }
+      if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!palette&&!otherModal){
+        const target=e.target
+        if(target instanceof HTMLElement&&target.closest('input,textarea,select,button,[contenteditable="true"]'))return
+        const localFilter=scroller.current?.querySelector<HTMLInputElement>('.filter input[type="search"]')
+        if(localFilter){
+          e.preventDefault()
+          localFilter.focus()
+          localFilter.select()
+        }
       }
       if(e.code==='Space'&&e.target===document.body&&s&&!palette&&!otherModal){
         e.preventDefault()

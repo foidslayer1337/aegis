@@ -9,6 +9,7 @@ export function Help({t,go}:{t:L;go:Go}){
       <summary>{t('Skróty i nawigacja','Keyboard shortcuts and navigation')}</summary>
       <p><kbd>Ctrl K</kbd> {t('otwiera paletę widoków, procesów, urządzeń i akcji. Użyj strzałek i Enter. Escape zamyka wyniki.',
         'opens the palette for views, processes, devices and actions. Use the arrow keys and Enter. Escape closes the results.')}</p>
+      <p><kbd>/</kbd> {t('przenosi fokus do filtra bieżącego widoku.','focuses the filter in the current view.')}</p>
       <p><kbd>Tab</kbd> {t('przenosi fokus. Wybrany widok i filtry można zmienić klawiaturą.',
         'moves focus. Views and filters can be selected with the keyboard.')}</p>
     </details>

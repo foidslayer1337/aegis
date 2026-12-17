@@ -1,6 +1,6 @@
 ## AEGIS 0.8.0 · Keyboard workspace, Eco sampling and package validation
 
-- Press **Ctrl + K** to jump to views, processes, devices and actions. Use the arrow keys to select and Enter to open. Search by technical terms such as `tcp`, `dns`, `audit` or `rx`.
+- Press **Ctrl + K** to jump to views, processes, devices and actions. Use the arrow keys to select and Enter to open. Press **/** to focus the current view's filter. Search by technical terms such as `tcp`, `dns`, `audit` or `rx`.
 - The new workspace keeps sampling state and RX/TX visible at the bottom, including while browsing history. The compact view increases row density. Process and socket tables keep their headers visible while scrolling.
 - Eco keeps system counters current while refreshing process and TCP inventories on a slower schedule. The System, Connections and Map views show the inventory timestamp. Retained details show that timestamp when available.
 - **Ochrona / Protection** includes a read-only Secure Boot check. Missing or restricted data stays unknown.
