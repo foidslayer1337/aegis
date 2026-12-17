@@ -42,12 +42,7 @@ def windows(target):
 def linux(target):
     rpm = one("rpm/*.rpm")
     subprocess.run(["rpm","-qp","--queryformat","%{NAME} %{VERSION} %{ARCH}\\n",str(rpm)],check=True,timeout=10)
-    payload = target / "rpm.cpio"
-    with payload.open("wb") as stream:
-        subprocess.run(["rpm2cpio",str(rpm)],stdout=stream,check=True,timeout=45)
-    with payload.open("rb") as stream:
-        subprocess.run(["cpio","--no-absolute-filenames","--quiet","-idm"],cwd=target,stdin=stream,check=True,timeout=45)
-    payload.unlink()
+    subprocess.run(["bsdtar", "-xf", str(rpm), "-C", str(target)],check=True,timeout=60)
     smoke(target / "usr" / "bin" / "aegis","eco",48)
     print("INSTALL: RPM payload metadata, unpack and native startup, 48 Eco observations", flush=True)
     appimage=one("appimage/*.AppImage")
