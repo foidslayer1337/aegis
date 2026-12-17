@@ -51,3 +51,5 @@ Paletted actions are application-defined. Search is local, with no arbitrary com
 ## Archive of observations
 
 Archive requires existing history retention and independent consent from the Events screen. It is disabled on upgrade. The database stores a minute timestamp, event category code, count and the timestamp of the last accepted batch for deduplication. No local or remote endpoint identifiers, process names, detail text or labels enter the archive. CSV includes minute timestamps, category keys and counts. Turning off archival clears only the archive. Turning off history clears all saved data governed by history retention. Older versions do not maintain the archive schema while they are installed.
+
+Both comparison windows read the same local aggregate history used by the single-period report. The joint CSV contains window labels, interval timestamps and aggregate metrics. It excludes archive event rows, addresses, device labels and the optional per-minute process detail. The report uses an application-defined file name in Downloads. Exported CSVs are managed separately from history retention.

@@ -79,3 +79,7 @@ The UI scenario checks alias search, arrow movement, palette dismissal, filter f
 Rust tests cover explicit consent, rejecting a batch recorded before consent, idempotent same-timestamp writes, reopening the database, retention and deletion. The TypeScript tests verify fixed numeric batches and filter behavior. Browser tests use controlled archive responses to check opt-in confirmation, day and category filters, CSV, linking to the selected history hour and disabling the archive. The native runner repeats startup and package checks. No runner hostnames, raw endpoint information or fixture databases are published.
 
 On-demand audit comparison is tested with unchanged values, changed values, missing data and changed sources. A browser fixture exercises the transition from a readable check to an unavailable reading. Both readings remain in memory.
+
+## Adjacent report windows
+
+TypeScript tests cover calendar boundaries across daylight saving and year changes, unavailable earlier windows, normalized traffic and missing versus measured zero. Rust tests check window adjacency, a pair of queries against SQLite and the combined CSV. Chromium uses fixed comparison values to verify missing data, raw and normalized differences, CSV navigation and narrow-window layout. Native package probes launch the binaries built by CI.

@@ -102,3 +102,7 @@ Eco refreshes the process list and local socket table together after at least 14
 The frontend already derives observation categories from sampled changes. The archive uses the ungrouped observations and threshold events to count occurrences. The SQLite worker accepts only eight bounded numeric counts for a recent sample timestamp. Consent stays in SQLite and each stored minute/category row tracks its last accepted sample time to suppress duplicate batches. An archive write failure can leave a gap and is shown separately from the monitoring error.
 
 The query requires a bounded local date or hour. Its range and retention check use UTC milliseconds. Local dates and repeated hours are presented with time offsets. Disabling history clears the archive and consent within the same transaction. The archive and optional minute details use separate tables and opt-in controls.
+
+## Calendar comparison
+
+The UI derives a preceding window of the same number of local calendar days as the selected report. Each boundary comes from local dates, including days with 23 or 25 hours. The native worker rejects invalid or non-adjacent windows and reads both from one SQLite transaction. Raw volume and rates per observed hour are displayed separately. Missing data yields no difference. CPU, RAM and GPU differences use sample-weighted averages in percentage points. The combined CSV reuses the native report fields with a window column.

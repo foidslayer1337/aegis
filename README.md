@@ -8,11 +8,11 @@
 
 A local-first desktop monitor for Windows 11 and Linux. Follow a burst of network traffic, identify applications holding TCP connections, review devices your OS has encountered, and inspect system load without sending your activity to a service.
 
-[Download 0.9.0](https://github.com/foidslayer1337/aegis/releases/tag/v0.9.0) · [Raport po polsku](docs/REPORT-0.9.0.pl.md) · [Install and build](docs/installation.md) · [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Changes](CHANGELOG.md)
+[Download 0.10.0](https://github.com/foidslayer1337/aegis/releases/tag/v0.10.0) · [Raport po polsku](docs/REPORT-0.10.0.pl.md) · [Install and build](docs/installation.md) · [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Changes](CHANGELOG.md)
 
 [Android companion preview](https://github.com/foidslayer1337/aegis/releases/tag/companion-v0.1.0) opens exported activity and audit JSON offline. See [Android verification](docs/companion.md).
 
-## Desktop preview · 0.9.0
+## Desktop preview · 0.10.0
 
 | View | What you can do |
 | --- | --- |
@@ -26,7 +26,7 @@ A local-first desktop monitor for Windows 11 and Linux. Follow a burst of networ
 | Protection | Run six read-only platform checks and see the evidence, number of verified settings and review guidance. Compare the last two audits in the current window. |
 | Events | Review this session or opt into a local archive with daily filters, hour navigation and CSV. |
 | History | Pick a date and hour. Select a timestamp for its stored activity, if enabled. |
-| Reports | Review one, seven or thirty local days and export totals to PDF, JSON and CSV. |
+| Reports | Review one, seven or thirty local days and export totals to PDF, JSON and CSV. Compare adjacent periods and export both in a single CSV. |
 | Analyst | On-demand explanation from an installed Ollama model using a preview of numeric observations. |
 | Settings | Switch between Polish and English, choose emerald or blue, configure local notifications, thresholds, the tray menu and reduced motion, select Eco mode adjust sampling or history retention, and back up preferences. |
 
@@ -51,7 +51,7 @@ Use **Zdarzenia → Ustaw alerty** to opt into desktop notifications. Choose eve
 
 Optional CPU, RAM, download and upload limits create a log entry after three consecutive qualifying readings. A sustained episode triggers once and rearms below 90% of the limit. Recording thresholds and sending desktop messages are independent. Events remain local and unverified by external services.
 
-Start with `--eco` to try Eco for one session without changing the saved preference. The [stage report](docs/REPORT-0.9.0.pl.md) compares both profiles in short native launch tests.
+Start with `--eco` to try Eco for one session without changing the saved preference. The [stage report](docs/REPORT-0.10.0.pl.md) compares both profiles in short native launch tests.
 
 ## Measurement boundaries
 
@@ -78,6 +78,12 @@ In **Zdarzenia / Events**, open **Archiwum / Archive** and confirm archival afte
 
 Archive is off by default. Storage follows the local history period. Disabling the archive deletes the saved event counts. Aggregate measurements and optional sample details have independent controls.
 
+## Comparing reports
+
+In **Raporty / Reports**, select 1, 7 or 30 local calendar days. Use **Porównaj z poprzednim / Compare with preceding** to show the immediately preceding period of the same length. The table shows both values and the selected period minus the preceding period. CPU, RAM and GPU differences are in percentage points.
+
+Check sample counts and transfer coverage next to the dates. Traffic per observed hour uses the measured duration. Keep the existing export control for the selected period or use **CSV obu okresów / CSV for both periods** for aggregate rows labeled `current` or `previous`. Retention can leave part or all of an earlier window empty. With a retention ceiling of 30 days, a comparison of two 30-day windows cannot cover both windows fully.
+
 ## Development
 
 Use Node.js 24, current stable Rust and the [platform prerequisites](docs/installation.md). Install the dependency graphs from both lock files.
@@ -93,7 +99,7 @@ npm run tauri -- dev
 
 [Verification guide](docs/verification.md) · [Private release process](docs/releases.md) · [Desktop pipeline](https://github.com/foidslayer1337/aegis/actions/workflows/desktop.yml)
 
-The [release report](docs/REPORT-0.9.0.pl.md) includes measurements from two virtual machines. The app exceeded its memory target, and Linux CPU use under Xvfb needs further work.
+The [release report](docs/REPORT-0.10.0.pl.md) includes measurements from two virtual machines. The app exceeded its memory target, and Linux CPU use under Xvfb needs further work.
 
 Private development preview. No redistribution license is granted for the application. Third-party dependencies retain their respective licenses.
 

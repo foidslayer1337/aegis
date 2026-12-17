@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.0 · 2026-12-17 · Compare reporting periods
+
+- Added comparison for adjacent 1, 7 and 30-day local calendar windows.
+- Added per-window sample counts and measured transfer durations, raw traffic totals, rates per observed hour, mean resource usage and observed peak TCP count.
+- Added a combined aggregate CSV with window labels. Single-period exports keep their existing formats.
+- Preserved missing observations and calendar boundaries across time changes.
+
 ## 0.9.0 · 2026-12-17 · Local event archive
 
 - Added optional minute and category counts to the local history database.
