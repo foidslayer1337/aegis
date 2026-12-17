@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { useEffect, useRef, useState } from 'react'
 import { cadence } from './review'
-import { archiveCounts } from './eventArchive'
+import { archiveCounts } from './archiveModel'
 import { blank, observe, mergeChanges, type Change } from './lan'
 import { advance, fresh, type Rules } from './alerts'
 import { tick, type Frame, type Tick, type Maybe } from './model'

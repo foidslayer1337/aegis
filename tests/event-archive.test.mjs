@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {archiveCounts,filterArchive} from '../src/eventArchive.ts'
+import {archiveCounts,filterArchive} from '../src/archiveModel.ts'
 
 test('archive batches carry only fixed category counters and preserve occurrences',()=>{
   const counts=archiveCounts(
