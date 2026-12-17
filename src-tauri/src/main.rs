@@ -3,6 +3,7 @@
 use aegis::{epoch, history::{History,Point}, Collector, Snapshot};
 use rusqlite::Connection;
 use aegis::reports::{Slot,Bucket};
+use aegis::event_archive::Archive;
 use aegis::activity::{Context as Minute,Usage};
 use serde::Serialize;
 use std::{io::Write, path::PathBuf, sync::mpsc::{self,SyncSender}, time::Duration};
@@ -14,10 +15,14 @@ type Reply<T> = SyncSender<Answer<T>>;
 struct Frame {
     sample:Snapshot,
     retention:Option<u8>,
+    archive_enabled:bool,
 }
 enum Task {
     Read(bool,bool,Reply<Frame>),
     History(i64,i64,Reply<Vec<Point>>),
+    Archive(i64,i64,Reply<Archive>),
+    SetArchive(bool,Reply<()>),
+    RecordArchive(i64,[u32;8],Reply<()>),
     Configure(u8,Reply<()>),
     Report(Vec<Slot>,Reply<Vec<Bucket>>),
     Usage(Reply<Usage>),
@@ -65,13 +70,34 @@ fn worker(path:Answer<PathBuf>)->std::io::Result<Worker>{
                             },
                             Err(e)=>{sample.errors.push(format!("SQLite: {e}"));None}
                         };
-                        Frame{sample,retention}
+                        let archive_enabled = match &store {
+                            Ok(db) if retention.is_some_and(|days| days>0) => {
+                                match db.archive_enabled(){
+                                    Ok(enabled)=>enabled,
+                                    Err(e)=>{sample.errors.push(format!("Event archive: {e}"));false}
+                                }
+                            },
+                            _=>false,
+                        };
+                        Frame{sample,retention,archive_enabled}
                     });
                     let _=reply.send(result);
                 }
                 Task::History(from,until,reply)=>{
                     let _=reply.send(store.as_ref().map_err(Clone::clone)
                         .and_then(|db|db.list(from,until).map_err(|e|e.to_string())));
+                }
+                Task::Archive(from,until,reply)=>{
+                    let _=reply.send(store.as_ref().map_err(Clone::clone)
+                        .and_then(|db|db.archive(from,until,epoch()).map_err(|e|e.to_string())));
+                }
+                Task::SetArchive(enabled,reply)=>{
+                    let _=reply.send(store.as_mut().map_err(|e|e.clone())
+                        .and_then(|db|db.set_archive(enabled,epoch()).map_err(|e|e.to_string())));
+                }
+                Task::RecordArchive(at,counts,reply)=>{
+                    let _=reply.send(store.as_mut().map_err(|e|e.clone())
+                        .and_then(|db|db.record_archive(at,counts,epoch()).map_err(|e|e.to_string())));
                 }
                 Task::Usage(reply)=>{
                     let _=reply.send(store.as_ref().map_err(Clone::clone)
@@ -112,6 +138,25 @@ async fn poll(state:tauri::State<'_,Worker>,reset:bool,eco:bool)->Answer<Frame>{
 async fn history(state:tauri::State<'_,Worker>,from:i64,until:i64)->Answer<Vec<Point>>{
     if from<0 || until<=from || until-from>90_000_000{return Err("Invalid date range".into());}
     ask(&state,|r|Task::History(from,until,r)).await
+}
+#[tauri::command]
+async fn read_event_archive(state:tauri::State<'_,Worker>,from:i64,until:i64)->Answer<Archive>{
+    if from<0 || until<=from || until-from>90_000_000{return Err("Invalid date range".into());}
+    ask(&state,|r|Task::Archive(from,until,r)).await
+}
+#[tauri::command]
+async fn export_event_archive(app:tauri::AppHandle,state:tauri::State<'_,Worker>,from:i64,until:i64)->Answer<String>{
+    let data=read_event_archive(state,from,until).await?;
+    if data.entries.is_empty(){return Err("No archived events in this range".into());}
+    download(app,format!("AEGIS-events-{}.csv",epoch()),aegis::event_archive::csv(&data)).await
+}
+#[tauri::command]
+async fn set_event_archive(state:tauri::State<'_,Worker>,enabled:bool)->Answer<()>{
+    ask(&state,|r|Task::SetArchive(enabled,r)).await
+}
+#[tauri::command]
+async fn record_event_archive(state:tauri::State<'_,Worker>,at:i64,counts:[u32;8])->Answer<()>{
+    ask(&state,|r|Task::RecordArchive(at,counts,r)).await
 }
 #[tauri::command]
 async fn context_usage(state:tauri::State<'_,Worker>)->Answer<Usage>{
@@ -349,7 +394,7 @@ fn main() {
             app.manage(worker(app.path().app_local_data_dir().map_err(|e|e.to_string()))?);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![smoke_ticks,clear_checks,export_audit,export_settings,analyst_models,analyst_explain,locate,poll,history,report,export_report,context_usage,set_context,read_context,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
+        .invoke_handler(tauri::generate_handler![smoke_ticks,clear_checks,export_audit,export_settings,analyst_models,analyst_explain,locate,poll,history,read_event_archive,export_event_archive,set_event_archive,record_event_archive,report,export_report,context_usage,set_context,read_context,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
         .run(tauri::generate_context!())
         .expect("AEGIS desktop initialization failed");
 }

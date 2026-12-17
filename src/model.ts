@@ -9,7 +9,7 @@ export type Snapshot = {
   disks:[string,number,number][]; sensors:[string,number][]; processes:Proc[]; adapters:Adapter[]
   sockets:Socket[]; errors:string[]
 }
-export type Frame = { sample:Snapshot; retention: Maybe }
+export type Frame = { sample:Snapshot; retention: Maybe; archive_enabled: boolean }
 export type Tick = { p:Point; adapters: Record<string,[number,number]|null> }
 export const tick = (s:Snapshot):Tick => ({
   p:s.point, adapters:Object.fromEntries(s.adapters.map(a=>[a.name,a.rates]))

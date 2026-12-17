@@ -28,6 +28,7 @@ impl History {
                 down REAL, up REAL, established INTEGER
             );")?;
         crate::activity::setup(&db)?;
+        crate::event_archive::setup(&db)?;
         let last=db.query_row("SELECT COALESCE(MAX(at),0) FROM samples",[],|row|row.get(0))?;
         Ok(Self{db,last,volume:Default::default()})
     }
@@ -43,6 +44,20 @@ impl History {
         self.volume=Default::default();
         self.last=self.db.query_row("SELECT COALESCE(MAX(at),0) FROM samples",[],|row|row.get(0))?;
         Ok(())
+    }
+    pub fn archive_enabled(&self) -> rusqlite::Result<bool> {
+        crate::event_archive::enabled(&self.db)
+    }
+    pub fn archive(&self,from:i64,until:i64,now:i64)->rusqlite::Result<crate::event_archive::Archive>{
+        crate::event_archive::list(&self.db,from,until,self.retention()?,now)
+    }
+    pub fn set_archive(&mut self,active:bool,now:i64)->rusqlite::Result<()>{
+        let days=self.retention()?;
+        crate::event_archive::configure(&mut self.db,active,days,now)
+    }
+    pub fn record_archive(&mut self,at:i64,counts:[u32;8],now:i64)->rusqlite::Result<()>{
+        let days=self.retention()?;
+        crate::event_archive::add(&mut self.db,at,counts,days,now)
     }
     pub fn usage(&self,now:i64)->rusqlite::Result<crate::activity::Usage>{
         crate::activity::usage(&self.db,now)
@@ -85,6 +100,7 @@ impl History {
     }
     fn expire(db:&Connection,now:i64,days:u8)->rusqlite::Result<()>{
         crate::activity::expire(db,now,days==0)?;
+        crate::event_archive::expire(db,now,days)?;
         if days==0 {
             db.execute("DELETE FROM samples",[])?;
             db.execute("DELETE FROM volumes",[])?;

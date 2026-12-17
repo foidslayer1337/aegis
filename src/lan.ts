@@ -88,7 +88,7 @@ export function mergeChanges(log:Change[],changes:Change[]){
   return out
 }
 
-export function observe(previous:Session,s:Snapshot,restart=false):Session {
+export function observe(previous:Session,s:Snapshot,restart=false,onObserved?:(changes:readonly Change[])=>void):Session {
   const lan=s.lan
   const next={...previous}
   const changes:Change[]=[]
@@ -138,6 +138,7 @@ export function observe(previous:Session,s:Snapshot,restart=false):Session {
     }
   }
   next.listeners=ok?keys:null
+  onObserved?.(changes)
   next.log=mergeChanges(previous.log,changes)
   return next
 }

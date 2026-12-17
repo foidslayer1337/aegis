@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { useEffect, useRef, useState } from 'react'
 import { cadence } from './review'
+import { archiveCounts } from './eventArchive'
 import { blank, observe, mergeChanges, type Change } from './lan'
 import { advance, fresh, type Rules } from './alerts'
 import { tick, type Frame, type Tick, type Maybe } from './model'
@@ -13,6 +14,8 @@ export function useMonitor(interval:number,paused:boolean,eco:boolean,rules:Rule
   const [snapshot,setSnapshot]=useState<Frame['sample']>()
   const [series,setSeries]=useState<Tick[]>([])
   const [error,setError]=useState('')
+  const [archiveError,setArchiveError]=useState(false)
+  const [archiveRevision,refreshArchive]=useState(0)
   const [days,setDays]=useState<Maybe>(null)
   const [retry,setRetry]=useState(0)
   const retryNow=()=>setRetry(n=>n+1)
@@ -46,10 +49,11 @@ export function useMonitor(interval:number,paused:boolean,eco:boolean,rules:Rule
       reading=true
       const revision=generation.current
       try {
-        const {sample,retention}=await invoke<Frame>('poll',{reset:first,eco})
+        const {sample,retention,archive_enabled}=await invoke<Frame>('poll',{reset:first,eco})
         if(cancelled)return
         const previous=latest.current
-        const seen=observe(previous,sample,first)
+        let observations: readonly Change[]=[]
+        const seen=observe(previous,sample,first,changes=>{observations=changes})
         const update=advance(tracking,sample.point,policies.current.rules.limits,first)
         tracking=update.next
         const log=mergeChanges(seen.log,update.events)
@@ -67,6 +71,14 @@ export function useMonitor(interval:number,paused:boolean,eco:boolean,rules:Rule
           setSession(latest.current)
           setSeries(timeline)
         }
+        if(archive_enabled&&!first&&(observations.length||update.events.length)){
+          try{
+            await invoke('record_event_archive',{at:sample.point.at,counts:archiveCounts(observations,update.events)})
+            if(!cancelled){setArchiveError(false);refreshArchive(v=>v+1)}
+          }catch{
+            if(!cancelled)setArchiveError(true)
+          }
+        }else if(!archive_enabled)setArchiveError(false)
         first=false
       }catch(e){
         if(!cancelled)setError(String(e))
@@ -78,5 +90,5 @@ export function useMonitor(interval:number,paused:boolean,eco:boolean,rules:Rule
     void loop()
     return ()=>{cancelled=true;window.clearTimeout(timer);document.removeEventListener('visibilitychange',visibility)}
   },[paused,interval,eco,retry])
-  return {snapshot,series,session,error,days,retryNow,configure}
+  return {snapshot,series,session,error,days,retryNow,configure,archiveError,archiveRevision}
 }

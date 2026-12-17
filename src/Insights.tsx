@@ -80,7 +80,10 @@ export function Events({session,profiles,t,go,select}:Props&{session:Session;pro
   return <>
     <section className="card info">
       <div className="title"><h2><Bell/>{t('Zmiany w tej sesji','Changes this session')}<em>{rows.length}</em></h2>
-      <button className="link" onClick={()=>go('settings','notices')}>{t('Ustaw alerty','Configure alerts')}<ArrowRight/></button></div>
+      <div className="controls">
+        <button className="link" data-open-archive onClick={()=>go('events','archive')}>{t('Archiwum','Archive')}<ArrowRight/></button>
+        <button className="link" onClick={()=>go('settings','notices')}>{t('Ustaw alerty','Configure alerts')}<ArrowRight/></button>
+      </div></div>
       <div className="eventTools">
         <label className="filter"><Search/><input type="search" aria-label={t('Szukaj w zdarzeniach','Search events')} placeholder={t('Nazwa, adres, PID…','Name, address, PID…')} value={query} onChange={e=>search(e.target.value)}/></label>
         <select value={kind} aria-label={t('Rodzaj zdarzenia','Event type')} onChange={e=>filter(e.target.value)}>

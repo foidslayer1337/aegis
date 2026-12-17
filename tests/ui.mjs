@@ -46,7 +46,20 @@ try {
       if(command==='notify_local') { if(args.test!==true)throw Error('Unexpected alert'); return }
       if(command==='set_tray') { window.tray=args.enabled; return }
       if(command==='read_checks'||command==='read_dns')return checks[command]
-      if(command==='poll')return {sample,retention:window.activeHistory?30:0}
+      if(command==='poll')return {sample,retention:window.activeHistory?30:0,archive_enabled:!!window.archiveEnabled}
+      if(command==='read_event_archive'){
+        const minute=Math.floor(sample.point.at/60000)*60000
+        const entries=window.archiveEnabled&&window.archiveObserved&&args.from<=minute&&minute<args.until
+          ?[{minute,kind:'cpu',count:3},{minute,kind:'appeared',count:2}]:[]
+        return {enabled:!!window.archiveEnabled,entries}
+      }
+      if(command==='set_event_archive'){
+        window.archiveEnabled=args.enabled
+        if(!args.enabled)window.archiveObserved=false
+        return
+      }
+      if(command==='record_event_archive')return
+      if(command==='export_event_archive'){window.eventExport={from:args.from,until:args.until};return 'events.local.csv'}
       if(command==='context_usage')return {enabled:!!window.saved,records:0,bytes:0,oldest:null}
       if(command==='set_context'){window.saved=args.enabled;return {enabled:window.saved,records:0,bytes:0,oldest:null}}
       if(command==='read_context')return args.at===context.at?context:null
@@ -266,8 +279,38 @@ try {
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.prefs).interval),original.settings.interval)
   await page.locator('[data-apply-settings]').click()
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.prefs).interval),10)
+  await page.evaluate(()=>{window.activeHistory=true;window.archiveEnabled=false})
+  await go('events')
+  await page.locator('[data-open-archive]').click()
+  const archive=page.locator('[data-event-archive]')
+  const toggleArchive=archive.locator('[data-archive-toggle]')
+  await toggleArchive.waitFor({timeout:5000})
+  assert.equal(await page.evaluate(()=>window.calls.includes('set_event_archive')),false)
+  await toggleArchive.click()
+  assert.equal(await page.evaluate(()=>window.archiveEnabled),false)
+  await archive.locator('[data-archive-confirm]').click()
+  await page.waitForFunction(()=>window.archiveEnabled===true)
+  await page.evaluate(()=>window.archiveObserved=true)
+  await archive.locator('input[type=date]').fill(new Date(data.point.at-86400000).toISOString().slice(0,10))
+  await archive.locator('input[type=date]').fill(new Date(data.point.at).toISOString().slice(0,10))
+  await archive.locator('tbody tr').first().waitFor({timeout:5000})
+  assert.equal(await archive.locator('tbody tr').count(),2)
+  await archive.getByLabel('Review only').check()
+  assert.equal(await archive.locator('tbody tr').count(),1)
+  await archive.locator('[data-archive-export]').click()
+  await page.waitForFunction(()=>!!window.eventExport)
+  await archive.locator('tbody button').first().click()
+  await page.locator('[data-history-hour]').waitFor({timeout:5000})
+  await page.locator('[data-event-archive] tbody tr').first().waitFor({timeout:5000})
+  assert.equal(await page.locator('[data-event-archive] tbody tr').count(),2)
+  await page.locator('[data-event-archive] [data-open-archive]').click()
+  await toggleArchive.click()
+  await archive.locator('[data-archive-confirm]').click()
+  await page.waitForFunction(()=>window.archiveEnabled===false)
+  await archive.getByText('The archive is off.').waitFor({timeout:5000})
+  assert.equal(await archive.locator('tbody tr').count(),0)
   assert.deepEqual(errors,[])
-  console.log('UI: real runner snapshot, 13 pages, keyboard palette and persisted density, local analyst bridge, settings round trip, audit export, adapter topology, live and historic country map, opt-in and delete, observed minute details, 3 report exports, history hour, notification controls, thresholds, checks, DNS, tray setting, ECO, pause, search, translation and two widths passed. Grouped devices:',devices,'routes:',data.lan.routes.length)
+  console.log('UI: real runner snapshot, 13 pages, keyboard palette and persisted density, local event archive opt-in, filters, CSV, history correlation and deletion, local analyst bridge, settings round trip, audit export, adapter topology, live and historic country map, opt-in and delete, observed minute details, 3 report exports, history hour, notification controls, thresholds, checks, DNS, tray setting, ECO, pause, search, translation and two widths passed. Grouped devices:',devices,'routes:',data.lan.routes.length)
 } finally {
   await browser.close()
   server.httpServer.close()

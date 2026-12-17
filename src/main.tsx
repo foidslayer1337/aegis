@@ -1,3 +1,4 @@
+import { EventArchive } from './EventArchive'
 import { CommandMenu, type MenuItem } from './CommandMenu'
 import { matchCommands } from './commands'
 import { Help } from './Help'
@@ -81,7 +82,7 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
   const eco=override||cfg.eco
   const alerts=useNotices(t,cfg.en,profiles??[],notify)
   const interval=cadence(cfg.interval,eco,false)
-  const {snapshot:s,series,session,error,days,retryNow,configure}=useMonitor(interval,paused,eco,alerts.rules,alerts.onChanges)
+  const {snapshot:s,series,session,error,days,retryNow,configure,archiveError,archiveRevision}=useMonitor(interval,paused,eco,alerts.rules,alerts.onChanges)
   useEffect(()=>{
     if(page==='settings'&&query==='notices')document.querySelector('.notices')?.scrollIntoView({block:'start'})
   },[page,query])
@@ -198,6 +199,7 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
     fixed.push(
       {id:'dns',icon:Stethoscope,label:t('Diagnostyka DNS','DNS diagnostics'),hints:'dns resolvers resolver',
         context:t('Widok','View'),run:()=>go('diagnostics')},
+      {id:'archive-events',icon:History,label:t('Archiwum zdarzeń','Event archive'),hints:'saved archive archiwum journal',context:t('Widok','View'),run:()=>go('events','archive')},
       {id:'density',icon:Columns3,label:compact?t('Zwiększ odstępy','Use comfortable spacing'):t('Zagęść widok','Use compact spacing'),
         hints:'compact comfortable density gęstość',context:t('Akcja','Action'),run:toggleCompact}
     )
@@ -270,8 +272,11 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
               save={saveLabel} clear={()=>storeLabels([])} connections={ip=>go('connections','ip:'+ip)}/>
           </>}
           {page==='diagnostics'&&<><Diagnostics s={s} t={t} go={go}/><DnsCard reading={dns} t={t}/></>}
-          {page==='events'&&<Events session={session} t={t} go={go} profiles={profiles??[]} select={selectDevice}/>}
-          {page==='history'&&<HistoryView key={query} initial={query} t={t} days={days} go={go} save={save} at={s.point.at}/>}
+          {page==='events'&&(query.startsWith('archive')
+            ? <EventArchive key={query} t={t} days={days} revision={archiveRevision} failed={archiveError}
+                go={go} notify={notify} initialDate={query.startsWith('archive:')?query.slice(8):undefined}/>
+            : <Events session={session} t={t} go={go} profiles={profiles??[]} select={selectDevice}/>)} 
+          {page==='history'&&<HistoryView key={query} initial={query} t={t} days={days} go={go} save={save} at={s.point.at} archiveRevision={archiveRevision} archiveError={archiveError} notify={notify}/>}
           {page==='reports'&&<Reports t={t} days={days} go={go} notify={notify} at={s.point.at}/>}
 
         </>}

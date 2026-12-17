@@ -1,0 +1,21 @@
+.eventArchive .archiveTools {
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.eventArchive .confirm {
+  border-inline-start: 2px solid var(--accent);
+  padding-inline-start: 12px;
+}
+.eventArchive .confirm .action + .action { margin-inline-start: 8px; }
+.eventArchive .scroll {
+  max-height: 46vh;
+  min-width: 0;
+  margin-top: 10px;
+}
+.eventArchive table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #182430;
+}
+.eventArchive .mono svg { width: 13px; height: 13px; }
