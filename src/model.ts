@@ -5,7 +5,7 @@ export type Proc = { pid: number; name: string; started: number; memory: number;
 export type Socket = { protocol: string; local: string; remote: string | null; state: string; pid: Maybe }
 export type Adapter = { name: string; ips: string[]; received: number; sent: number; rates: [number,number] | null }
 export type Snapshot = {
-  lan:Lan; point: Point; os:string; model:string; cores:number; memory:number; used:number; uptime:Maybe
+  lan:Lan; inventory_at:number; point: Point; os:string; model:string; cores:number; memory:number; used:number; uptime:Maybe
   disks:[string,number,number][]; sensors:[string,number][]; processes:Proc[]; adapters:Adapter[]
   sockets:Socket[]; errors:string[]
 }

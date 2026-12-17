@@ -9,7 +9,7 @@ const countries=JSON.parse(await readFile('countries.local.json','utf8'))
 const context=JSON.parse(await readFile('activity.local.json','utf8'))
 assert.equal(context.at,data.point.at)
 const checks=JSON.parse(await readFile('checks.local.json','utf8'))
-assert.equal(checks.read_checks.checks.length,5)
+assert.equal(checks.read_checks.checks.length,6)
 const historyRows=JSON.parse(await readFile('report.local.json','utf8')).periods
 assert.equal(historyRows.length,24)
 assert.equal(historyRows.filter(h=>h.count).length,1)
@@ -41,6 +41,7 @@ try {
         return 'Fixture response. No model used by this UI test.'
       }
       if(command==='locate')return Object.fromEntries(args.remotes.map(r=>[r,countries[r]??'unknown']))
+      if(command==='smoke_ticks')return null
       if(command==='start_eco')return false
       if(command==='notify_local') { if(args.test!==true)throw Error('Unexpected alert'); return }
       if(command==='set_tray') { window.tray=args.enabled; return }
@@ -104,7 +105,7 @@ try {
         }
         assert.equal(await page.locator('.checkRow.met').count(),checks.read_checks.checks.filter(c=>c.value===c.expected).length)
         assert.equal(await page.locator('.checkRow.unknown').count(),checks.read_checks.checks.filter(c=>c.value===null).length)
-        assert.equal(await page.locator('.checkRow').count(),5)
+        assert.equal(await page.locator('.checkRow').count(),6)
         await page.locator('.checkHero [data-clear]').click()
         assert.equal(await page.locator('.checkRow').count(),0)
       }
@@ -186,10 +187,36 @@ try {
   await search.waitFor({state:'visible', timeout:5000})
   assert(await search.evaluate(el=>el===document.activeElement))
   await search.fill('Overview')
-  await page.locator('.palette>button').filter({hasText:'Overview'}).first().waitFor({timeout:5000})
+  await page.getByRole('option').filter({hasText:'Overview'}).first().waitFor({timeout:5000})
   await search.press('Enter')
   await page.getByRole('heading',{name:'Overview',exact:true}).waitFor({timeout:5000})
   assert.equal(await page.locator('h1').textContent(),'Overview')
+  await page.keyboard.press('Control+k')
+  await search.waitFor({state:'visible'})
+  await search.fill('tcp')
+  assert.match(await page.getByRole('option',{selected:true}).textContent(),/Connections/)
+  await search.press('ArrowDown')
+  assert.match(await page.getByRole('option',{selected:true}).textContent(),/Filter connections/)
+  await search.press('ArrowUp')
+  await search.press('Enter')
+  await page.getByRole('heading',{name:'Connections',exact:true}).waitFor({timeout:5000})
+  assert(await page.locator('.socketTable thead th').first().evaluate(h=>getComputedStyle(h).position==='sticky'))
+  await page.locator('header .search').click()
+  assert(await search.evaluate(el=>document.activeElement===el))
+  await search.fill('TCP')
+  await search.press('Escape')
+  assert.equal(await page.locator('dialog[open]').count(),0)
+  assert(await page.locator('header .search').evaluate(el=>document.activeElement===el))
+  await page.locator('h1').focus()
+  await page.keyboard.press('/')
+  assert(await page.locator('.socketTable input[type="search"]').evaluate(el=>document.activeElement===el))
+  assert.equal(await page.locator('.socketTable input[type="search"]').inputValue(),'')
+  await page.locator('.densityButton').click()
+  assert.equal(await page.locator('.densityButton').getAttribute('aria-pressed'),'true')
+  assert.equal(await page.evaluate(()=>localStorage.getItem('aegis.compact')),'1')
+  assert(await page.locator('#shell').evaluate(el=>el.classList.contains('compact')))
+  assert.match(await page.locator('.workspaceStatus').textContent(),/RX.*TX/)
+  await page.locator('.densityButton').click()
   await page.keyboard.press('Control+k')
   await search.fill('pid:0')
   await search.press('Enter')
@@ -240,7 +267,7 @@ try {
   await page.locator('[data-apply-settings]').click()
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.prefs).interval),10)
   assert.deepEqual(errors,[])
-  console.log('UI: real runner snapshot, 13 pages, local analyst bridge, settings round trip, audit export, adapter topology, live and historic country map, opt-in and delete, observed minute details, 3 report exports, history hour, notification controls, thresholds, checks, DNS, tray setting, ECO, pause, search, translation and two widths passed. Grouped devices:',devices,'routes:',data.lan.routes.length)
+  console.log('UI: real runner snapshot, 13 pages, keyboard palette and persisted density, local analyst bridge, settings round trip, audit export, adapter topology, live and historic country map, opt-in and delete, observed minute details, 3 report exports, history hour, notification controls, thresholds, checks, DNS, tray setting, ECO, pause, search, translation and two widths passed. Grouped devices:',devices,'routes:',data.lan.routes.length)
 } finally {
   await browser.close()
   server.httpServer.close()

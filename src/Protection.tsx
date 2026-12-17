@@ -57,6 +57,7 @@ function description(id:CheckId,t:L){
     aslr:[t('Pełna losowość adresów pamięci','Full address space randomization'),t('Sprawdź zgodność ustawień ASLR z zaleceniami Twojej dystrybucji.','Review ASLR settings against your distribution guidelines.')],
     symlinks:[t('Ochrona dowiązań symbolicznych','Symbolic link protection'),t('Sprawdź ustawienia ochrony dowiązań w katalogach współdzielonych.','Review symbolic link protections in shared directories.')],
     hardlinks:[t('Ochrona dowiązań twardych','Hard link protection'),t('Porównaj ochronę dowiązań twardych z domyślną konfiguracją systemu.','Compare hard link protection with the OS defaults.')],
+    secureboot:[t('Secure Boot','Secure Boot'),t('Sprawdź stan w UEFI oraz zgodność instalacji i dysku z wymaganiami producenta.','Review firmware status and platform requirements with your system vendor.')],
     selinux:[t('SELinux · wymuszanie reguł','SELinux · enforcing mode'),t('Sprawdź politykę SELinux w swojej dystrybucji.','Check your distribution’s SELinux policy.')]
   }
   return names[id]

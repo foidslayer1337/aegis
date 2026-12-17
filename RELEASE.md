@@ -1,10 +1,11 @@
-## AEGIS 0.7.0 · Local analyst, audit export and settings backup
+## AEGIS 0.8.0 · Keyboard workspace, Eco sampling and package validation
 
-- **Analityk / Analyst** explains selected observations using a local Ollama GGUF model. List installed models, choose a topic, preview the exact numeric context and confirm sending. Use Ollama's local-only mode. Model output is displayed as plain text.
-- **Ochrona / Protection** can export a completed audit to PDF, CSV or JSON. Each row keeps the source and distinguishes missing observations from values that need review.
-- **Ustawienia / Settings** can export and restore appearance, sampling and alert preferences from a validated JSON file. The preview shows key settings before changes are applied.
-
-The chart and audit use local observations. Intermittent connections and other changes between readings can be missed. Model output requires human review.
+- Press **Ctrl + K** to jump to views, processes, devices and actions. Use the arrow keys to select and Enter to open. Press **/** to focus the current view's filter. Search by technical terms such as `tcp`, `dns`, `audit` or `rx`.
+- The new workspace keeps sampling state and RX/TX visible at the bottom, including while browsing history. The compact view increases row density. Process and socket tables keep their headers visible while scrolling.
+- Eco keeps system counters current while refreshing process and TCP inventories on a slower schedule. The System, Connections and Map views show the inventory timestamp. Retained details show that timestamp when available.
+- **Ochrona / Protection** includes a read-only Secure Boot check. Missing or restricted data stays unknown.
+- **Ustawienia / Settings** includes built-in help for shortcuts, reports, audit evidence and releases.
+- Packaging tests exercise the Windows setup executable and launch the Linux RPM and AppImage payloads. Sustained tests compare CPU and memory across 48 native Eco readings.
 
 ### Installation
 

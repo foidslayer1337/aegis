@@ -55,7 +55,15 @@ pub struct Snapshot {
     pub adapters:Vec<Interface>,
     pub sockets:Vec<sockets::Socket>,
     pub errors:Vec<String>,
+    pub inventory_at:i64,
 }
+struct Inventory {
+    sampled: Instant,
+    at: i64,
+    processes: Vec<Process>,
+    tables: sockets::Tables,
+}
+
 pub struct Collector {
     system:System,
     networks:Result<Networks,String>,
@@ -67,6 +75,7 @@ pub struct Collector {
     lan:Option<(Instant, lan::Lan)>,
     os:String,
     last:Option<Instant>,
+    inventory:Option<Inventory>,
 }
 
 impl Collector {
@@ -80,11 +89,15 @@ impl Collector {
             sensors:Components::new().map_err(|e|e.to_string()),
             refreshed:None, lan:None, gpu:Gpu::new(),meter:Meter::default(),
             os:System::long_os_version().unwrap_or_else(|_|std::env::consts::OS.to_string()),
-            last:None,
+            last:None, inventory:None,
         })
     }
 
     pub fn sample(&mut self, reset:bool)->Snapshot {
+        self.sample_with_profile(reset,false)
+    }
+
+    pub fn sample_with_profile(&mut self, reset:bool, eco:bool)->Snapshot {
         let start=Instant::now();
         let ready=!reset && self.last.is_some_and(|t|(0.25..30.).contains(&start.duration_since(t).as_secs_f64()));
         self.last=Some(start);
@@ -92,15 +105,22 @@ impl Collector {
         let sys=&mut self.system;
         sys.refresh_memory();
         sys.refresh_cpu_usage();
-        sys.refresh_processes_specifics(ProcessesToUpdate::All,true,
-            ProcessRefreshKind::nothing().with_memory().with_cpu());
         let cores=sys.cpus().len();
-        let mut processes:Vec<_>=sys.processes().iter().filter(|(pid,_)|pid.as_u32()!=0).map(|(pid,p)|Process{
-            pid:pid.as_u32(),name:p.name().to_string_lossy().into_owned(),memory:p.memory(),
-            cpu:(ready&&cores>0).then(||(f64::from(p.cpu_usage())/cores as f64).clamp(0.,100.)),
-            started:p.start_time(),
-        }).collect();
-        processes.sort_unstable_by_key(|p|std::cmp::Reverse(p.memory));
+        let refresh=reset || !eco || self.inventory.as_ref()
+            .is_none_or(|inventory|inventory.sampled.elapsed().as_secs()>=14);
+        if refresh {
+            sys.refresh_processes_specifics(ProcessesToUpdate::All,true,
+                ProcessRefreshKind::nothing().with_memory().with_cpu());
+            let mut rows:Vec<_>=sys.processes().iter().filter(|(pid,_)|pid.as_u32()!=0).map(|(pid,p)|Process{
+                pid:pid.as_u32(),name:p.name().to_string_lossy().into_owned(),memory:p.memory(),
+                cpu:(ready&&cores>0).then(||(f64::from(p.cpu_usage())/cores as f64).clamp(0.,100.)),
+                started:p.start_time(),
+            }).collect();
+            rows.sort_unstable_by_key(|p|std::cmp::Reverse(p.memory));
+            let tables=sockets::read();
+            self.inventory=Some(Inventory{sampled:start,at:epoch(),processes:rows,tables});
+        }
+        let inventory=self.inventory.as_ref().expect("inventory refresh");
         let mut errors=vec![];
         let mut adapters=vec![];
         match &mut self.networks {
@@ -146,10 +166,10 @@ impl Collector {
             },
             Err(e)=>errors.push(format!("Sensors: {e}")),
         }
-        let tables=sockets::read();
+        let tables=&inventory.tables;
         let established=(!tables.errors.iter().any(|e|e.to_ascii_lowercase().starts_with("tcp")))
             .then(||tables.sockets.iter().filter(|s|s.state=="ESTABLISHED").count());
-        errors.extend(tables.errors);
+        errors.extend(tables.errors.iter().cloned());
         let memory=sys.total_memory();
         let used=sys.used_memory();
         let gpu=self.gpu.usage().filter(|_|ready);
@@ -166,8 +186,8 @@ impl Collector {
         Snapshot{
             lan:cache.1.clone(),
             point,os:self.os.clone(),cores,model:sys.cpus().first().map(|c|c.brand().to_string()).unwrap_or_default(),
-            uptime:System::uptime().ok(),memory,used,disks,sensors,processes,adapters,
-            sockets:tables.sockets,errors,
+            uptime:System::uptime().ok(),memory,used,disks,sensors,processes:inventory.processes.clone(),adapters,
+            sockets:tables.sockets.clone(),errors,inventory_at:inventory.at,
         }
     }
 }
@@ -175,6 +195,17 @@ impl Collector {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn eco_keeps_the_same_inventory_until_a_refresh() {
+        let mut collector=Collector::new().unwrap();
+        let a=collector.sample_with_profile(false,true);
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        let b=collector.sample_with_profile(false,true);
+        assert!(b.point.at > a.point.at);
+        assert_eq!(b.inventory_at,a.inventory_at);
+        let c=collector.sample_with_profile(true,true);
+        assert!(c.inventory_at > a.inventory_at);
+        assert!(c.point.cpu.is_none());
+    }
     #[test] fn two_real_samples() {
         let mut collector=Collector::new().unwrap();
         let first=collector.sample(false);

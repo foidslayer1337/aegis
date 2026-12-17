@@ -16,7 +16,7 @@ struct Frame {
     retention:Option<u8>,
 }
 enum Task {
-    Read(bool,Reply<Frame>),
+    Read(bool,bool,Reply<Frame>),
     History(i64,i64,Reply<Vec<Point>>),
     Configure(u8,Reply<()>),
     Report(Vec<Slot>,Reply<Vec<Bucket>>),
@@ -45,9 +45,9 @@ fn worker(path:Answer<PathBuf>)->std::io::Result<Worker>{
         let mut store=open_store(path);
         while let Ok(task)=rx.recv() {
             match task {
-                Task::Read(reset,reply)=>{
+                Task::Read(reset,eco,reply)=>{
                     let result=source.as_mut().map_err(|e|e.clone()).map(|source|{
-                        let mut sample=source.sample(reset);
+                        let mut sample=source.sample_with_profile(reset,eco);
                         let retention=match &mut store {
                             Ok(db)=>match db.retention(){
                                 Ok(days)=>{
@@ -105,8 +105,8 @@ async fn ask<T:Send+'static>(state:&Worker,task:impl FnOnce(Reply<T>)->Task)->An
         .await.map_err(|e|e.to_string())?.map_err(|e|e.to_string())?
 }
 #[tauri::command]
-async fn poll(state:tauri::State<'_,Worker>,reset:bool)->Answer<Frame>{
-    ask(&state,|r|Task::Read(reset,r)).await
+async fn poll(state:tauri::State<'_,Worker>,reset:bool,eco:bool)->Answer<Frame>{
+    ask(&state,|r|Task::Read(reset,eco,r)).await
 }
 #[tauri::command]
 async fn history(state:tauri::State<'_,Worker>,from:i64,until:i64)->Answer<Vec<Point>>{
@@ -275,6 +275,13 @@ fn start_eco()->bool{
 }
 
 #[tauri::command]
+fn smoke_ticks(eco: bool) -> Option<usize> {
+    if std::env::var("AEGIS_SMOKE_TEST").as_deref()!=Ok("1"){return None;}
+    Some(std::env::var("AEGIS_SMOKE_TICKS").ok().and_then(|n| n.parse().ok())
+        .filter(|n| (8..=150).contains(n)).unwrap_or(if eco {8}else{16}))
+}
+
+#[tauri::command]
 fn rendered(app:tauri::AppHandle){
     // CI launches the release binary with this flag. Only the rendered UI signals success.
     if std::env::var("AEGIS_SMOKE_TEST").as_deref()==Ok("1"){
@@ -342,7 +349,7 @@ fn main() {
             app.manage(worker(app.path().app_local_data_dir().map_err(|e|e.to_string()))?);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![clear_checks,export_audit,export_settings,analyst_models,analyst_explain,locate,poll,history,report,export_report,context_usage,set_context,read_context,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
+        .invoke_handler(tauri::generate_handler![smoke_ticks,clear_checks,export_audit,export_settings,analyst_models,analyst_explain,locate,poll,history,report,export_report,context_usage,set_context,read_context,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
         .run(tauri::generate_context!())
         .expect("AEGIS desktop initialization failed");
 }

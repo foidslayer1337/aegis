@@ -9,7 +9,7 @@ import { clock, type L } from './charts'
 type Usage={enabled:boolean;records:number;bytes:number;oldest:number|null}
 type Peer={pid:number|null;process:string|null;remote:string;connections:number}
 type Device={adapter:string;mac:string;ips:string[]}
-type Minute={at:number;network_at:number;tcp_complete:boolean;devices_complete:boolean;peers:Peer[];devices:Device[]}
+type Minute={at:number;network_at:number;inventory_at?:number|null;tcp_complete:boolean;devices_complete:boolean;peers:Peer[];devices:Device[]}
 
 export function HistoryPrivacy({t,at}:{t:L;at:number}){
   const [usage,show]=useState<Usage|null>(null)
@@ -76,7 +76,7 @@ export function MinuteView({at,t,close}:{at:number;t:L;close:()=>void}){
       {map&&<Suspense fallback={<p>…</p>}><Atlas t={t} peers={data.peers} partial={!data.tcp_complete}/></Suspense>}
       <label className="filter"><Search/><input type="search" value={q} placeholder={t('Proces, PID, adres lub karta','Process, PID, address or adapter')} onChange={e=>setQ(e.target.value)}/></label>
       <div className="split">
-        <div><h2><Waypoints/>TCP<em>{peers.length}</em></h2>
+        <div><h2><Waypoints/>TCP<em>{peers.length}</em>{data.inventory_at!=null&&<time>{clock(data.inventory_at)}</time>}</h2>
           {!data.tcp_complete&&<p>{t('Niepełny odczyt lub limit wpisów.','Partial reading or truncated list.')}</p>}
           {!peers.length&&<p>{t('Brak pasujących wpisów.','No matching entries.')}</p>}
           {peers.map((p,i)=><div className="historic" key={i}><b>{p.process??'—'} · PID {p.pid??'—'}</b><span>×{p.connections}</span>

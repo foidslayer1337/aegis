@@ -1,4 +1,4 @@
-export type CheckId='standard'|'defender'|'domain'|'private'|'public'|'aslr'|'symlinks'|'hardlinks'|'selinux'
+export type CheckId='standard'|'defender'|'domain'|'private'|'public'|'aslr'|'symlinks'|'hardlinks'|'selinux'|'secureboot'
 export type Check={id:CheckId;source:string;value:number|null;expected:number}
 export type Audit={at:number;checks:Check[]}
 export type Resolver={adapter:string;ip:string}
