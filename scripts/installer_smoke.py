@@ -42,10 +42,12 @@ def windows(target):
 def linux(target):
     rpm = one("rpm/*.rpm")
     subprocess.run(["rpm","-qp","--queryformat","%{NAME} %{VERSION} %{ARCH}\\n",str(rpm)],check=True,timeout=10)
-    with subprocess.Popen(["rpm2cpio",str(rpm)],stdout=subprocess.PIPE) as archive:
-        subprocess.run(["cpio","--no-absolute-filenames","--quiet","-idm"],cwd=target,stdin=archive.stdout,check=True,timeout=45)
-        if archive.wait(timeout=10) != 0:
-            raise RuntimeError("RPM payload extraction failed")
+    payload = target / "rpm.cpio"
+    with payload.open("wb") as stream:
+        subprocess.run(["rpm2cpio",str(rpm)],stdout=stream,check=True,timeout=45)
+    with payload.open("rb") as stream:
+        subprocess.run(["cpio","--no-absolute-filenames","--quiet","-idm"],cwd=target,stdin=stream,check=True,timeout=45)
+    payload.unlink()
     smoke(target / "usr" / "bin" / "aegis","eco",48)
     print("INSTALL: RPM payload metadata, unpack and native startup, 48 Eco observations", flush=True)
     appimage=one("appimage/*.AppImage")

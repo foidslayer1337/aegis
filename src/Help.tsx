@@ -7,8 +7,8 @@ export function Help({t,go}:{t:L;go:Go}){
     <h2><BookOpen/>{t('Pomoc i dokumentacja','Help and documentation')}</h2>
     <details>
       <summary>{t('Skróty i nawigacja','Keyboard shortcuts and navigation')}</summary>
-      <p><kbd>Ctrl K</kbd> {t('otwiera wyszukiwarkę widoków, urządzeń i procesów. Escape zamyka wyniki.',
-        'opens view, device and process search. Escape closes the results.')}</p>
+      <p><kbd>Ctrl K</kbd> {t('otwiera paletę widoków, procesów, urządzeń i akcji. Użyj strzałek i Enter. Escape zamyka wyniki.',
+        'opens the palette for views, processes, devices and actions. Use the arrow keys and Enter. Escape closes the results.')}</p>
       <p><kbd>Tab</kbd> {t('przenosi fokus. Wybrany widok i filtry można zmienić klawiaturą.',
         'moves focus. Views and filters can be selected with the keyboard.')}</p>
     </details>

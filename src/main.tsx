@@ -1,3 +1,5 @@
+import { CommandMenu, type MenuItem } from './CommandMenu'
+import { matchCommands } from './commands'
 import { Help } from './Help'
 import { version } from '../package.json'
 import { SettingsBackup } from './SettingsBackup'
@@ -6,10 +8,10 @@ import './activity.css'
 import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { invoke } from '@tauri-apps/api/core'
-import { BrainCircuit, Earth, Activity, FileChartColumn, ArrowRight, Bell, Radar, ShieldCheck, Stethoscope, ChevronRight, CircleAlert, Command, Download, History, LayoutGrid, LoaderCircle, LockKeyhole, Monitor, Network, Pause, Play, RotateCw, Search, Settings2, Waypoints, X } from 'lucide-react'
+import { BrainCircuit, Earth, Activity, FileChartColumn, Bell, Radar, ShieldCheck, Stethoscope, ChevronRight, CircleAlert, Columns3, Download, History, LayoutGrid, LoaderCircle, LockKeyhole, Monitor, Network, Pause, Play, RotateCw, Settings2, Waypoints, X, Terminal } from 'lucide-react'
 import mark from '../assets/mark.svg'
 import { useMonitor } from './useMonitor'
-import { validSettings, selectRate, type Point } from './model'
+import { validSettings, selectRate, type Point, speed } from './model'
 import { Chart, clock, type L } from './charts'
 import { Adapters, Apps, Connections, HistoryView, Metrics, Preferences, SystemPanel, type Go, type Page } from './views'
 import { Devices } from './Devices'
@@ -61,6 +63,9 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
   const [query,setQuery]=useState('')
   const [paused,setPaused]=useState(false)
   const [palette,setPalette]=useState(false)
+  const [compact,setCompact]=useState(()=>{
+    try { return localStorage.getItem('aegis.compact') === '1' } catch { return false }
+  })
   const [search,setSearch]=useState('')
   const [adapter,setAdapter]=useState('')
   const [range,setRange]=useState(60)
@@ -68,9 +73,8 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
   const [detail,setDetail]=useState(false)
   const [exporting,setExporting]=useState(false)
   const scroller=useRef<HTMLElement>(null)
-  const dialog=useRef<HTMLDialogElement>(null)
   const trayRequested=useRef(false)
-  const searchInput=useRef<HTMLInputElement>(null)
+  const pageTitle=useRef<HTMLHeadingElement>(null)
   const audit=useReading<Audit>('read_checks')
   const dns=useReading<Dns>('read_dns')
   const t:L=(a,b)=>cfg.en?b:a
@@ -87,6 +91,17 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
     scroller.current?.scrollTo(0,0)
   }
   const selectDevice=(id:string)=>{go('devices');setFocus(id)}
+  const openPalette=()=>{setSearch('');setPalette(true)}
+  const toggleCompact=()=>{
+    const next=!compact
+    setCompact(next)
+    try { localStorage.setItem('aegis.compact',next?'1':'0') } catch { /* use the current session */ }
+  }
+  const goFromPalette=(run:()=>void)=>{
+    setPalette(false)
+    run()
+    requestAnimationFrame(()=>pageTitle.current?.focus())
+  }
   const lastChange=session.log[0]?.at??0
   useEffect(()=>{if(page==='events')setSeen(lastChange)},[lastChange,page])
   const unread=page==='events'?0:session.log.filter(e=>e.at>seen).length
@@ -110,23 +125,21 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
   },[cfg])
   useEffect(()=>{
     const key=(e:KeyboardEvent)=>{
-      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){
-        e.preventDefault();setSearch('');setPalette(x=>!x)
+      if(e.defaultPrevented || e.isComposing || e.repeat) return
+      const otherModal=document.querySelector('dialog[open]:not(.commandDialog)')
+      if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'&&!otherModal){
+        e.preventDefault()
+        setSearch('')
+        setPalette(x=>!x)
       }
-      if(e.code==='Space'&&e.target===document.body&&s&&!palette){
-        e.preventDefault();setPaused(x=>!x)
+      if(e.code==='Space'&&e.target===document.body&&s&&!palette&&!otherModal){
+        e.preventDefault()
+        setPaused(x=>!x)
       }
     }
     window.addEventListener('keydown',key)
     return ()=>window.removeEventListener('keydown',key)
   },[!!s,palette])
-  useEffect(()=>{
-    if(palette){
-      dialog.current?.showModal()
-      searchInput.current?.focus()
-    }
-    else dialog.current?.close()
-  },[palette])
   useEffect(()=>{
     if(!notice)return
     const handle=setTimeout(()=>notify(''),8000)
@@ -160,13 +173,42 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
   const data=page==='dashboard'||page==='system'?series.map(x=>x.p):[]
   const selected=page==='network'?series.map(x=>selectRate(x,adapter)):[]
   const term=search.trim().toLowerCase()
-  const matchingPages=pages.filter(([, ,a,b])=>(a+' '+b).toLowerCase().includes(term))
-  const matchingDevices=term?findDevices(session.devices,profiles??[],term).slice(0,5):[]
-  const matchingProcesses=term?s?.processes.filter(p=>(p.name+' '+p.pid).toLowerCase().includes(term)).slice(0,5)??[]:[]
+  const aliases:Record<Page,string>={
+    dashboard:'overview dashboard',system:'processes procesy cpu ram pid',network:'rx tx bandwidth transfer',
+    connections:'tcp udp sockets gniazda',map:'ip country geo mapa',devices:'lan radar topology topologia',
+    diagnostics:'routes gateway brama',protection:'audit audyt firewall secure boot',
+    events:'alerts alerty log journal',history:'time machine historia',reports:'pdf csv json eksport',
+    analyst:'ollama ai lokalny model',settings:'settings preferencje ustawienia'
+  }
+  const commandItems:MenuItem[]=[]
+  if(palette){
+    const fixed:MenuItem[]=pages.map(([id,icon,pl,en])=>({
+      id,icon,label:t(pl,en),hints:pl+' '+en+' '+aliases[id],context:t('Widok','View'),run:()=>go(id)
+    }))
+    fixed.push(
+      {id:'dns',icon:Stethoscope,label:t('Diagnostyka DNS','DNS diagnostics'),hints:'dns resolvers resolver',
+        context:t('Widok','View'),run:()=>go('diagnostics')},
+      {id:'density',icon:Columns3,label:compact?t('Zwiększ odstępy','Use comfortable spacing'):t('Zagęść widok','Use compact spacing'),
+        hints:'compact comfortable density gęstość',context:t('Akcja','Action'),run:toggleCompact}
+    )
+    if(s)fixed.push({id:'sampling',icon:paused?Play:Pause,label:paused?t('Wznów próbkowanie','Resume sampling'):t('Wstrzymaj próbkowanie','Pause sampling'),
+      hints:'pause resume live sampling',context:t('Akcja','Action'),run:()=>setPaused(!paused)})
+    commandItems.push(...matchCommands(fixed,term))
+    if(term){
+      commandItems.push(...findDevices(session.devices,profiles??[],term).slice(0,5).map(d=>({
+        id:'device:'+d.id,icon:Radar,label:displayName(d,profiles??[]),context:d.mac,run:()=>selectDevice(d.id)
+      })))
+      commandItems.push(...(s?.processes.filter(p=>(p.name+' '+p.pid).toLowerCase().includes(term)).slice(0,5)??[]).map(p=>({
+        id:'process:'+p.pid,icon:Monitor,label:p.name||t('Proces','Process'),context:'PID '+p.pid,run:()=>go('system','pid:'+p.pid)
+      })))
+      commandItems.push({id:'socket-filter',icon:Waypoints,label:t('Filtruj połączenia','Filter connections'),
+        context:search.trim(),run:()=>go('connections',term)})
+    }
+  }
   const status=error?t('Błąd odczytu','Read error'):paused?t('Pauza','Paused'):s?t('Na żywo','Live'):t('Łączenie','Starting')
-  return <div id="shell" className={cfg.color+(eco?' eco':'')+(cfg.quiet||eco?' quiet':'')}>
+  return <div id="shell" className={cfg.color+(eco?' eco':'')+(cfg.quiet||eco?' quiet':'')+(compact?' compact':'')}>
     <aside><div className="brand"><img src={mark} alt=""/><span>AEGIS</span></div>
-      <nav>{pages.map(([id,Icon,pl,en],i)=><div key={id}>
+      <nav aria-label={t('Widoki AEGIS','AEGIS views')}>{pages.map(([id,Icon,pl,en],i)=><div key={id}>
         {(i===0||i===2||i===7)&&<small>{[t('Monitor','Monitor'),t('Sieć','Network'),t('Narzędzia','Tools')][i===7?2:i/2]}</small>}
         <button data-nav={id} title={t(pl,en)} aria-label={t(pl,en)} aria-current={page===id?'page':undefined} onClick={()=>go(id)}><Icon/><span>{t(pl,en)}</span></button>
       </div>)}</nav>
@@ -174,12 +216,13 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
     </aside>
     <main ref={scroller}>
       <header><div className="crumb"><Monitor/><span>{t('Ten komputer','This computer')}</span><ChevronRight/>{t(active[2],active[3])}</div>
-        <button className="search" onClick={()=>{setSearch('');setPalette(true)}}><Search/>{t('Szukaj','Search')}<kbd>Ctrl K</kbd></button>
+        <button className="search" onClick={openPalette} aria-haspopup="dialog"><Terminal/>{t('Przejdź do…','Jump to…')}<kbd>Ctrl K</kbd></button>
+        <button className="icon densityButton" type="button" aria-pressed={compact} onClick={toggleCompact} title={t('Widok kompaktowy','Compact view')} aria-label={t('Widok kompaktowy','Compact view')}><Columns3/></button>
         <button className="icon bell" onClick={()=>go('events')} title={t('Zdarzenia','Events')} aria-label={t('Nieprzeczytane zdarzenia','Unread events')+' '+unread}><Bell/>{unread>0&&<b>{unread>99?'99+':unread}</b>}</button>
         <button className="icon" data-action="pause" disabled={!s} onClick={()=>setPaused(v=>!v)} aria-label={paused?t('Wznów','Resume'):t('Wstrzymaj','Pause')} title={paused?t('Wznów','Resume'):t('Wstrzymaj','Pause')}>{paused?<Play/>:<Pause/>}</button>
       </header>
       <article key={page}>
-        <div className="intro"><div><h1>{t(active[2],active[3])}</h1>
+        <div className="intro"><div><h1 ref={pageTitle} tabIndex={-1}>{t(active[2],active[3])}</h1>
           <div className="subtitle"><span className={'indicator '+(error||paused?'inactive':'')}><i/>{status}</span>
           {s&&<><time>{clock(s.point.at)}</time><span>·</span><span>{interval} s{eco?' · ECO':''}</span></>}</div></div>
           {s&&page==='network'&&<div className="controls"><select aria-label={t('Interfejs','Interface')} value={adapter} onChange={e=>setAdapter(e.target.value)}>
@@ -246,32 +289,17 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
         </>}
       </article>
     </main>
-    <dialog ref={dialog} onCancel={()=>setPalette(false)} onClick={e=>{if(e.target===dialog.current)setPalette(false)}}>
-      <div className="palette">
-        <form onSubmit={e=>{
-          e.preventDefault()
-          const value=searchInput.current?.value.trim().toLowerCase()??''
-          const match=pages.find(([, ,a,b])=>(a+' '+b).toLowerCase().includes(value))
-          if(value==='dns')go('diagnostics')
-          else if(match)go(match[0])
-          else if(value&&matchingDevices.length===1)selectDevice(matchingDevices[0].id)
-          else if(value)go('connections',value)
-        }}>
-          <Command/>
-          <input ref={searchInput} type="search" autoComplete="off" value={search}
-            onChange={e=>setSearch(e.target.value)}
-            aria-label={t('Szukaj','Search')}
-            placeholder={t('Widok, proces, IP lub port…','View, process, IP or port…')}/>
-          <button type="submit" className="icon" aria-label="Enter"><ArrowRight/></button>
-          <button type="button" className="icon" aria-label="Esc" onClick={()=>setPalette(false)}><X/></button>
-        </form>
-        {term==='dns'&&<button onClick={()=>go('diagnostics')}><Stethoscope/>{t('Diagnostyka DNS','DNS diagnostics')}<ArrowRight/></button>}
-        {matchingPages.map(([id,I,a,b])=><button key={id} onClick={()=>go(id)}><I/>{t(a,b)}<ArrowRight/></button>)}
-        {matchingDevices.map(d=><button key={d.id} onClick={()=>selectDevice(d.id)}><Radar/>{displayName(d,profiles??[])} · {d.mac}<ArrowRight/></button>)}
-        {term&&<button onClick={()=>go('connections',term)}><Waypoints/>{t('Filtruj połączenia','Filter connections')} · {term}<ArrowRight/></button>}
-        {matchingProcesses.map(p=><button key={p.pid} onClick={()=>go('system',String(p.pid))}><Monitor/>{p.name} · {p.pid}<ArrowRight/></button>)}
-      </div>
-    </dialog>
+    <footer className="workspaceStatus" aria-label={t('Stan próbkowania','Sampling status')}>
+      <span className={'footState '+(error||paused?'inactive':'')}><i/>{status}</span>
+      <span className="footOpt">{eco?'ECO':'STD'} · {interval} s</span>
+      <span className="footOpt">{t('Odczyt','Sample')} <time>{s?clock(s.point.at):'—'}</time></span>
+      <span className="footSpacer"/>
+      <span className="statusRate"><b>RX</b> {speed(s?.point.down??null)}</span>
+      <span className="statusRate"><b>TX</b> {speed(s?.point.up??null)}</span>
+      <button onClick={openPalette} title={t('Nawigacja klawiaturą','Keyboard navigation')}><kbd>Ctrl K</kbd></button>
+    </footer>
+    {palette&&<CommandMenu t={t} search={search} update={setSearch} close={()=>setPalette(false)}
+      items={commandItems.map(item=>({...item,run:()=>goFromPalette(item.run)}))}/>}
     {notice&&<div className="toast" role="status">{notice}<button className="icon" onClick={()=>notify('')}><X/></button></div>}
   </div>
 }
