@@ -60,14 +60,15 @@ type SearchProps={query:string;setQuery:(q:string)=>void}
 export function SystemPanel({s,t,go,query,setQuery}:Base&SearchProps&{go:Go}){
   const [sort,setSort]=useState<'cpu'|'memory'|'pid'>('memory')
   const [index,setIndex]=useState(0)
-  const rows=s.processes.filter(p=>(p.name+' '+p.pid).toLowerCase().includes(query.toLowerCase())).sort((a,b)=>(b[sort]??-1)-(a[sort]??-1))
+  const term=query.trim().toLowerCase()
+  const rows=s.processes.filter(p=>term.startsWith('pid:')?String(p.pid)===term.slice(4):(p.name+' '+p.pid).toLowerCase().includes(term)).sort((a,b)=>(b[sort]??-1)-(a[sort]??-1))
   const page=Math.min(index,Math.max(0,Math.ceil(rows.length/50)-1))
   return <>
     <div className="split"><section className="card info"><h2><Cpu/>{s.model||'CPU'}</h2><p>{s.os} · {s.cores} {t('wątków','threads')}</p><p>{t('Czas pracy','Uptime')} · {uptime(s.uptime)}</p><p>RAM · {bytes(s.used)} / {bytes(s.memory)}</p>
       <h2><Thermometer/>{t('Czujniki','Sensors')}</h2>{!s.sensors.length&&<p>{t('Brak dostępnych czujników temperatury.','No temperature sensors available.')}</p>}{s.sensors.map(([name,temp],i)=><p key={i}>{name} · {temp.toFixed(1)} °C</p>)}</section>
       <section className="card info"><h2><HardDrive/>{t('Dyski','Storage')}</h2>{!s.disks.length&&<p>—</p>}{s.disks.map(([name,total,free],i)=><div key={i}><p className="row"><b>{name}</b>{bytes(total-free)} / {bytes(total)}</p><div className="bar"><i style={{width:100*(1-free/total)+'%'}}/></div></div>)}</section></div>
-    <section className="card table"><div className="title"><h2><Layers/>{t('Procesy','Processes')}<em>{rows.length}</em></h2><Filter query={query} setQuery={q=>{setQuery(q);setIndex(0)}} t={t}/></div>
-      <div className="scroll"><table><thead><tr><th>{t('Nazwa','Name')}</th>{(['pid','cpu','memory'] as const).map(col=><th key={col}><button className="plain" onClick={()=>{setSort(col);setIndex(0)}}>{col==='memory'?'RAM':col.toUpperCase()}{sort===col?' ↓':''}</button></th>)}<th>{t('Uruchomiono','Started')}</th></tr></thead>
+    <section className="card table processTable"><div className="title"><h2><Layers/>{t('Procesy','Processes')}<em>{rows.length}</em></h2><Filter query={query} setQuery={q=>{setQuery(q);setIndex(0)}} t={t}/></div>
+      <div className="scroll" tabIndex={0} role="region" aria-label={t('Tabela procesów','Process table')}><table><thead><tr><th scope="col">{t('Nazwa','Name')}</th>{(['pid','cpu','memory'] as const).map(col=><th key={col} scope="col" aria-sort={sort===col?'descending':'none'}><button className="plain" onClick={()=>{setSort(col);setIndex(0)}}>{col==='memory'?'RAM':col.toUpperCase()}{sort===col?' ↓':''}</button></th>)}<th>{t('Uruchomiono','Started')}</th></tr></thead>
       <tbody>{rows.slice(page*50,page*50+50).map(p=><tr key={p.pid}><td><button className="plain" onClick={()=>go('connections','pid:'+p.pid)}>{p.name||'—'}</button></td><td>{p.pid}</td><td>{percent(p.cpu)}</td><td>{bytes(p.memory)}</td><td>{p.started?new Date(p.started*1000).toLocaleString():'—'}</td></tr>)}</tbody></table></div>
       <Pager page={page} setPage={setIndex} total={rows.length}/>
     </section>
@@ -86,11 +87,11 @@ export function Connections({s,t,query,setQuery}:Base&SearchProps){
     return match&&(kind==='all'||r.state===kind||r.protocol===kind)
   }).sort((a,b)=>Number(b.state==='ESTABLISHED')-Number(a.state==='ESTABLISHED')||name(a).localeCompare(name(b)))
   const page=Math.min(index,Math.max(0,Math.ceil(rows.length/50)-1))
-  return <section className="card table"><div className="title"><h2><Network/>{t('Gniazda','Sockets')}<em>{rows.length}</em></h2>
+  return <section className="card table socketTable"><div className="title"><h2><Network/>{t('Gniazda','Sockets')}<em>{rows.length}</em></h2>
     <div className="controls"><Filter query={query} setQuery={q=>{setQuery(q);setIndex(0)}} t={t}/>
       <select aria-label={t('Protokół lub stan','Protocol or state')} value={kind} onChange={e=>{setKind(e.target.value);setIndex(0)}}><option value="all">{t('Wszystkie','All')}</option>{['TCP','UDP','LISTEN','ESTABLISHED'].map(v=><option key={v}>{v}</option>)}</select></div></div>
     <p className="note">{t('LISTEN oznacza lokalny nasłuch. UDP może nie mieć zdalnego adresu. Brak PID wynika m.in. z ograniczeń uprawnień.','LISTEN indicates a local listener. UDP may have no peer. Permissions can limit PID visibility.')}</p>
-    <div className="scroll"><table><thead><tr>{[t('Proces','Process'),'PID',t('Protokół','Protocol'),t('Lokalny','Local'),t('Zdalny','Remote'),t('Stan','State')].map(h=><th key={h}>{h}</th>)}</tr></thead>
+    <div className="scroll" tabIndex={0} role="region" aria-label={t('Tabela gniazd','Socket table')}><table><thead><tr>{[t('Proces','Process'),'PID',t('Protokół','Protocol'),t('Lokalny','Local'),t('Zdalny','Remote'),t('Stan','State')].map(h=><th key={h}>{h}</th>)}</tr></thead>
     <tbody>{rows.slice(page*50,page*50+50).map((r,i)=><tr key={i}><td>{name(r)}</td><td>{r.pid??'—'}</td><td>{r.protocol}</td><td className="mono">{r.local}</td><td className="mono">{r.remote??'—'}</td><td><span className={r.state==='ESTABLISHED'?'ok':''}>{r.state}</span></td></tr>)}</tbody></table></div>
     {!rows.length&&<p className="empty">{t('Brak wyników','No results')}</p>}
     <Pager page={page} setPage={setIndex} total={rows.length}/>

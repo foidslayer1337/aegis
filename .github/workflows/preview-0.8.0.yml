@@ -10,7 +10,7 @@ env:
   TESTED_SOURCE: '84fcb8445bb5805dd12879428b5f9919dee53b69'
 jobs:
   verify:
-    if: github.repository == 'foidslayer1337/aegis' && github.event.repository.private && github.event.before == 'b4d84c09edcfd4a6e783eceb009e6b37354766b9'
+    if: github.repository == 'foidslayer1337/aegis' && github.event.repository.private && github.event.before == '05607bf47e5d44a1597d8f6b05b52fc2023cd998'
     runs-on: ubuntu-latest
     permissions:
       actions: read
