@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0 · 2026-12-17 · Local event archive
+
+- Added optional minute and category counts to the local history database.
+- Added daily browsing, review and category filters, CSV export and links to the hour of recorded measurements.
+- Added a correlated archive in the History view. Session details, device identifiers, IPs, PIDs and process names are excluded from archived counts.
+- Added a comparison of consecutive audits with separate coverage and value changes.
+- Added separate consent and deletion, retention checks, duplicate-batch handling and archive failure feedback.
+
 ## 0.8.0 · 2026-12-17 · Keyboard workspace, Eco and installation checks
 
 - Added a keyboard palette with actions, aliases, arrow navigation and local filter focus.

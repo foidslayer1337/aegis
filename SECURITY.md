@@ -47,3 +47,7 @@ The Analyst connects to `http://127.0.0.1:11434` only after a click. It requests
 Audit exports include timestamps, local check IDs, source descriptions and results. The native app writes files to Downloads on request. The JSON settings backup contains visual, polling and alert preferences. It excludes labels, endpoints, credentials, history and retention policy. The chosen file is validated and key settings are shown before application.
 
 Paletted actions are application-defined. Search is local, with no arbitrary commands or shell hooks. The layout preference is stored under its own local key. It is independent of the settings backup or collection policy.
+
+## Archive of observations
+
+Archive requires existing history retention and independent consent from the Events screen. It is disabled on upgrade. The database stores a minute timestamp, event category code, count and the timestamp of the last accepted batch for deduplication. No local or remote endpoint identifiers, process names, detail text or labels enter the archive. CSV includes minute timestamps, category keys and counts. Turning off archival clears only the archive. Turning off history clears all saved data governed by history retention. Older versions do not maintain the archive schema while they are installed.

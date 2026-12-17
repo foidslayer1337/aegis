@@ -96,3 +96,9 @@ The audit exporter uses the last matching native audit snapshot and file names c
 The command palette matches fixed view aliases and actions locally and searches memory for device and process entries. Each option has a stable ID for selection. It uses a native modal dialog, with focus restoration on dismissal. The monitoring status bar displays the last live sample without initiating a second poll.
 
 Eco refreshes the process list and local socket table together after at least 14 seconds. This keeps cached owner names and sockets from different refresh intervals out of the same view. The sampling timestamp and inventory timestamp are displayed separately. Metric polling remains independent.
+
+## Event archive
+
+The frontend already derives observation categories from sampled changes. The archive uses the ungrouped observations and threshold events to count occurrences. The SQLite worker accepts only eight bounded numeric counts for a recent sample timestamp. Consent stays in SQLite and each stored minute/category row tracks its last accepted sample time to suppress duplicate batches. An archive write failure can leave a gap and is shown separately from the monitoring error.
+
+The query requires a bounded local date or hour. Its range and retention check use UTC milliseconds. Local dates and repeated hours are presented with time offsets. Disabling history clears the archive and consent within the same transaction. The archive and optional minute details use separate tables and opt-in controls.

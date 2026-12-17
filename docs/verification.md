@@ -73,3 +73,9 @@ The native tests use a loopback fixture to verify result bounds and redirect rej
 ## Keyboard and package verification
 
 The UI scenario checks alias search, arrow movement, palette dismissal, filter focus and saved compact spacing. The hosted Windows package smoke test runs the per-user NSIS installer. On Linux, it checks RPM metadata and extracted payload startup, then opens the extracted AppImage through its AppRun entry point. The sustained Eco run waits for 48 live readings and reports RSS change. Fedora KDE Wayland and gaming workload measurements require physical systems.
+
+## Event archive verification
+
+Rust tests cover explicit consent, rejecting a batch recorded before consent, idempotent same-timestamp writes, reopening the database, retention and deletion. The TypeScript tests verify fixed numeric batches and filter behavior. Browser tests use controlled archive responses to check opt-in confirmation, day and category filters, CSV, linking to the selected history hour and disabling the archive. The native runner repeats startup and package checks. No runner hostnames, raw endpoint information or fixture databases are published.
+
+On-demand audit comparison is tested with unchanged values, changed values, missing data and changed sources. A browser fixture exercises the transition from a readable check to an unavailable reading. Both readings remain in memory.
