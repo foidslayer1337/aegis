@@ -12,6 +12,7 @@ export function periods(date:string,days:number):Slot[]{
   const until=new Date(start)
   until.setDate(start.getDate()+1)
   start.setDate(start.getDate()-days+1)
+  if(+start<0)return []
   const slots:Slot[]=[]
   while(+start<+until){
     const from=+start,offset=-start.getTimezoneOffset()
@@ -50,4 +51,25 @@ export function labelSlot(slot:Slot,hourly:boolean,long=false){
   const padding=(n:number)=>String(n).padStart(2,'0')
   const offset=Math.abs(slot.offset)
   return padding(d.getHours())+':'+padding(d.getMinutes())+(long?' UTC'+(slot.offset<0?'−':'+')+padding(Math.floor(offset/60))+':'+padding(offset%60):'')
+}
+
+export function localDate(ts:number){
+  const date=new Date(ts)
+  return new Date(ts-date.getTimezoneOffset()*60_000).toISOString().slice(0,10)
+}
+
+export function precedingPeriods(slots:Slot[],span:number){
+  if(!slots.length)return []
+  const end=new Date(slots[0].start)
+  end.setDate(end.getDate()-1)
+  if(+end<0)return []
+  return periods(localDate(+end),span)
+}
+
+export function reportDifference(current:number|null,previous:number|null){
+  return current===null||previous===null?null:current-previous
+}
+
+export function bytesPerObservedHour(total:number|null,observedMs:number){
+  return total===null||observedMs<=0?null:total*3_600_000/observedMs
 }

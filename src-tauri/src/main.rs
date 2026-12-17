@@ -2,7 +2,7 @@
 
 use aegis::{epoch, history::{History,Point}, Collector, Snapshot};
 use rusqlite::Connection;
-use aegis::reports::{Slot,Bucket};
+use aegis::reports::{Slot,Bucket,Comparison};
 use aegis::event_archive::Archive;
 use aegis::activity::{Context as Minute,Usage};
 use serde::Serialize;
@@ -25,6 +25,7 @@ enum Task {
     RecordArchive(i64,[u32;8],Reply<()>),
     Configure(u8,Reply<()>),
     Report(Vec<Slot>,Reply<Vec<Bucket>>),
+    CompareReports(Vec<Slot>,Vec<Slot>,Reply<Comparison>),
     Usage(Reply<Usage>),
     Details(bool,Reply<Usage>),
     Minute(i64,Reply<Option<Minute>>),
@@ -115,6 +116,10 @@ fn worker(path:Answer<PathBuf>)->std::io::Result<Worker>{
                     let _=reply.send(store.as_ref().map_err(Clone::clone)
                         .and_then(|db|db.report(&slots).map_err(|e|e.to_string())));
                 }
+                Task::CompareReports(current,previous,reply)=>{
+                    let _=reply.send(store.as_mut().map_err(|e|e.clone())
+                        .and_then(|db|db.compare_reports(&current,&previous).map_err(|e|e.to_string())));
+                }
                 Task::Configure(days,reply)=>{
                     let _=reply.send(store.as_mut().map_err(|e|e.clone())
                         .and_then(|db|db.configure(days,epoch()).map_err(|e|e.to_string())));
@@ -175,6 +180,21 @@ async fn read_context(state:tauri::State<'_,Worker>,at:i64)->Answer<Option<Minut
 async fn report(state:tauri::State<'_,Worker>,slots:Vec<Slot>)->Answer<Vec<Bucket>> {
     if !Slot::valid(&slots) {return Err("Invalid time window".into());}
     ask(&state,|r|Task::Report(slots,r)).await
+}
+
+#[tauri::command]
+async fn compare_reports(state:tauri::State<'_,Worker>,current:Vec<Slot>,previous:Vec<Slot>)->Answer<Comparison>{
+    if !Slot::valid_pair(&current,&previous){return Err("Invalid comparison windows".into());}
+    ask(&state,|r|Task::CompareReports(current,previous,r)).await
+}
+
+#[tauri::command]
+async fn export_comparison(app:tauri::AppHandle,state:tauri::State<'_,Worker>,current:Vec<Slot>,previous:Vec<Slot>)->Answer<String>{
+    let report=compare_reports(state,current,previous).await?;
+    if report.current.iter().chain(&report.previous).all(|row|row.count==0){
+        return Err("No recorded samples".into());
+    }
+    download(app,format!("AEGIS-comparison-{}.csv",epoch()),aegis::documents::comparison_csv(&report)).await
 }
 
 #[tauri::command]
@@ -394,7 +414,7 @@ fn main() {
             app.manage(worker(app.path().app_local_data_dir().map_err(|e|e.to_string()))?);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![smoke_ticks,clear_checks,export_audit,export_settings,analyst_models,analyst_explain,locate,poll,history,read_event_archive,export_event_archive,set_event_archive,record_event_archive,report,export_report,context_usage,set_context,read_context,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
+        .invoke_handler(tauri::generate_handler![smoke_ticks,clear_checks,export_audit,export_settings,analyst_models,analyst_explain,locate,poll,history,read_event_archive,export_event_archive,set_event_archive,record_event_archive,report,export_report,compare_reports,export_comparison,context_usage,set_context,read_context,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
         .run(tauri::generate_context!())
         .expect("AEGIS desktop initialization failed");
 }

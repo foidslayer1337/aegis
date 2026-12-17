@@ -18,6 +18,17 @@ fn csv(rows:&[Bucket])->String{
     out
 }
 
+pub fn comparison_csv(report:&crate::reports::Comparison)->Vec<u8>{
+    let current=csv(&report.current);
+    let previous=csv(&report.previous);
+    let mut out=String::new();
+    if let Some(header)=current.lines().next(){let _=writeln!(out,"window,{header}");}
+    for (name,data) in [("current",current),("previous",previous)]{
+        for line in data.lines().skip(1){let _=writeln!(out,"{name},{line}");}
+    }
+    out.into_bytes()
+}
+
 fn text(page:&mut String,x:i32,y:i32,font:&str,size:u8,label:&str){
     debug_assert!(label.is_ascii()&&!label.contains(['(',')','\\']));
     let _=writeln!(page,"BT /{font} {size} Tf {x} {y} Td ({label}) Tj ET");

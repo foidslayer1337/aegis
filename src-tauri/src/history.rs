@@ -122,6 +122,15 @@ impl History {
     pub fn report(&self,slots:&[crate::reports::Slot])->rusqlite::Result<Vec<crate::reports::Bucket>>{
         crate::reports::collect(&self.db,slots)
     }
+    pub fn compare_reports(&mut self,current:&[crate::reports::Slot],previous:&[crate::reports::Slot])->rusqlite::Result<crate::reports::Comparison>{
+        use crate::reports::{collect,Comparison,Slot};
+        if !Slot::valid_pair(current,previous){return Err(rusqlite::Error::InvalidQuery);}
+        let tx=self.db.transaction()?;
+        let current=collect(&tx,current)?;
+        let previous=collect(&tx,previous)?;
+        tx.commit()?;
+        Ok(Comparison{current,previous})
+    }
     pub fn list(&self,from:i64,until:i64)->rusqlite::Result<Vec<Point>>{
         let mut q=self.db.prepare("SELECT at,cpu,ram,gpu,down,up,established FROM samples WHERE at>=? AND at<? ORDER BY at DESC LIMIT 1500")?;
         let rows=q.query_map(params![from,until],|r|Ok(Point{at:r.get(0)?,cpu:r.get(1)?,ram:r.get(2)?,gpu:r.get(3)?,down:r.get(4)?,up:r.get(5)?,established:r.get(6)?}))?;
@@ -146,6 +155,14 @@ mod tests {
         assert_eq!((rows[0].count,rows[0].cpu,rows[0].rx),(1,None,None));
         assert_eq!((rows[1].count,rows[1].cpu,rows[1].rx,rows[1].tx),(1,Some(0.),Some(100),Some(0)));
         assert_eq!(rows[1].observed_ms,2000);
+        let compare=h.compare_reports(&slots[1..],&slots[..1]).unwrap();
+        assert_eq!((compare.current[0].rx,compare.previous[0].rx),(Some(100),None));
+        let csv=String::from_utf8(crate::documents::comparison_csv(&compare)).unwrap();
+        let lines:Vec<_>=csv.lines().collect();
+        assert_eq!(lines.len(),3);
+        assert!(lines[0].starts_with("window,local_start,"));
+        assert!(lines[1].starts_with("current,")&&lines[1].ends_with(",100,0,2000"));
+        assert!(lines[2].starts_with("previous,")&&lines[2].ends_with(",,,0"));
         h.configure(0,p.at).unwrap();
         assert!(h.report(&slots).unwrap().iter().all(|r|r.count==0));
         assert_eq!(h.db.query_row("SELECT count(*) FROM volumes",[],|r|r.get::<_,usize>(0)).unwrap(),0);

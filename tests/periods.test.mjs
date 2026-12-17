@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {periods,summarizeRows,labelSlot} from '../src/periods.ts'
+import {periods,summarizeRows,labelSlot,precedingPeriods,localDate,bytesPerObservedHour,reportDifference} from '../src/periods.ts'
 test('local days are contiguous, bounded and DST aware',()=>{
   const old=process.env.TZ
   try{
@@ -29,4 +29,38 @@ test('weighted averages do not turn missing readings into zero or add unobserved
   assert.equal(summarizeRows([empty]).rx,null)
   assert.equal(summarizeRows([a]).rx,0)
   assert.deepEqual(summarizeRows([empty,a,b]),{rx:10,tx:37,cpu:50,ram:null,gpu:null,tcp:8,duration:5000,samples:3})
+})
+
+test('preceding windows are contiguous calendar periods through DST and year boundaries',()=>{
+  const old=process.env.TZ
+  try{
+    process.env.TZ='Europe/Warsaw'
+    for(const [date,expected] of [['2026-03-29','2026-03-28'],['2026-10-25','2026-10-24'],['2027-01-01','2026-12-31']]){
+      const current=periods(date,1)
+      const prior=precedingPeriods(current,1)
+      assert.equal(localDate(prior[0].start),expected)
+      assert.equal(prior.at(-1).end,current[0].start)
+    }
+    for(const n of [7,30]){
+      const current=periods('2026-11-01',n)
+      const prior=precedingPeriods(current,n)
+      assert.equal(prior.length,n)
+      assert.equal(prior.at(-1).end,current[0].start)
+      assert(prior.every((s,i)=>!i||prior[i-1].end===s.start))
+    }
+    assert.deepEqual(precedingPeriods(periods('1970-02-01',30),30),[])
+    assert.deepEqual(precedingPeriods([],1),[])
+  }finally{if(old===undefined)delete process.env.TZ;else process.env.TZ=old}
+})
+
+test('comparison preserves measured zero and withholds deltas when evidence is missing',()=>{
+  assert.equal(bytesPerObservedHour(1024,60_000),61440)
+  assert.equal(bytesPerObservedHour(512,30_000),61440)
+  assert.equal(bytesPerObservedHour(0,30_000),0)
+  assert.equal(bytesPerObservedHour(0,0),null)
+  assert.equal(bytesPerObservedHour(null,30_000),null)
+  assert.equal(reportDifference(null,0),null)
+  assert.equal(reportDifference(0,null),null)
+  assert.equal(reportDifference(0,50),-50)
+  assert.equal(reportDifference(25,0),25)
 })

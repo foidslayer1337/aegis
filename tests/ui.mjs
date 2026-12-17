@@ -69,6 +69,20 @@ try {
       if(command==='read_context')return args.at===context.at?context:null
       if(command==='history')return sample.point.at>=args.from&&sample.point.at<args.until?[sample.point]:[]
       if(command==='report')return historyRows
+      if(command==='compare_reports'){
+        if(args.previous.at(-1).end!==args.current[0].start)throw Error('Incorrect comparison calendar boundaries')
+        window.comparisonRequests=(window.comparisonRequests??0)+1
+        const base=historyRows.find(row=>row.count)
+        const empty=historyRows.find(row=>!row.count)
+        return {
+          current:args.current.map((slot,i)=>({...i===0?{...base,rx:1024,tx:0,observed_ms:60000}:empty,slot})),
+          previous:args.previous.map((slot,i)=>({...i===0&&window.priorReading?{...base,rx:512,tx:256,observed_ms:30000}:empty,slot}))
+        }
+      }
+      if(command==='export_comparison'){
+        window.comparisonExport=args
+        return 'comparison.local.csv'
+      }
       if(command==='export_report'){window.format=args.format;return 'report.local.'+args.format}
       if(command==='rendered')return
       throw Error('Unexpected command '+command)
@@ -254,6 +268,24 @@ try {
     await page.locator('[data-report-download]').click()
     await page.waitForFunction(format=>window.format===format,fmt,{timeout:3000})
   }
+  const compareToggle=page.locator('[data-compare-toggle]')
+  await compareToggle.click()
+  const comparePanel=page.locator('[data-report-comparison]')
+  await comparePanel.getByText('At least one period has no saved samples.',{exact:false}).waitFor({timeout:5000})
+  assert.equal(await comparePanel.locator('[data-comparison-metric="rx"] td').last().textContent(),'—')
+  await compareToggle.click()
+  await page.evaluate(()=>window.priorReading=true)
+  await compareToggle.click()
+  const comparisonRx=comparePanel.locator('[data-comparison-metric="rx"]')
+  await comparisonRx.getByText('512 B',{exact:true}).waitFor({timeout:5000})
+  assert.equal(await comparisonRx.locator('td').last().textContent(),'+512 B')
+  assert.match(await comparePanel.locator('[data-comparison-metric="tx"] td').last().textContent(),/−256 B/)
+  assert.equal(await comparePanel.locator('[data-comparison-metric="rx-hour"] td').last().textContent(),'0 B/h')
+  assert(await page.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+  await comparePanel.locator('[data-comparison-export]').click()
+  await page.waitForFunction(()=>window.comparisonExport?.previous.length>0)
+  assert.equal(await page.evaluate(()=>window.comparisonExport.previous.at(-1).end===window.comparisonExport.current[0].start),true)
+  await compareToggle.click()
   await page.locator('.focusSlot button').click()
   assert.equal(await page.locator('[data-history-hour]').inputValue(),String(historyRows.find(h=>h.count).slot.start))
   await page.locator('tbody tr').first().waitFor({timeout:4000})
@@ -325,7 +357,7 @@ try {
   assert.equal(await comparison.count(),1)
   assert.match(await comparison.textContent(),/No reading/)
   assert.deepEqual(errors,[])
-  console.log('UI: real runner snapshot, 13 pages, keyboard palette and persisted density, local event archive opt-in, filters, CSV, history correlation and deletion, local analyst bridge, settings round trip, audit export and comparison, adapter topology, live and historic country map, opt-in and delete, observed minute details, 3 report exports, history hour, notification controls, thresholds, checks, DNS, tray setting, ECO, pause, search, translation and two widths passed. Grouped devices:',devices,'routes:',data.lan.routes.length)
+  console.log('UI: real runner snapshot, 13 pages, keyboard palette and persisted density, local event archive opt-in, filters, CSV, history correlation and deletion, local analyst bridge, settings round trip, audit export and comparison, adapter topology, live and historic country map, opt-in and delete, observed minute details, 3 report exports, comparison day range, raw and normalized differences and comparison CSV, history hour, notification controls, thresholds, checks, DNS, tray setting, ECO, pause, search, translation and two widths passed. Grouped devices:',devices,'routes:',data.lan.routes.length)
 } finally {
   await browser.close()
   server.httpServer.close()

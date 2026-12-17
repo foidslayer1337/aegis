@@ -74,6 +74,11 @@ impl Slot {
             && slots.last().unwrap().end-slots[0].start<=31*86_400_000+3_600_000
     }
 
+    pub fn valid_pair(current:&[Self],previous:&[Self])->bool{
+        Self::valid(current) && Self::valid(previous) &&
+            previous.last().zip(current.first()).is_some_and(|(last,first)|last.end==first.start)
+    }
+
     pub fn label(&self)->String{
         let seconds=self.start/1000 + i64::from(self.offset)*60;
         let Ok(d)=time::OffsetDateTime::from_unix_timestamp(seconds) else {return String::new()};
@@ -94,6 +99,12 @@ pub struct Bucket {
     pub tcp_peak:Option<i64>,
     pub down_peak:Option<f64>,pub up_peak:Option<f64>,
     pub rx:Option<u64>,pub tx:Option<u64>,pub observed_ms:u64,
+}
+
+#[derive(Debug,Serialize)]
+pub struct Comparison {
+    pub current:Vec<Bucket>,
+    pub previous:Vec<Bucket>,
 }
 
 pub fn collect(db:&Connection,slots:&[Slot])->rusqlite::Result<Vec<Bucket>>{
@@ -145,5 +156,11 @@ mod tests{
         assert!(!Slot::valid(&[s.clone(),s.clone()]));
         assert!(!Slot::valid(&[Slot{end:i64::MAX,..s}]));
         assert!(!Slot::valid(&[]));
+        let next=Slot{start:3_600_000,end:7_200_000,offset:60};
+        assert!(Slot::valid_pair(std::slice::from_ref(&next),std::slice::from_ref(&s)));
+        assert!(!Slot::valid_pair(std::slice::from_ref(&s),std::slice::from_ref(&next)));
+        assert!(!Slot::valid_pair(std::slice::from_ref(&next),&[]));
+        let gap=Slot{start:7_200_000,end:10_800_000,offset:60};
+        assert!(!Slot::valid_pair(&[gap],&[s]));
     }
 }

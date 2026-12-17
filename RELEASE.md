@@ -1,11 +1,9 @@
-## AEGIS 0.9.0 · Local event archive
+## AEGIS 0.10.0 · Compare reporting periods
 
-- **Zdarzenia / Events → Archiwum / Archive** stores observation counts by minute and category after you opt in. It follows the existing 1, 7 or 30-day local history retention. Enable local history first.
-- Filter an archived day by category or review status, jump from an event minute to the measurements for that hour, or export the whole selected day to CSV. **Historia / History** shows archived events within the currently selected date and hour.
-- Only counts, category codes and timestamps are stored. IPs, MACs, PIDs and process names remain separate. Turning off the event archive clears its entries. Turning off history clears all saved measurements and the event archive.
-- Counts reflect observations while AEGIS runs. A period with no saved entries can also indicate a paused or closed application. Archive remains disabled on upgrade.
-
-- **Ochrona / Protection** compares the last two completed audits in the current window. It shows when a setting changed or could no longer be read and calls out changed sources separately.
+- **Raporty / Reports → Porównaj z poprzednim / Compare with preceding** compares the selected period with the immediately preceding 1, 7 or 30 local calendar days.
+- View received and sent bytes, traffic per observed hour, mean CPU/RAM/GPU and observed peak TCP count for each period. Sample counts and coverage are shown separately. Missing measurements stay blank and do not produce a difference.
+- **CSV obu okresów / CSV for both periods** exports aggregate rows for both windows. The first column identifies `current` or `previous`. Single-period PDF, CSV and JSON exports continue to use the selected period.
+- AEGIS uses the data already saved locally. Short retention or monitoring gaps can leave the preceding period empty.
 
 ### Installation
 
