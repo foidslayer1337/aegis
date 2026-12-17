@@ -1,16 +1,15 @@
 name: Private desktop preview 0.7.0
 on:
-  workflow_run:
-    workflows: ['Desktop']
-    types: [completed]
+  push:
     branches: [main]
+    paths: ['.github/workflows/preview-0.7.0.yml']
 permissions: {}
 env:
   GH_REPO: foidslayer1337/aegis
   SOURCE: '6a3c21f8ad28620d18a4bacf1caaa23da3d23cb7'
 jobs:
   verify:
-    if: github.repository == 'foidslayer1337/aegis' && github.event.repository.private && github.event.workflow_run.id == 49934280214 && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_sha == '6a3c21f8ad28620d18a4bacf1caaa23da3d23cb7' && github.event.workflow_run.head_repository.full_name == 'foidslayer1337/aegis'
+    if: github.repository == 'foidslayer1337/aegis' && github.event.repository.private && github.event.before == 'e8c2d95fb86da9640f75648f2f5ceaf97ae375c3'
     runs-on: ubuntu-latest
     permissions:
       actions: read
