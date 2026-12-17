@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { summarize, outcome, compareDns, cadence } from '../src/review.ts'
+import { summarize, outcome, compareDns, compareAudits, cadence } from '../src/review.ts'
 import { mergeChanges } from '../src/lan.ts'
 import { validSettings } from '../src/model.ts'
 
@@ -44,4 +44,17 @@ test('eco never speeds up a slower user setting and old profiles do not enable t
   assert.equal(validSettings({en:true,interval:10}).tray,false)
   assert.equal(validSettings({eco:'false'}).eco,false)
   assert.equal(validSettings({tray:true}).tray,true)
+})
+
+test('audit comparison distinguishes changed values from changed sources or criteria',()=>{
+  const base={id:'aslr',source:'kernel',value:1,expected:2}
+  const missing={id:'secureboot',source:'firmware',value:null,expected:1}
+  const before={at:1,checks:[base,missing]}
+  assert.deepEqual(compareAudits(before,{at:2,checks:[missing,base]}),{changed:[],scopeChanged:[]})
+  const restored={...missing,value:1}
+  const changedCriterion={...base,expected:1}
+  assert.deepEqual(compareAudits(before,{at:2,checks:[changedCriterion,restored]}),{
+    changed:[{before:missing,after:restored}],scopeChanged:['aslr']
+  })
+  assert.deepEqual(compareAudits(before,{at:2,checks:[{...base,source:'alternate'}]}).scopeChanged,['aslr','secureboot'])
 })

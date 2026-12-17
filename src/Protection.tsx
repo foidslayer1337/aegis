@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { Download, ArrowRight, CircleCheck, CircleHelp, CircleAlert, LoaderCircle, RotateCw, ShieldCheck, Globe, Trash2 } from 'lucide-react'
 import { clock, type L } from './charts'
-import { compareDns, outcome, summarize, type Check, type CheckId, type Audit, type Dns } from './review'
+import { compareAudits, compareDns, outcome, summarize, type Check, type CheckId, type Audit, type Dns } from './review'
 import type { Go } from './views'
 
 // Results stay in the window. A failed refresh never substitutes the previous reading.
@@ -63,6 +63,28 @@ function description(id:CheckId,t:L){
   return names[id]
 }
 
+function CheckComparison({before,after,t}:{before:Audit;after:Audit;t:L}){
+  const {changed,scopeChanged}=compareAudits(before,after)
+  const status=(check:Check)=>{
+    if(check.value===null)return t('Brak odczytu','No reading')
+    return String(check.value)+' · '+(outcome(check)==='met'?t('Spełnione','Met'):t('Sprawdź','Review'))
+  }
+  return <section className="card info auditComparison">
+    <div className="title"><h2><RotateCw/>{t('Porównanie odczytów','Compare readings')}<em>{changed.length}</em></h2></div>
+    <p>{new Date(before.at).toLocaleString()} → {new Date(after.at).toLocaleString()}</p>
+    {!!changed.length?<div className="scroll"><table>
+      <thead><tr><th scope="col">{t('Kontrola','Check')}</th><th scope="col">{t('Poprzednio','Before')}</th><th scope="col">{t('Teraz','Now')}</th></tr></thead>
+      <tbody>{changed.map(entry=><tr key={entry.after.id}>
+        <td>{description(entry.after.id,t)[0]}</td>
+        <td>{status(entry.before)}</td><td>{status(entry.after)}</td>
+      </tr>)}</tbody>
+    </table></div>:<p>{t('Brak różnic w porównywalnych odczytach.','No differences in comparable readings.')}</p>}
+    {!!scopeChanged.length&&<p>
+      {t('Źródło lub zakres zmienił się dla','Source or scope changed for')} {scopeChanged.map(id=>description(id,t)[0]).join(', ')}.
+    </p>}
+  </section>
+}
+
 function CheckRow({c,t}:{c:Check;t:L}){
   const [name,advice]=description(c.id,t)
   const result=outcome(c)
@@ -111,6 +133,7 @@ export function Protection({reading,t,go,notify}:{reading:Reading<Audit>;t:L;go:
       {actions(reading,t,t('Sprawdź teraz','Check now'))}
     </section>
     <Failure message={reading.error} t={t}/>
+    {reading.before&&data&&<CheckComparison t={t} before={reading.before} after={data}/>}
     {data&&<section className="card info checkList">
       <div className="title">
         <h2><ShieldCheck/>{t('Ustawienia systemu','System settings')}</h2>

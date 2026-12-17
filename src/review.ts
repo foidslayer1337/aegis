@@ -14,6 +14,22 @@ export function summarize(checks:Check[]){
   return {total,met,verified,unknown,review:verified-met}
 }
 
+export function compareAudits(before:Audit, after:Audit) {
+  const prior=new Map(before.checks.map(check=>[check.id,check]))
+  const changed: {before:Check;after:Check}[]=[]
+  const scopeChanged: CheckId[]=[]
+  for(const current of after.checks) {
+    const old=prior.get(current.id)
+    prior.delete(current.id)
+    if(!old||old.source!==current.source||old.expected!==current.expected){
+      scopeChanged.push(current.id)
+    }else if(old.value!==current.value){
+      changed.push({before:old,after:current})
+    }
+  }
+  return {changed,scopeChanged:[...scopeChanged,...prior.keys()]}
+}
+
 const identity=(s:Resolver)=>JSON.stringify([s.adapter,s.ip])
 export function compareDns(before:Dns|null,after:Dns){
   if(!before||before.partial||after.partial)return null

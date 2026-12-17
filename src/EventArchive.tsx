@@ -104,7 +104,7 @@ export function EventArchive({t,days,revision,failed,go,notify,range,initialDate
         <button className="action" data-archive-toggle disabled={working}
           onClick={()=>setPending(!archive.enabled)}><ShieldCheck/>
           {archive.enabled?t('Wyłącz i usuń archiwum','Turn off and delete archive'):t('Włącz archiwum','Enable archive')}</button>
-        <button className="action" data-archive-export disabled={working||!archive.entries.length} onClick={save}><Download/>CSV</button>
+        <button className="action" data-archive-export disabled={working||!archive.entries.length} onClick={save} title={t('Eksportuj wszystkie kategorie dnia','Export all categories for the day')}><Download/>{t('CSV dnia','Day CSV')}</button>
       </div>}
       {pending!==null&&<div className="confirm">
         <p>{pending?t('Zapisywać liczbę zdarzeń od teraz? Nie zostaną zapisane adresy IP, nazwy procesów ani identyfikatory urządzeń.','Start storing counts from now on? IP addresses, process names and device identifiers are excluded.'):

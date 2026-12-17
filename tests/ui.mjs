@@ -45,6 +45,10 @@ try {
       if(command==='start_eco')return false
       if(command==='notify_local') { if(args.test!==true)throw Error('Unexpected alert'); return }
       if(command==='set_tray') { window.tray=args.enabled; return }
+      if(command==='read_checks'&&window.auditVariant){
+        const original=checks.read_checks
+        return {at:original.at+1000,checks:original.checks.map((check,index)=>index===0?{...check,value:null}:check)}
+      }
       if(command==='read_checks'||command==='read_dns')return checks[command]
       if(command==='poll')return {sample,retention:window.activeHistory?30:0,archive_enabled:!!window.archiveEnabled}
       if(command==='read_event_archive'){
@@ -309,8 +313,15 @@ try {
   await page.waitForFunction(()=>window.archiveEnabled===false)
   await archive.getByText('The archive is off.').waitFor({timeout:5000})
   assert.equal(await archive.locator('tbody tr').count(),0)
+  await go('protection')
+  await page.evaluate(()=>window.auditVariant=true)
+  await page.locator('.checkHero [data-read]').click()
+  const comparison=page.locator('.auditComparison tbody tr')
+  await comparison.first().waitFor({timeout:5000})
+  assert.equal(await comparison.count(),1)
+  assert.match(await comparison.textContent(),/No reading/)
   assert.deepEqual(errors,[])
-  console.log('UI: real runner snapshot, 13 pages, keyboard palette and persisted density, local event archive opt-in, filters, CSV, history correlation and deletion, local analyst bridge, settings round trip, audit export, adapter topology, live and historic country map, opt-in and delete, observed minute details, 3 report exports, history hour, notification controls, thresholds, checks, DNS, tray setting, ECO, pause, search, translation and two widths passed. Grouped devices:',devices,'routes:',data.lan.routes.length)
+  console.log('UI: real runner snapshot, 13 pages, keyboard palette and persisted density, local event archive opt-in, filters, CSV, history correlation and deletion, local analyst bridge, settings round trip, audit export and comparison, adapter topology, live and historic country map, opt-in and delete, observed minute details, 3 report exports, history hour, notification controls, thresholds, checks, DNS, tray setting, ECO, pause, search, translation and two widths passed. Grouped devices:',devices,'routes:',data.lan.routes.length)
 } finally {
   await browser.close()
   server.httpServer.close()

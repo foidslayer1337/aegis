@@ -5,6 +5,8 @@
 - Only counts, category codes and timestamps are stored. IPs, MACs, PIDs and process names remain separate. Turning off the event archive clears its entries. Turning off history clears all saved measurements and the event archive.
 - Counts reflect observations while AEGIS runs. A period with no saved entries can also indicate a paused or closed application. Archive remains disabled on upgrade.
 
+- **Ochrona / Protection** compares the last two completed audits in the current window. It shows when a setting changed or could no longer be read and calls out changed sources separately.
+
 ### Installation
 
 Windows x64 and Linux x86_64. Download the Windows setup executable or the standalone executable. On Fedora, prefer the RPM. Linux uses iproute2 for neighbor and route data. The alternative AppImage needs executable permission.
