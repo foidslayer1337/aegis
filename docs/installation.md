@@ -6,10 +6,10 @@ Open [Releases](https://github.com/foidslayer1337/aegis/releases) while signed i
 
 | Platform | Asset | How to start |
 | --- | --- | --- |
-| Windows x64 | `AEGIS-0.6.0-windows-x64-setup.exe` | Run the per-user NSIS installer and open AEGIS. |
-| Windows x64 | `AEGIS-0.6.0-windows-x64-portable.exe` | Run the standalone executable. Settings and SQLite still use the local profile. |
-| Fedora x86_64 | `AEGIS-0.6.0-linux-x86_64.rpm` | Open with the software installer or use DNF. |
-| Other compatible x86_64 Linux | `AEGIS-0.6.0-linux-x86_64.AppImage` | Make the file executable and run it as your usual user. |
+| Windows x64 | `AEGIS-0.7.0-windows-x64-setup.exe` | Run the per-user NSIS installer and open AEGIS. |
+| Windows x64 | `AEGIS-0.7.0-windows-x64-portable.exe` | Run the standalone executable. Settings and SQLite still use the local profile. |
+| Fedora x86_64 | `AEGIS-0.7.0-linux-x86_64.rpm` | Open with the software installer or use DNF. |
+| Other compatible x86_64 Linux | `AEGIS-0.7.0-linux-x86_64.AppImage` | Make the file executable and run it as your usual user. |
 
 This preview has no trusted publisher signature. Keep operating system protections enabled. SHA-256 can detect a changed download. A checksum distributed alongside a file cannot independently authenticate the publisher.
 
@@ -24,7 +24,7 @@ The desktop needs Microsoft Edge WebView2 Runtime. It normally ships with Window
 From a PowerShell window in the download folder, compute the hash and compare the selected filename's entry in `SHA256SUMS.txt`.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\AEGIS-0.6.0-windows-x64-portable.exe
+Get-FileHash -Algorithm SHA256 .\AEGIS-0.7.0-windows-x64-portable.exe
 ```
 
 Use the setup filename instead when installing. Remove the installed application from Settings → Apps. The portable binary can be removed after closing it.
@@ -38,16 +38,16 @@ For full passive neighbor and route data, AEGIS reads the system's iproute2 util
 In the download directory with the matching checksum file, check the selected file. Continue only when the check succeeds.
 
 ```sh
-grep -F '  AEGIS-0.6.0-linux-x86_64.rpm' SHA256SUMS.txt | sha256sum --check
-sudo dnf install ./AEGIS-0.6.0-linux-x86_64.rpm
+grep -F '  AEGIS-0.7.0-linux-x86_64.rpm' SHA256SUMS.txt | sha256sum --check
+sudo dnf install ./AEGIS-0.7.0-linux-x86_64.rpm
 ```
 
 DNF requires administrator approval for installation. Launch AEGIS as a normal user. To use the AppImage instead, check it and mark it executable.
 
 ```sh
-grep -F '  AEGIS-0.6.0-linux-x86_64.AppImage' SHA256SUMS.txt | sha256sum --check
-chmod u+x AEGIS-0.6.0-linux-x86_64.AppImage
-./AEGIS-0.6.0-linux-x86_64.AppImage
+grep -F '  AEGIS-0.7.0-linux-x86_64.AppImage' SHA256SUMS.txt | sha256sum --check
+chmod u+x AEGIS-0.7.0-linux-x86_64.AppImage
+./AEGIS-0.7.0-linux-x86_64.AppImage
 ```
 
 Tray support depends on the desktop and AppIndicator support. The menu minimizes the window on Linux. DNS configuration comes from the system resolver files.
@@ -85,3 +85,9 @@ npm run tauri -- build --bundles rpm,appimage
 Find the release executable in `src-tauri/target/release/` and packages in its `bundle/` directory. Generated icons come from the versioned SVG. Keep the Cargo and npm lock files under source control.
 
 Before compiling 0.6 or later, run `python scripts/country_db.py` from the project root. It converts the published DB-IP Lite CSV and verifies the upstream SHA-256. The generated index is excluded from Git. A local copy of the matching CSV can be supplied as an argument. Version 0.6 retrieves the upstream checksum during the build. Runtime builds do not need an internet connection to resolve countries.
+
+### Optional Ollama setup
+
+Start an existing Ollama installation with [cloud features disabled](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features). Install a local GGUF model separately. In AEGIS, open **Analityk**, list local models, select a topic and review the preview before sending. The desktop continues to work when Ollama is unavailable. The bundled report and audit features do not require a model.
+
+For an offline source build with a previously verified data file, run `python scripts/country_db.py path-to-dbip-country.csv --sha256 <recorded-digest>` before Cargo.

@@ -8,9 +8,9 @@
 
 A local-first desktop monitor for Windows 11 and Linux. Follow a burst of network traffic, identify applications holding TCP connections, review devices your OS has encountered, and inspect system load without sending your activity to a service.
 
-[Download 0.6.0](https://github.com/foidslayer1337/aegis/releases/tag/v0.6.0) · [Raport po polsku](docs/REPORT-0.6.0.pl.md) · [Install and build](docs/installation.md) · [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Changes](CHANGELOG.md)
+[Download 0.7.0](https://github.com/foidslayer1337/aegis/releases/tag/v0.7.0) · [Raport po polsku](docs/REPORT-0.7.0.pl.md) · [Install and build](docs/installation.md) · [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Changes](CHANGELOG.md)
 
-## Desktop preview · 0.6.0
+## Desktop preview · 0.7.0
 
 | View | What you can do |
 | --- | --- |
@@ -25,7 +25,8 @@ A local-first desktop monitor for Windows 11 and Linux. Follow a burst of networ
 | Events | Follow new and returning entries, default gateway changes and newly observed wildcard TCP listeners. Search observations, filter entries to review, inspect evidence and follow the suggested checks. |
 | History | Pick a date and hour. Select a timestamp for its stored activity, if enabled. |
 | Reports | Review one, seven or thirty local days and export totals to PDF, JSON and CSV. |
-| Settings | Switch between Polish and English, choose emerald or blue, configure local notifications, thresholds, the tray menu and reduced motion, select Eco mode and adjust sampling or history retention. |
+| Analyst | On-demand explanation from an installed Ollama model using a preview of numeric observations. |
+| Settings | Switch between Polish and English, choose emerald or blue, configure local notifications, thresholds, the tray menu and reduced motion, select Eco mode adjust sampling or history retention, and back up preferences. |
 
 The default UI is Polish. Switch to English under **Ustawienia → Język**. Press **Ctrl + K** for global search. Use **Space** outside controls or the pause button to suspend sampling. Resuming starts a new chart. The first reading establishes a baseline.
 
@@ -48,7 +49,7 @@ Use **Zdarzenia → Ustaw alerty** to opt into desktop notifications. Choose eve
 
 Optional CPU, RAM, download and upload limits create a log entry after three consecutive qualifying readings. A sustained episode triggers once and rearms below 90% of the limit. Recording thresholds and sending desktop messages are independent. Events remain local and unverified by external services.
 
-Start with `--eco` to try Eco for one session without changing the saved preference. The [stage report](docs/REPORT-0.6.0.pl.md) compares both profiles in short native launch tests.
+Start with `--eco` to try Eco for one session without changing the saved preference. The [stage report](docs/REPORT-0.7.0.pl.md) compares both profiles in short native launch tests.
 
 ## Measurement boundaries
 
@@ -84,7 +85,7 @@ npm run tauri -- dev
 
 [Verification guide](docs/verification.md) · [Private release process](docs/releases.md) · [Desktop pipeline](https://github.com/foidslayer1337/aegis/actions/workflows/desktop.yml)
 
-The [release report](docs/REPORT-0.6.0.pl.md) includes measurements from two virtual machines. The app exceeded its memory target, and Linux CPU use under Xvfb needs further work.
+The [release report](docs/REPORT-0.7.0.pl.md) includes measurements from two virtual machines. The app exceeded its memory target, and Linux CPU use under Xvfb needs further work.
 
 Private development preview. No redistribution license is granted for the application. Third-party dependencies retain their respective licenses.
 

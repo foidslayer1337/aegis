@@ -84,3 +84,9 @@ Minute details use separate consent, a 24 KiB row bound and a strict 24-hour rea
 A build-time script validates the upstream CSV checksum, row count, country code syntax and strictly sorted non-overlapping ranges for IPv4 and IPv6. Rust performs a binary search on packed intervals in the executable. Region classification distinguishes local, private, special and unknown endpoints. The desktop map uses the 1:110m Natural Earth projection and country label positions. It is loaded when requested.
 
 The adapter tree joins current OS route and neighbor observations by interface and exact gateway address. A route can have no next hop or no unique matching neighbor. Lines stand for adapter membership. Traffic totals stay separate from country and topology counts.
+
+## Explicit local Ollama requests
+
+Ollama is separate from the desktop sampler. A numeric schema bounds the observation type and prevents passing network addresses, log messages or free-form user input. Requests use fixed routes from the [Ollama API](https://docs.ollama.com/api/chat). AEGIS requires a locally listed model entry and makes one request at a time. Model output stays in the view and cannot trigger operations. Set the Ollama service to local-only mode separately.
+
+The audit exporter uses the last matching native audit snapshot and file names chosen by the app. Preference backups use `aegis.settings.v1`. UI import limits the entire file and previews the selected settings. Native export validates and serializes the same field set.

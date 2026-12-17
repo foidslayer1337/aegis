@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 · 2026-12-17 · Local analyst, audit documents and settings backup
+
+- Added on-demand Ollama integration with a numeric preview, known topics, installed local model filtering and bounded responses.
+- Added local audit export with sources and separate unknown outcomes in PDF, JSON and CSV.
+- Added versioned preference backups that preserve history policy, device labels and retained observations.
+
 ## 0.6.0 · 2026-12-17 · Offline map, adapter topology and console styling
 
 - Added local IP country lookup for live and retained TCP data, with country, address family and process filters.
