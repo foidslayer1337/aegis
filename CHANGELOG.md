@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0 · 2026-12-17 · Keyboard workspace, Eco and installation checks
+
+- Added a keyboard palette with actions, aliases, arrow navigation and local filter focus.
+- Added a persistent live status bar, a saved compact view and sticky table headers.
+- Added timestamps for the slower process and TCP inventory in Eco.
+- Added the read-only Secure Boot check, built-in help and sustained tests of Windows setup and extracted Linux packages.
+
 ## 0.7.0 · 2026-12-17 · Local analyst, audit documents and settings backup
 
 - Added on-demand Ollama integration with a numeric preview, known topics, installed local model filtering and bounded responses.

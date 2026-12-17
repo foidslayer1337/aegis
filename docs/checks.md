@@ -1,6 +1,6 @@
 # Local checks and DNS coverage
 
-Run **Ochrona → Sprawdź teraz** to read current settings. The five checks are platform-specific, equal in weight, and separate from connection counts. The gauge shows how many stated criteria were met out of five. Verified includes met and review results. Unknown includes missing data and ambiguous states. Unknown does not add a point or count as a failed check. The checks are a short configuration review. They cannot establish that the computer is free of malware.
+Run **Ochrona → Sprawdź teraz** to read current settings. The six checks are platform-specific, equal in weight, and separate from connection counts. The gauge shows how many stated criteria were met out of five. Verified includes met and review results. Unknown includes missing data and ambiguous states. Unknown does not add a point or count as a failed check. The checks are a short configuration review. They cannot establish that the computer is free of malware.
 
 ## Windows
 
@@ -37,3 +37,7 @@ Use **Diagnostyka → Odczytaj DNS** for an explicit local read. Windows returns
 A second complete reading compares addresses by source without considering order. Partial readings disable comparison until a second complete pair is available. The feature does not issue DNS queries, inspect domains, verify server reachability or determine whether DNS traffic is encrypted. Clear the readings with the bin icon.
 
 [Windows resolver addresses](https://learn.microsoft.com/en-us/powershell/module/dnsclient/get-dnsclientserveraddress) · [Linux resolver file](https://man7.org/linux/man-pages/man5/resolver.5.html) · [systemd-resolved](https://www.freedesktop.org/software/systemd/man/latest/systemd-resolved.service.html)
+
+## Secure Boot
+
+On Windows the check reads `UEFISecureBootEnabled` from the state key documented by [Microsoft](https://support.microsoft.com/en-us/servicing/os/windows/2025/11/sample-secure-boot-inventory-data-collection-script). On Linux it reads the standard UEFI SecureBoot variable from efivarfs, skips four [attribute bytes](https://docs.kernel.org/filesystems/efivarfs.html) and accepts the one-byte state. Restricted, missing and malformed data stay unknown. This check is a local configuration read. It never writes EFI variables or requests administrator access.

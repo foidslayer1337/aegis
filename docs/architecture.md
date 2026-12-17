@@ -90,3 +90,9 @@ The adapter tree joins current OS route and neighbor observations by interface a
 Ollama is separate from the desktop sampler. A numeric schema bounds the observation type and prevents passing network addresses, log messages or free-form user input. Requests use fixed routes from the [Ollama API](https://docs.ollama.com/api/chat). AEGIS requires a locally listed model entry and makes one request at a time. Model output stays in the view and cannot trigger operations. Set the Ollama service to local-only mode separately.
 
 The audit exporter uses the last matching native audit snapshot and file names chosen by the app. Preference backups use `aegis.settings.v1`. UI import limits the entire file and previews the selected settings. Native export validates and serializes the same field set.
+
+## Keyboard palette and inventory cadence
+
+The command palette matches fixed view aliases and actions locally and searches memory for device and process entries. Each option has a stable ID for selection. It uses a native modal dialog, with focus restoration on dismissal. The monitoring status bar displays the last live sample without initiating a second poll.
+
+Eco refreshes the process list and local socket table together after at least 14 seconds. This keeps cached owner names and sockets from different refresh intervals out of the same view. The sampling timestamp and inventory timestamp are displayed separately. Metric polling remains independent.

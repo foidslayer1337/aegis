@@ -69,3 +69,7 @@ Run `npm test` for endpoint grouping, IP family and process filters, map dimensi
 ## Analyst, audit and backup
 
 The native tests use a loopback fixture to verify result bounds and redirect rejection. The UI test confirms the model list is requested by an explicit action and that the submitted evidence matches its preview. This test substitutes a response for an actual model. The collector produces audit export fixtures from real OS readings. Poppler renders the audit PDF and Python checks outcome and source values against CSV and JSON. Browser coverage includes settings backup export, file selection, preview and restore.
+
+## Keyboard and package verification
+
+The UI scenario checks alias search, arrow movement, palette dismissal, filter focus and saved compact spacing. The hosted Windows package smoke test runs the per-user NSIS installer. On Linux, it checks RPM metadata and extracted payload startup, then opens the extracted AppImage through its AppRun entry point. The sustained Eco run waits for 48 live readings and reports RSS change. Fedora KDE Wayland and gaming workload measurements require physical systems.

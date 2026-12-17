@@ -45,3 +45,5 @@ The map uses a build-time DB-IP Lite index and a bundled Natural Earth projectio
 The Analyst connects to `http://127.0.0.1:11434` only after a click. It requests installed models and submits numerical counts for a fixed topic. It filters model names, requires locally listed GGUF entries, bypasses proxies, rejects redirects and limits response size and request time. Ollama configuration and model provenance remain the user's responsibility. Enable Ollama local-only mode. Returned text is displayed as text, with no tool execution or settings changes.
 
 Audit exports include timestamps, local check IDs, source descriptions and results. The native app writes files to Downloads on request. The JSON settings backup contains visual, polling and alert preferences. It excludes labels, endpoints, credentials, history and retention policy. The chosen file is validated and key settings are shown before application.
+
+Paletted actions are application-defined. Search is local, with no arbitrary commands or shell hooks. The layout preference is stored under its own local key. It is independent of the settings backup or collection policy.
