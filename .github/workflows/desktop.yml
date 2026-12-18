@@ -125,7 +125,7 @@ jobs:
             python -B scripts/update_signing_smoke.py packages/*-linux-x86_64.AppImage
           fi
       - uses: actions/upload-artifact@v6
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: AEGIS-${{ runner.os }}
           path: packages/*
