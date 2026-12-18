@@ -15,6 +15,10 @@ on:
       - 'index.html'
       - '.github/workflows/desktop.yml'
       - 'RELEASE.md'
+concurrency:
+  # Supersede stale automatic runs, but isolate intentional manual packaging runs.
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.event_name }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 permissions:
   contents: read
 jobs:
