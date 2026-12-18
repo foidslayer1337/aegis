@@ -1,9 +1,8 @@
-## AEGIS 0.10.0 · Compare reporting periods
+## AEGIS 0.11.0 · IP Intelligence
 
-- **Raporty / Reports → Porównaj z poprzednim / Compare with preceding** compares the selected period with the immediately preceding 1, 7 or 30 local calendar days.
-- View received and sent bytes, traffic per observed hour, mean CPU/RAM/GPU and observed peak TCP count for each period. Sample counts and coverage are shown separately. Missing measurements stay blank and do not produce a difference.
-- **CSV obu okresów / CSV for both periods** exports aggregate rows for both windows. The first column identifies `current` or `previous`. Single-period PDF, CSV and JSON exports continue to use the selected period.
-- AEGIS uses the data already saved locally. Short retention or monitoring gaps can leave the preceding period empty.
+- Open **Sprawdź IP / IP Intelligence** and enter an IPv4 or IPv6 address. You can also inspect a remote endpoint from **Connections** or the live **Connection Map**.
+- See the address scope, DB-IP country attribution, autonomous system number and the available operator name from the bundled IPtoASN snapshot. The lookup works offline and stays in the current view.
+- The displayed country and operator describe bundled attribution. VPNs, cloud services and shared addresses can affect the result. The preview covers country and ASN lookup.
 
 ### Installation
 

@@ -31,3 +31,4 @@
   .areas button{padding:9px 5px}
   .atlasRows td,.atlasRows th{padding:12px 7px;white-space:normal}
 }
+.atlasEndpoint { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }

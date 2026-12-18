@@ -9,7 +9,7 @@ import './activity.css'
 import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { invoke } from '@tauri-apps/api/core'
-import { BrainCircuit, Earth, Activity, FileChartColumn, Bell, Radar, ShieldCheck, Stethoscope, ChevronRight, CircleAlert, Columns3, Download, History, LayoutGrid, LoaderCircle, LockKeyhole, Monitor, Network, Pause, Play, RotateCw, Settings2, Waypoints, X, Terminal } from 'lucide-react'
+import { BrainCircuit, Earth, Activity, FileChartColumn, Bell, Radar, ShieldCheck, Stethoscope, ChevronRight, CircleAlert, Columns3, Download, History, LayoutGrid, LoaderCircle, LockKeyhole, Monitor, Network, Pause, Play, RotateCw, ScanSearch, Settings2, Waypoints, X, Terminal } from 'lucide-react'
 import mark from '../assets/mark.svg'
 import { useMonitor } from './useMonitor'
 import { validSettings, selectRate, type Point, speed } from './model'
@@ -26,6 +26,7 @@ import './protection.css'
 import { Notices, Pulse, useNotices } from './Notices'
 import './alerts.css'
 import { Reports } from './Reports'
+import { IpIntelligence } from './IpIntelligence'
 import './reports.css'
 import './console.css'
 
@@ -39,6 +40,7 @@ const pages=[
   ['network',Activity,'Ruch sieciowy','Live traffic'],
   ['connections',Waypoints,'Połączenia','Connections'],
   ['map',Earth,'Mapa połączeń','Connection map'],
+  ['ip',ScanSearch,'Sprawdź IP','IP Intelligence'],
   ['devices',Radar,'Urządzenia','Devices'],
   ['diagnostics',Stethoscope,'Diagnostyka','Diagnostics'],
   ['protection',ShieldCheck,'Ochrona','Protection'],
@@ -186,7 +188,7 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
   const term=search.trim().toLowerCase()
   const aliases:Record<Page,string>={
     dashboard:'overview dashboard',system:'processes procesy cpu ram pid',network:'rx tx bandwidth transfer',
-    connections:'tcp udp sockets gniazda',map:'ip country geo mapa',devices:'lan radar topology topologia',
+    connections:'tcp udp sockets gniazda',map:'ip country geo mapa',ip:'adres operator asn lookup',devices:'lan radar topology topologia',
     diagnostics:'routes gateway brama',protection:'audit audyt firewall secure boot',
     events:'alerts alerty log journal',history:'time machine historia',reports:'pdf csv json eksport',
     analyst:'ollama ai lokalny model',settings:'settings preferencje ustawienia'
@@ -220,8 +222,10 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
   const status=error?t('Błąd odczytu','Read error'):paused?t('Pauza','Paused'):s?t('Na żywo','Live'):t('Łączenie','Starting')
   return <div id="shell" className={cfg.color+(eco?' eco':'')+(cfg.quiet||eco?' quiet':'')+(compact?' compact':'')}>
     <aside><div className="brand"><img src={mark} alt=""/><span>AEGIS</span></div>
-      <nav aria-label={t('Widoki AEGIS','AEGIS views')}>{pages.map(([id,Icon,pl,en],i)=><div key={id}>
-        {(i===0||i===2||i===7)&&<small>{[t('Monitor','Monitor'),t('Sieć','Network'),t('Narzędzia','Tools')][i===7?2:i/2]}</small>}
+      <nav aria-label={t('Widoki AEGIS','AEGIS views')}>{pages.map(([id,Icon,pl,en])=><div key={id} data-nav-group={id==='network'||id==='protection'?'start':undefined}>
+        {id==='dashboard'&&<small>Monitor</small>}
+        {id==='network'&&<small>{t('Sieć','Network')}</small>}
+        {id==='protection'&&<small>{t('Narzędzia','Tools')}</small>}
         <button data-nav={id} title={t(pl,en)} aria-label={t(pl,en)} aria-current={page===id?'page':undefined} onClick={()=>go(id)}><Icon/><span>{t(pl,en)}</span></button>
       </div>)}</nav>
       <div className="local"><LockKeyhole/><div><b>{t('Tryb lokalny','Local mode')}</b><p>AEGIS · {version}</p></div></div>
@@ -246,9 +250,9 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
           {s&&(page==='system'||page==='connections'||page==='map')&&
             <span className="os">{t('Odczyt procesów i TCP','Process and TCP snapshot')} · {clock(s.inventory_at)}</span>}
         </div>
-        {error&&<div className="warning" role="alert"><CircleAlert/><div>{t('Odczyt przerwany. ','Sampling interrupted. ')}{error}</div><button onClick={()=>{setPaused(false);retryNow()}}><RotateCw/>{t('Ponów','Retry')}</button></div>}
-        {s?.errors.length?<div className="warning"><CircleAlert/><div><button onClick={()=>setDetail(v=>!v)}>{t('Część danych jest niedostępna','Some data is unavailable')} ({s.errors.length}) · {detail?t('Ukryj','Hide'):t('Szczegóły','Details')}</button>{detail&&s.errors.map((e,i)=><p key={i}>{e}</p>)}</div></div>:null}
-        {!s&&!error&&<div className="empty"><LoaderCircle className="spin"/> {t('Odczyt liczników systemowych…','Reading system counters…')}</div>}
+        {page!=='ip'&&error&&<div className="warning" role="alert"><CircleAlert/><div>{t('Odczyt przerwany. ','Sampling interrupted. ')}{error}</div><button onClick={()=>{setPaused(false);retryNow()}}><RotateCw/>{t('Ponów','Retry')}</button></div>}
+        {page!=='ip'&&s?.errors.length?<div className="warning"><CircleAlert/><div><button onClick={()=>setDetail(v=>!v)}>{t('Część danych jest niedostępna','Some data is unavailable')} ({s.errors.length}) · {detail?t('Ukryj','Hide'):t('Szczegóły','Details')}</button>{detail&&s.errors.map((e,i)=><p key={i}>{e}</p>)}</div></div>:null}
+        {page!=='ip'&&!s&&!error&&<div className="empty"><LoaderCircle className="spin"/> {t('Odczyt liczników systemowych…','Reading system counters…')}</div>}
         {s&&series.length>0&&<>
           {(page==='dashboard'||page==='system')&&<Metrics s={s} data={data} t={t} eco={eco}/>}
           {page==='dashboard'&&<>
@@ -263,7 +267,7 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
             <p className="hint"><Network/>{t('RX i TX to liczniki systemowe. Suma kart może dwukrotnie uwzględniać ruch przez VPN. CSV obejmuje widoczny zakres.','RX and TX are system counters. Adapter totals can double-count VPN traffic. CSV includes the visible range.')}</p>
             <Adapters s={s} t={t} choose={choose}/>
           </>}
-          {page==='connections'&&<Connections s={s} t={t} query={query} setQuery={setQuery}/>}
+          {page==='connections'&&<Connections s={s} t={t} query={query} setQuery={setQuery} go={go}/>}
           {page==='map'&&<Suspense fallback={<section className="card"><LoaderCircle/></section>}><LiveMap s={s} t={t} go={go}/></Suspense>}
           {page==='devices'&&<>
             {!profiles&&<div className="warning" role="alert">{t('Nie udało się odczytać oznaczeń. Zapis zablokowany.','Unreadable labels. Saving disabled.')}
@@ -280,6 +284,7 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
           {page==='reports'&&<Reports t={t} days={days} go={go} notify={notify} at={s.point.at}/>}
 
         </>}
+        {page==='ip'&&<IpIntelligence key={query} initial={query} t={t}/>}
         {page==='protection'&&<Protection reading={audit} t={t} go={go} notify={notify}/>}
         {page==='analyst'&&<Suspense fallback={<section className="card"><LoaderCircle/></section>}><Analyst audit={audit.data} s={s} t={t}/></Suspense>}
         {page==='settings'&&<>

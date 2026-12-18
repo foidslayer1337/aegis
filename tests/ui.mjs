@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 const data=JSON.parse(await readFile('measured.json','utf8'))
 assert(data.lan.neighbors_ok && data.lan.routes_ok)
 const countries=JSON.parse(await readFile('countries.local.json','utf8'))
+const ipLookups=JSON.parse(await readFile('ip-lookups.local.json','utf8'))
 const context=JSON.parse(await readFile('activity.local.json','utf8'))
 assert.equal(context.at,data.point.at)
 const checks=JSON.parse(await readFile('checks.local.json','utf8'))
@@ -21,7 +22,7 @@ try {
   const page=await browser.newPage({viewport:{width:1280,height:840}})
   const errors=[]
   page.on('pageerror',err=>errors.push(String(err)))
-  await page.addInitScript(({sample,checks,historyRows,context,countries})=>{
+  await page.addInitScript(({sample,checks,historyRows,context,countries,ipLookups})=>{
     window.calls=[]
     window.__TAURI_INTERNALS__={invoke:async(command,args)=>{
       window.calls.push(command)
@@ -41,6 +42,11 @@ try {
         return 'Fixture response. No model used by this UI test.'
       }
       if(command==='locate')return Object.fromEntries(args.remotes.map(r=>[r,countries[r]??'unknown']))
+      if(command==='inspect_ip'){
+        const answer=ipLookups[args.input]
+        if(answer?.Ok)return answer.Ok
+        throw answer?.Err??'missing test result'
+      }
       if(command==='smoke_ticks')return null
       if(command==='start_eco')return false
       if(command==='notify_local') { if(args.test!==true)throw Error('Unexpected alert'); return }
@@ -87,7 +93,7 @@ try {
       if(command==='rendered')return
       throw Error('Unexpected command '+command)
     }}
-  },{sample:data,checks,historyRows,context,countries})
+  },{sample:data,checks,historyRows,context,countries,ipLookups})
   await page.goto('http://127.0.0.1:4191')
   await page.locator('.metrics').waitFor({timeout:8000})
   assert.equal(await page.locator('.metric').count(),4)
@@ -97,7 +103,7 @@ try {
   const go=async name=>page.locator('[data-nav="'+name+'"]').click()
   for (const width of [1280,820]) {
     await page.setViewportSize({width,height:800})
-    for(const name of ['dashboard','system','network','connections','map','devices','diagnostics','protection','events','history','reports','analyst','settings']) {
+    for(const name of ['dashboard','system','network','connections','map','ip','devices','diagnostics','protection','events','history','reports','analyst','settings']) {
       await go(name)
       await page.locator('article .card').first().waitFor({timeout:4000})
       assert(await page.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth+1),name+' overflow at '+width)
@@ -113,6 +119,40 @@ try {
           await page.locator('.analystAnswer').waitFor({timeout:4000})
           assert.deepEqual(await page.evaluate(()=>window.analyst.evidence),proposed)
         }
+      }
+      if((name==='connections'||name==='map')&&width===1280){
+        if(name==='map')await page.locator('.world').waitFor({timeout:4000})
+        const link=page.locator('[data-inspect-ip]').first()
+        if(await link.count()){
+          const endpoint=(await link.getAttribute('aria-label')).slice('Sprawdź IP '.length)
+          await link.click()
+          await page.getByLabel('Adres IP').waitFor({timeout:4000})
+          assert.equal(await page.getByLabel('Adres IP').inputValue(),endpoint)
+          await page.locator('.ipResult').waitFor({timeout:4000})
+          assert.match(await page.locator('.ipResult h3').textContent(),/IPv[46]/)
+          await go(name)
+        }
+      }
+      if(name==='ip'){
+        const input=page.getByLabel('Adres IP')
+        const requests=await page.evaluate(()=>window.calls.filter(value=>value==='inspect_ip').length)
+        await input.fill('1.1.1.1')
+        assert.equal(await page.evaluate(()=>window.calls.filter(value=>value==='inspect_ip').length),requests)
+        await input.press('Enter')
+        await page.getByText('AS13335',{exact:true}).waitFor({timeout:4000})
+        assert.match(await page.locator('.ipResult').textContent(),/CLOUDFLARE/)
+        await input.fill('2606:4700:4700::1111')
+        await input.press('Enter')
+        await page.getByText('IPv6',{exact:true}).waitFor({timeout:4000})
+        await input.fill('192.168.1.1')
+        await input.press('Enter')
+        await page.getByText('Prywatne i współdzielone',{exact:true}).waitFor({timeout:4000})
+        assert.equal(await page.locator('.ipResult dd').last().textContent(),'—')
+        await input.fill('example.test')
+        await input.press('Enter')
+        await page.getByRole('alert').getByText('Wpisz poprawny adres IPv4 lub IPv6.').waitFor({timeout:4000})
+        assert.equal(await page.locator('.ipResult').count(),0)
+        assert(await page.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
       }
       if(name==='map'){
         await page.locator('.world').waitFor({timeout:4000})
@@ -357,7 +397,7 @@ try {
   assert.equal(await comparison.count(),1)
   assert.match(await comparison.textContent(),/No reading/)
   assert.deepEqual(errors,[])
-  console.log('UI: real runner snapshot, 13 pages, keyboard palette and persisted density, local event archive opt-in, filters, CSV, history correlation and deletion, local analyst bridge, settings round trip, audit export and comparison, adapter topology, live and historic country map, opt-in and delete, observed minute details, 3 report exports, comparison day range, raw and normalized differences and comparison CSV, history hour, notification controls, thresholds, checks, DNS, tray setting, ECO, pause, search, translation and two widths passed. Grouped devices:',devices,'routes:',data.lan.routes.length)
+  console.log('UI: 14 pages at two widths, IP Intelligence, keyboard palette, density, archive, analyst, settings backup, audit, topology, live and historic maps, history, reports, notifications, checks, DNS, tray, Eco and pause passed. Grouped devices:',devices,'routes:',data.lan.routes.length)
 } finally {
   await browser.close()
   server.httpServer.close()

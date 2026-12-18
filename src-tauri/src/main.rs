@@ -363,6 +363,11 @@ fn locate(remotes:Vec<String>)->Answer<std::collections::BTreeMap<String,&'stati
     aegis::geo::lookup(remotes)
 }
 
+#[tauri::command]
+fn inspect_ip(input: String) -> Answer<aegis::geo::IpInfo> {
+    aegis::geo::inspect(&input).map_err(str::to_owned)
+}
+
 // Write only application-defined files under the OS Downloads folder.
 async fn download(app: tauri::AppHandle, name: String, bytes: Vec<u8>) -> Answer<String> {
     let path=app.path().download_dir().map_err(|e|e.to_string())?.join(name);
@@ -414,7 +419,7 @@ fn main() {
             app.manage(worker(app.path().app_local_data_dir().map_err(|e|e.to_string()))?);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![smoke_ticks,clear_checks,export_audit,export_settings,analyst_models,analyst_explain,locate,poll,history,read_event_archive,export_event_archive,set_event_archive,record_event_archive,report,export_report,compare_reports,export_comparison,context_usage,set_context,read_context,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
+        .invoke_handler(tauri::generate_handler![smoke_ticks,clear_checks,export_audit,export_settings,analyst_models,analyst_explain,locate,inspect_ip,poll,history,read_event_archive,export_event_archive,set_event_archive,record_event_archive,report,export_report,compare_reports,export_comparison,context_usage,set_context,read_context,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
         .run(tauri::generate_context!())
         .expect("AEGIS desktop initialization failed");
 }

@@ -83,6 +83,8 @@ Minute details use separate consent, a 24 KiB row bound and a strict 24-hour rea
 
 A build-time script validates the upstream CSV checksum, row count, country code syntax and strictly sorted non-overlapping ranges for IPv4 and IPv6. Rust performs a binary search on packed intervals in the executable. Region classification distinguishes local, private, special and unknown endpoints. The desktop map uses the 1:110m Natural Earth projection and country label positions. It is loaded when requested.
 
+IP Intelligence shares the country lookup and range classifications with the map. An independent build-time conversion packs the June 2026 IPtoASN snapshot pinned by the npm lockfile. IPv4 and IPv6 intervals point to deduplicated AS records, so the lookup reads a range and one record from application data. The IPC command accepts a single IP literal or socket endpoint. Results stay in the view for the current visit. The feature makes no network requests and writes no lookup history. Country and AS attribution can be stale and describe independent dataset snapshots. Geography, ownership of a specific machine and reputation require other evidence.
+
 The adapter tree joins current OS route and neighbor observations by interface and exact gateway address. A route can have no next hop or no unique matching neighbor. Lines stand for adapter membership. Traffic totals stay separate from country and topology counts.
 
 ## Explicit local Ollama requests

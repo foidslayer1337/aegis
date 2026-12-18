@@ -17,5 +17,7 @@ report.local.*
 activity.local.json
 
 /src-tauri/countries.bin
+/src-tauri/asn.bin
 /countries.local.json
+/ip-lookups.local.json
 audit.local.*

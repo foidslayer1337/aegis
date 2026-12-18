@@ -12,7 +12,7 @@ The owner has opted into publishing future AEGIS previews after successful tests
 
 ## Signed update rehearsal
 
-Desktop CI exercises the Tauri signing format on copies of the Windows x64 NSIS setup and Linux x86_64 AppImage, under their final asset names. Each job creates disposable keys in a temporary directory, signs the copy with the build version, and verifies the signed bytes, version, and filename. The test rejects a missing signature, a changed package, rewritten signature metadata, a different public key, and mismatched version or filename. The temporary directory is removed at exit. Only standard packages are eligible for the existing manual artifact upload.
+Desktop CI exercises the Tauri signing format on copies of the Windows x64 NSIS setup and Linux x86_64 AppImage, under their final asset names. Each job creates disposable keys in a temporary directory, signs the copy with the build version, and verifies the signed bytes, version, and filename. The test rejects a missing signature, a changed package, rewritten signature metadata, a different public key, and mismatched version or filename. The temporary directory is removed at exit. Successful manual runs and same-repository pull requests upload standard packages with their SHA-256 files as private Actions artifacts for ten days.
 
 Run the rehearsal locally after building a package. Use the actual path to your package.
 
