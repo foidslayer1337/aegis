@@ -111,6 +111,14 @@ jobs:
       - name: Hash packages
         shell: bash
         run: cd packages && sha256sum AEGIS-*
+      - name: Rehearse signed update verification
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            python -B scripts/update_signing_smoke.py packages/*-windows-x64-setup.exe
+          else
+            python -B scripts/update_signing_smoke.py packages/*-linux-x86_64.AppImage
+          fi
       - uses: actions/upload-artifact@v6
         if: github.event_name == 'workflow_dispatch'
         with:
