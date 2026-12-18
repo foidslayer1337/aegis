@@ -8,7 +8,7 @@
 
 A local-first desktop monitor for Windows 11 and Linux. Follow a burst of network traffic, identify applications holding TCP connections, review devices your OS has encountered, and inspect system load without sending your activity to a service.
 
-[Download 0.10.0](https://github.com/foidslayer1337/aegis/releases/tag/v0.10.0) · [Raport po polsku](docs/REPORT-0.10.0.pl.md) · [Install and build](docs/installation.md) · [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Changes](CHANGELOG.md)
+[Download 0.11.0](https://github.com/foidslayer1337/aegis/releases/tag/v0.11.0) · [Raport po polsku](docs/REPORT-0.11.0.pl.md) · [Install and build](docs/installation.md) · [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Changes](CHANGELOG.md)
 
 [Android companion preview](https://github.com/foidslayer1337/aegis/releases/tag/companion-v0.1.0) opens exported activity and audit JSON offline. See [Android verification](docs/companion.md).
 
@@ -22,7 +22,7 @@ A local-first desktop monitor for Windows 11 and Linux. Follow a burst of networ
 | Connections | Filter local TCP and UDP sockets by address, name, PID, protocol or state. Type `pid:123` to match one PID or `ip:192.0.2.1` for an exact local or remote IP. |
 | Devices | Explore a passive neighbor radar, filter by adapter or status and give a device a local alias or trust label. Select an address for matching sockets. |
 | Connection map | Filter observed TCP connections by IP family, country or application. Country lookups use a bundled offline index. |
-| IP Intelligence | Look up an IPv4 or IPv6 address, or open a remote endpoint from Connections or the map. The current source build shows address scope, country, ASN and the AS organization offline. |
+| IP Intelligence | Look up an IPv4 or IPv6 address, or open a remote endpoint from Connections or the map. See address scope, country, ASN and the AS organization offline. |
 | Diagnostics | Review adapter addresses and default routes with guidance for configuration issues. Read configured DNS addresses on demand and compare two readings. |
 | Protection | Run six read-only platform checks and see the evidence, number of verified settings and review guidance. Compare the last two audits in the current window. |
 | Events | Review this session or opt into a local archive with daily filters, hour navigation and CSV. |
@@ -52,7 +52,7 @@ Use **Zdarzenia → Ustaw alerty** to opt into desktop notifications. Choose eve
 
 Optional CPU, RAM, download and upload limits create a log entry after three consecutive qualifying readings. A sustained episode triggers once and rearms below 90% of the limit. Recording thresholds and sending desktop messages are independent. Events remain local and unverified by external services.
 
-Start with `--eco` to try Eco for one session without changing the saved preference. The [stage report](docs/REPORT-0.10.0.pl.md) compares both profiles in short native launch tests.
+Start with `--eco` to try Eco for one session without changing the saved preference. The [stage report](docs/REPORT-0.11.0.pl.md) compares both profiles in short native launch tests.
 
 ## Measurement boundaries
 
@@ -102,7 +102,7 @@ npm run tauri -- dev
 
 [Verification guide](docs/verification.md) · [Private release process](docs/releases.md) · [Desktop pipeline](https://github.com/foidslayer1337/aegis/actions/workflows/desktop.yml)
 
-The [release report](docs/REPORT-0.10.0.pl.md) includes measurements from two virtual machines. The app exceeded its memory target, and Linux CPU use under Xvfb needs further work.
+The [release report](docs/REPORT-0.11.0.pl.md) includes measurements from two virtual machines. The app exceeded its memory target, and Linux CPU use under Xvfb needs further work.
 
 Private development preview. No redistribution license is granted for the application. Third-party dependencies retain their respective licenses.
 

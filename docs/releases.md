@@ -17,13 +17,13 @@ Desktop CI exercises the Tauri signing format on copies of the Windows x64 NSIS 
 Run the rehearsal locally after building a package. Use the actual path to your package.
 
 ```sh
-python scripts/update_signing_smoke.py path/to/AEGIS-0.10.0-linux-x86_64.AppImage
+python scripts/update_signing_smoke.py path/to/AEGIS-0.11.0-linux-x86_64.AppImage
 ```
 
 The verifier can also check an artifact with a detached Tauri `.sig` at the adjacent path. Provide the expected version and the Tauri public verification key through a trusted channel independent of the package download.
 
 ```sh
-cargo run --release --locked --manifest-path scripts/update-verify/Cargo.toml -- 0.10.0 trusted.key.pub path/to/AEGIS-0.10.0-linux-x86_64.AppImage
+cargo run --release --locked --manifest-path scripts/update-verify/Cargo.toml -- 0.11.0 trusted.key.pub path/to/AEGIS-0.11.0-linux-x86_64.AppImage
 ```
 
 Keep the signed filename when moving or downloading the package. This workflow checks package authenticity against the supplied key. It uses no production keys and publishes no signing metadata. Signed installation inside AEGIS still requires an owner-managed key and documented rotation, authenticated delivery of the version feed and packages for the private repository, and upgrade tests on Windows and Linux. RPM and portable distributions continue through their existing installation paths. Native OS signing for Windows installers is a separate release requirement.

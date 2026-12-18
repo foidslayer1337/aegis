@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.11.0 · IP Intelligence preview
+## 0.11.0 · 2026-12-18 · IP Intelligence preview
 
 - Added offline IPv4 and IPv6 lookup by address or endpoint, with network scope, country, ASN and organization.
 - Added shortcuts from the live Connections table and Connection Map. Bundled lookups remain available while monitoring is paused.
