@@ -8,7 +8,7 @@
 
 A local-first desktop monitor for Windows 11 and Linux. Follow a burst of network traffic, identify applications holding TCP connections, review devices your OS has encountered, and inspect system load without sending your activity to a service.
 
-[Download 0.11.0](https://github.com/foidslayer1337/aegis/releases/tag/v0.11.0) · [Raport po polsku](docs/REPORT-0.11.0.pl.md) · [Install and build](docs/installation.md) · [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Changes](CHANGELOG.md)
+[Download 0.12.0](https://github.com/foidslayer1337/aegis/releases/tag/v0.12.0) · [Raport po polsku](docs/REPORT-0.12.0.pl.md) · [Install and build](docs/installation.md) · [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Changes](CHANGELOG.md)
 
 [Android companion preview](https://github.com/foidslayer1337/aegis/releases/tag/companion-v0.1.0) opens exported activity and audit JSON offline. See [Android verification](docs/companion.md).
 
@@ -52,7 +52,7 @@ Use **Zdarzenia → Ustaw alerty** to opt into desktop notifications. Choose eve
 
 Optional CPU, RAM, download and upload limits create a log entry after three consecutive qualifying readings. A sustained episode triggers once and rearms below 90% of the limit. Recording thresholds and sending desktop messages are independent. Events remain local and unverified by external services.
 
-Start with `--eco` to try Eco for one session without changing the saved preference. The [stage report](docs/REPORT-0.11.0.pl.md) compares both profiles in short native launch tests.
+Start with `--eco` to try Eco for one session without changing the saved preference. The [stage report](docs/REPORT-0.12.0.pl.md) compares both profiles in short native launch tests.
 
 ## Measurement boundaries
 
@@ -102,7 +102,7 @@ npm run tauri -- dev
 
 [Verification guide](docs/verification.md) · [Private release process](docs/releases.md) · [Desktop pipeline](https://github.com/foidslayer1337/aegis/actions/workflows/desktop.yml)
 
-The [release report](docs/REPORT-0.11.0.pl.md) includes measurements from two virtual machines. The app exceeded its memory target, and Linux CPU use under Xvfb needs further work.
+The [release report](docs/REPORT-0.12.0.pl.md) includes measurements from two virtual machines. The app exceeded its memory target, and Linux CPU use under Xvfb needs further work.
 
 Private development preview. No redistribution license is granted for the application. Third-party dependencies retain their respective licenses.
 

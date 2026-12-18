@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.12.0 · TCP observation time
+## 0.12.0 · 2026-12-18 · TCP observation time
 
 - Added observation time for established TCP rows in Connections.
 - Measured fresh socket inventories with the native monotonic clock and reset the measurement across sampling gaps, restarts and partial TCP reports.
