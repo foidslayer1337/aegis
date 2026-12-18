@@ -9,3 +9,21 @@ The owner has opted into publishing future AEGIS previews after successful tests
 3. Attach packages to a draft only after the respective platform passes. Compare local SHA-256 digests with GitHub’s upload results. Require four nonempty packages and verify the checksum file before publishing.
 4. Publish as a prerelease on the tested SHA and verify the tag, download names and previous releases. Retire the version-specific release workflow and record results in the stage report. Keep the standard Desktop workflow read-only.
 5. If any gate fails, investigate before publishing. Report the outstanding issue, preserve the previous release and repeat tests for any changed source.
+
+## Signed update rehearsal
+
+Desktop CI exercises the Tauri signing format on copies of the Windows x64 NSIS setup and Linux x86_64 AppImage, under their final asset names. Each job creates disposable keys in a temporary directory, signs the copy with the build version, and verifies the signed bytes, version, and filename. The test rejects a missing signature, a changed package, rewritten signature metadata, a different public key, and mismatched version or filename. The temporary directory is removed at exit. Only standard packages are eligible for the existing manual artifact upload.
+
+Run the rehearsal locally after building a package. Use the actual path to your package.
+
+```sh
+python scripts/update_signing_smoke.py path/to/AEGIS-0.10.0-linux-x86_64.AppImage
+```
+
+The verifier can also check an artifact with a detached Tauri `.sig` at the adjacent path. Provide the expected version and the Tauri public verification key through a trusted channel independent of the package download.
+
+```sh
+cargo run --release --locked --manifest-path scripts/update-verify/Cargo.toml -- 0.10.0 trusted.key.pub path/to/AEGIS-0.10.0-linux-x86_64.AppImage
+```
+
+Keep the signed filename when moving or downloading the package. This workflow checks package authenticity against the supplied key. It uses no production keys and publishes no signing metadata. Signed installation inside AEGIS still requires an owner-managed key and documented rotation, authenticated delivery of the version feed and packages for the private repository, and upgrade tests on Windows and Linux. RPM and portable distributions continue through their existing installation paths. Native OS signing for Windows installers is a separate release requirement.
