@@ -1,8 +1,8 @@
-## AEGIS 0.11.0 · IP Intelligence
+## AEGIS 0.12.0 · TCP observation time
 
-- Open **Sprawdź IP / IP Intelligence** and enter an IPv4 or IPv6 address. You can also inspect a remote endpoint from **Connections** or the live **Connection Map**.
-- See the address scope, DB-IP country attribution, autonomous system number and the available operator name from the bundled IPtoASN snapshot. The lookup works offline and stays in the current view.
-- The displayed country and operator describe bundled attribution. VPNs, cloud services and shared addresses can affect the result. The preview covers country and ASN lookup.
+- Open **Połączenia / Connections** and check **Czas obserwacji / Observed for** on an established TCP row.
+- AEGIS measures the time between the first and latest matching observations. Resuming the monitor, a partial TCP read or a long gap starts a new measurement. Eco retains the latest duration until the next socket inventory.
+- A reconnect between samples can go undetected when the observable socket identity is reused. Observation times stay in the live view during the current session.
 
 ### Installation
 

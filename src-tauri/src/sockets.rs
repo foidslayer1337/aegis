@@ -1,5 +1,8 @@
 use serde::Serialize;
 
+mod observation;
+pub(crate) use observation::TcpObservation;
+
 #[derive(Clone, Debug, Serialize)]
 pub struct Socket {
     pub protocol: &'static str,
@@ -7,12 +10,24 @@ pub struct Socket {
     pub remote: Option<String>,
     pub state: &'static str,
     pub pid: Option<u32>,
+    #[serde(skip)]
+    pub(crate) inode: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub observed_ms: Option<u64>,
 }
 
 #[derive(Default, Debug)]
 pub struct Tables {
     pub sockets: Vec<Socket>,
     pub errors: Vec<String>,
+}
+
+impl Tables {
+    pub fn tcp_complete(&self) -> bool {
+        !self.errors.iter().any(|error| {
+            error.get(..3).is_some_and(|prefix| prefix.eq_ignore_ascii_case("tcp"))
+        })
+    }
 }
 
 #[cfg(windows)]

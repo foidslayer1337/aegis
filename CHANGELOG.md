@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0 · TCP observation time
+
+- Added observation time for established TCP rows in Connections.
+- Measured fresh socket inventories with the native monotonic clock and reset the measurement across sampling gaps, restarts and partial TCP reports.
+
 ## 0.11.0 · 2026-12-18 · IP Intelligence preview
 
 - Added offline IPv4 and IPv6 lookup by address or endpoint, with network scope, country, ASN and organization.

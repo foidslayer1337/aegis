@@ -77,6 +77,7 @@ pub struct Collector {
     os:String,
     last:Option<Instant>,
     inventory:Option<Inventory>,
+    tcp_observation:sockets::TcpObservation,
 }
 
 impl Collector {
@@ -90,7 +91,7 @@ impl Collector {
             sensors:Components::new().map_err(|e|e.to_string()),
             refreshed:None, lan:None, gpu:Gpu::new(),meter:Meter::default(),
             os:System::long_os_version().unwrap_or_else(|_|std::env::consts::OS.to_string()),
-            last:None, inventory:None,
+            last:None, inventory:None,tcp_observation:sockets::TcpObservation::default(),
         })
     }
 
@@ -118,8 +119,12 @@ impl Collector {
                 started:p.start_time(),
             }).collect();
             rows.sort_unstable_by_key(|p|std::cmp::Reverse(p.memory));
-            let tables=sockets::read();
-            self.inventory=Some(Inventory{sampled:start,at:epoch(),processes:rows,tables});
+            let mut tables=sockets::read();
+            let at=epoch();
+            self.tcp_observation.update(&mut tables,Instant::now(),at,reset,|pid|{
+                sys.process(sysinfo::Pid::from_u32(pid)).map(|process|process.start_time()).filter(|at|*at>0)
+            });
+            self.inventory=Some(Inventory{sampled:start,at,processes:rows,tables});
         }
         let inventory=self.inventory.as_ref().expect("inventory refresh");
         let mut errors=vec![];
@@ -168,7 +173,7 @@ impl Collector {
             Err(e)=>errors.push(format!("Sensors: {e}")),
         }
         let tables=&inventory.tables;
-        let established=(!tables.errors.iter().any(|e|e.to_ascii_lowercase().starts_with("tcp")))
+        let established=tables.tcp_complete()
             .then(||tables.sockets.iter().filter(|s|s.state=="ESTABLISHED").count());
         errors.extend(tables.errors.iter().cloned());
         let memory=sys.total_memory();
@@ -197,15 +202,26 @@ impl Collector {
 mod tests {
     use super::*;
     #[test] fn eco_keeps_the_same_inventory_until_a_refresh() {
+        let listener=std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let client=std::net::TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let (_peer,_)=listener.accept().unwrap();
+        let local=client.local_addr().unwrap().to_string();
+        let observed=|sample:&Snapshot| {
+            sample.sockets.iter().find(|socket|socket.local==local && socket.protocol=="TCP")
+                .and_then(|socket|socket.observed_ms)
+        };
         let mut collector=Collector::new().unwrap();
         let a=collector.sample_with_profile(false,true);
+        assert_eq!(observed(&a),Some(0));
         std::thread::sleep(std::time::Duration::from_millis(300));
         let b=collector.sample_with_profile(false,true);
         assert!(b.point.at > a.point.at);
         assert_eq!(b.inventory_at,a.inventory_at);
+        assert_eq!(observed(&b),observed(&a));
         let c=collector.sample_with_profile(true,true);
         assert!(c.inventory_at > a.inventory_at);
         assert!(c.point.cpu.is_none());
+        assert_eq!(observed(&c),Some(0));
     }
     #[test] fn two_real_samples() {
         let mut collector=Collector::new().unwrap();

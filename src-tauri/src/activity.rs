@@ -146,7 +146,7 @@ mod tests{
         let mut sample=crate::Collector::new().unwrap().sample(false);
         sample.sockets.clear();
         let mut row=crate::sockets::Socket{protocol:"TCP",local:"127.0.0.1:123".into(),
-            remote:Some("192.0.2.1:443".into()),state:"LISTEN",pid:Some(123)};
+            remote:Some("192.0.2.1:443".into()),state:"LISTEN",pid:Some(123),inode:None,observed_ms:None};
         sample.sockets.push(row.clone());
         assert!(capture(&sample).peers.is_empty());
         row.state="ESTABLISHED";

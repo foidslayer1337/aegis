@@ -19,7 +19,7 @@ A local-first desktop monitor for Windows 11 and Linux. Follow a burst of networ
 | Overview | Follow CPU, memory, available GPU counters and established TCP sessions. Select an application to inspect its sockets. |
 | System | Sort processes by CPU, RAM or PID. Review disks, available temperature readings and uptime. Select a process to match its PID in Connections. |
 | Live traffic | Inspect download and upload rates per adapter. Hover the chart to read a sample. Export the visible window as CSV. |
-| Connections | Filter local TCP and UDP sockets by address, name, PID, protocol or state. Type `pid:123` to match one PID or `ip:192.0.2.1` for an exact local or remote IP. |
+| Connections | Filter local TCP and UDP sockets by address, name, PID, protocol or state. View observation time for established TCP. Type `pid:123` to match one PID or `ip:192.0.2.1` for an exact local or remote IP. |
 | Devices | Explore a passive neighbor radar, filter by adapter or status and give a device a local alias or trust label. Select an address for matching sockets. |
 | Connection map | Filter observed TCP connections by IP family, country or application. Country lookups use a bundled offline index. |
 | IP Intelligence | Look up an IPv4 or IPv6 address, or open a remote endpoint from Connections or the map. See address scope, country, ASN and the AS organization offline. |

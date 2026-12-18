@@ -3,6 +3,13 @@ use std::{time::{Duration,Instant},thread::sleep};
 
 fn main() {
     let output=std::env::args().nth(1);
+    // Keep a known TCP connection in the real inventory used by the browser test.
+    let loopback = output.as_ref().map(|_| {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let client = std::net::TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let (server, _) = listener.accept().unwrap();
+        (client, server)
+    });
     let mut collector=Collector::new().expect("collector");
     let mut report_points=Vec::new();
     let mut volume=aegis::reports::Volume::default();
@@ -25,6 +32,11 @@ fn main() {
         }
         if i==10 {
             if let Some(path)=output.as_ref() {
+                let local = loopback.as_ref().unwrap().0.local_addr().unwrap().to_string();
+                let observed = sample.sockets.iter().find(|socket| socket.local == local
+                    && socket.protocol == "TCP" && socket.state == "ESTABLISHED")
+                    .and_then(|socket| socket.observed_ms);
+                assert!(observed.is_some_and(|ms| ms >= 1000), "loopback observation: {observed:?}");
                 let remotes=sample.sockets.iter().filter(|s|s.state=="ESTABLISHED")
                     .filter_map(|s|s.remote.clone()).take(4096).collect();
                 let countries=aegis::geo::lookup(remotes).unwrap();

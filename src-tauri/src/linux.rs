@@ -31,7 +31,8 @@ fn parse(line:&str,tcp:bool)->Option<(u64, Socket)> {
         }
     } else if port==0 {"BOUND"} else {"CONNECTED"};
     Some((inode,Socket{protocol:if tcp {"TCP"}else{"UDP"},local,
-        remote:(port!=0).then_some(remote),state,pid:None}))
+        remote:(port!=0).then_some(remote),state,pid:None,
+        inode:(inode!=0).then_some(inode),observed_ms:None}))
 }
 fn owners()->HashMap<u64,u32> {
     let mut map=HashMap::new();

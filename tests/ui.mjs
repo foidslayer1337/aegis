@@ -4,6 +4,8 @@ import {preview} from 'vite'
 import {readFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 const data=JSON.parse(await readFile('measured.json','utf8'))
+const tracked=data.sockets.find(socket=>socket.observed_ms>=1000)
+assert(tracked)
 assert(data.lan.neighbors_ok && data.lan.routes_ok)
 const countries=JSON.parse(await readFile('countries.local.json','utf8'))
 const ipLookups=JSON.parse(await readFile('ip-lookups.local.json','utf8'))
@@ -223,7 +225,13 @@ try {
         }
       }
       if(name==='connections') {
-        await page.locator('article input[type="search"]').fill('pid:0')
+        const filter=page.locator('article input[type="search"]')
+        await filter.fill('local:'+tracked.local)
+        const duration=page.locator('[data-observed-ms="'+tracked.observed_ms+'"]').first()
+        await duration.waitFor({timeout:4000})
+        assert.match(await duration.textContent(),/\d/)
+        assert.equal(await page.locator('.indicator').textContent(),'Pauza')
+        await filter.fill('pid:0')
         assert.equal(await page.locator('tbody tr').count(),0)
       }
     }

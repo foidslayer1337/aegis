@@ -50,20 +50,20 @@ pub fn read()->Tables {
     add("TCP4",rows(AF_INET,true,|r:MIB_TCPROW_OWNER_PID|Socket{
         protocol:"TCP",local:v4(r.dwLocalAddr,r.dwLocalPort),
         remote:(r.dwState!=2).then(||v4(r.dwRemoteAddr,r.dwRemotePort)),
-        state:state(r.dwState),pid:(r.dwOwningPid!=0).then_some(r.dwOwningPid)
+        state:state(r.dwState),pid:(r.dwOwningPid!=0).then_some(r.dwOwningPid),inode:None,observed_ms:None
     }));
     add("TCP6",rows(AF_INET6,true,|r:MIB_TCP6ROW_OWNER_PID|Socket{
         protocol:"TCP",local:v6(r.ucLocalAddr,r.dwLocalScopeId,r.dwLocalPort),
         remote:(r.dwState!=2).then(||v6(r.ucRemoteAddr,r.dwRemoteScopeId,r.dwRemotePort)),
-        state:state(r.dwState),pid:(r.dwOwningPid!=0).then_some(r.dwOwningPid)
+        state:state(r.dwState),pid:(r.dwOwningPid!=0).then_some(r.dwOwningPid),inode:None,observed_ms:None
     }));
     add("UDP4",rows(AF_INET,false,|r:MIB_UDPROW_OWNER_PID|Socket{
         protocol:"UDP",local:v4(r.dwLocalAddr,r.dwLocalPort),remote:None,
-        state:"BOUND",pid:(r.dwOwningPid!=0).then_some(r.dwOwningPid)
+        state:"BOUND",pid:(r.dwOwningPid!=0).then_some(r.dwOwningPid),inode:None,observed_ms:None
     }));
     add("UDP6",rows(AF_INET6,false,|r:MIB_UDP6ROW_OWNER_PID|Socket{
         protocol:"UDP",local:v6(r.ucLocalAddr,r.dwLocalScopeId,r.dwLocalPort),remote:None,
-        state:"BOUND",pid:(r.dwOwningPid!=0).then_some(r.dwOwningPid)
+        state:"BOUND",pid:(r.dwOwningPid!=0).then_some(r.dwOwningPid),inode:None,observed_ms:None
     }));
     result
 }

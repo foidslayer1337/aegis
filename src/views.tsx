@@ -76,6 +76,15 @@ export function SystemPanel({s,t,go,query,setQuery}:Base&SearchProps&{go:Go}){
   </>
 }
 
+function observationTime(ms:number|undefined) {
+  if(ms===undefined)return '—'
+  const seconds=Math.floor(ms/1000)
+  if(seconds<60)return seconds+' s'
+  const minutes=Math.floor(seconds/60)
+  if(minutes<60)return minutes+' min '+seconds%60+' s'
+  return Math.floor(minutes/60)+' h '+minutes%60+' min'
+}
+
 export function Connections({s,t,query,setQuery,go}:Base&SearchProps&{go:Go}){
   const [kind,setKind]=useState('all')
   const [index,setIndex]=useState(0)
@@ -92,13 +101,15 @@ export function Connections({s,t,query,setQuery,go}:Base&SearchProps&{go:Go}){
     <div className="controls"><Filter query={query} setQuery={q=>{setQuery(q);setIndex(0)}} t={t}/>
       <select aria-label={t('Protokół lub stan','Protocol or state')} value={kind} onChange={e=>{setKind(e.target.value);setIndex(0)}}><option value="all">{t('Wszystkie','All')}</option>{['TCP','UDP','LISTEN','ESTABLISHED'].map(v=><option key={v}>{v}</option>)}</select></div></div>
     <p className="note">{t('LISTEN oznacza lokalny nasłuch. UDP może nie mieć zdalnego adresu. Brak PID wynika m.in. z ograniczeń uprawnień.','LISTEN indicates a local listener. UDP may have no peer. Permissions can limit PID visibility.')}</p>
-    <div className="scroll" tabIndex={0} role="region" aria-label={t('Tabela gniazd','Socket table')}><table><thead><tr>{[t('Proces','Process'),'PID',t('Protokół','Protocol'),t('Lokalny','Local'),t('Zdalny','Remote'),t('Stan','State')].map(h=><th key={h}>{h}</th>)}</tr></thead>
+    <p className="note">{t('Czas obserwacji TCP jest liczony od pierwszej próbki w bieżącym ciągu odczytów. Wznowienie po pauzie zaczyna pomiar od zera.','TCP observation time starts at the first sample in the current run of readings. Resuming after a pause starts a new measurement.')}</p>
+    <div className="scroll" tabIndex={0} role="region" aria-label={t('Tabela gniazd','Socket table')}><table><thead><tr>{[t('Proces','Process'),'PID',t('Protokół','Protocol'),t('Lokalny','Local'),t('Zdalny','Remote'),t('Stan','State'),t('Czas obserwacji','Observed for')].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
     <tbody>{rows.slice(page*50,page*50+50).map((r,i)=>{
       const { remote }=r
       return <tr key={i}><td>{name(r)}</td><td>{r.pid??'—'}</td><td>{r.protocol}</td><td className="mono">{r.local}</td>
         <td className="mono">{remote?<button className="plain" data-inspect-ip title={t('Sprawdź IP','Inspect IP')}
           aria-label={t('Sprawdź IP ','Inspect IP ')+remote} onClick={()=>go('ip',remote)}>{remote} <Open/></button>:'—'}</td>
-        <td><span className={r.state==='ESTABLISHED'?'ok':''}>{r.state}</span></td></tr>
+        <td><span className={r.state==='ESTABLISHED'?'ok':''}>{r.state}</span></td>
+        <td className="mono" data-observed-ms={r.observed_ms}>{observationTime(r.observed_ms)}</td></tr>
     })}</tbody></table></div>
     {!rows.length&&<p className="empty">{t('Brak wyników','No results')}</p>}
     <Pager page={page} setPage={setIndex} total={rows.length}/>

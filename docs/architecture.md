@@ -85,6 +85,8 @@ A build-time script validates the upstream CSV checksum, row count, country code
 
 IP Intelligence shares the country lookup and range classifications with the map. An independent build-time conversion packs the June 2026 IPtoASN snapshot pinned by the npm lockfile. IPv4 and IPv6 intervals point to deduplicated AS records, so the lookup reads a range and one record from application data. The IPC command accepts a single IP literal or socket endpoint. Results stay in the view for the current visit. The feature makes no network requests and writes no lookup history. Country and AS attribution can be stale and describe independent dataset snapshots. Geography, ownership of a specific machine and reputation require other evidence.
 
+The collector measures TCP observation time from the first to the latest matching established row in a continuous series of fresh socket inventories. Matching uses the endpoints, available process identity and the Linux socket inode when available. A missing row, changed identity, incomplete TCP inventory, explicit restart or gap of at least 30 seconds starts a new observation. Cached Eco inventories retain the previous measurement. Reusing the same observable identity between samples can hide a reconnect. The timing stays in the live snapshot and is kept out of stored history and exports.
+
 The adapter tree joins current OS route and neighbor observations by interface and exact gateway address. A route can have no next hop or no unique matching neighbor. Lines stand for adapter membership. Traffic totals stay separate from country and topology counts.
 
 ## Explicit local Ollama requests

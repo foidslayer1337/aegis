@@ -2,7 +2,7 @@ import type { Lan } from './lan'
 export type Maybe = number | null
 export type Point = { at: number; cpu: Maybe; ram: Maybe; gpu: Maybe; down: Maybe; up: Maybe; established: Maybe }
 export type Proc = { pid: number; name: string; started: number; memory: number; cpu: Maybe }
-export type Socket = { protocol: string; local: string; remote: string | null; state: string; pid: Maybe }
+export type Socket = { protocol: string; local: string; remote: string | null; state: string; pid: Maybe; observed_ms?: number }
 export type Adapter = { name: string; ips: string[]; received: number; sent: number; rates: [number,number] | null }
 export type Snapshot = {
   lan:Lan; inventory_at:number; point: Point; os:string; model:string; cores:number; memory:number; used:number; uptime:Maybe

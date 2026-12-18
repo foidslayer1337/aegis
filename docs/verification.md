@@ -89,6 +89,8 @@ Run `npm test` for endpoint grouping, IP family and process filters, map dimensi
 
 IP Intelligence tests also check actual AS numbers for IPv4, IPv6 and mapped IPv6, no public attribution for local or special addresses, and rejection of hostnames and malformed inputs. The browser test uses the Rust lookup fixture for manual inspection while sampling is paused and for deep links when the runner has remote endpoints.
 
+TCP observation tests exercise fresh and repeated samples, gaps, resets, partial TCP data, duplicate rows and reused identity. The collector example holds a real loopback connection during UI fixture generation. Chromium reads the resulting observation time after filtering to that socket at both window widths, with sampling paused.
+
 ## Analyst, audit and backup
 
 The native tests use a loopback fixture to verify result bounds and redirect rejection. The UI test confirms the model list is requested by an explicit action and that the submitted evidence matches its preview. This test substitutes a response for an actual model. The collector produces audit export fixtures from real OS readings. Poppler renders the audit PDF and Python checks outcome and source values against CSV and JSON. Browser coverage includes settings backup export, file selection, preview and restore.
