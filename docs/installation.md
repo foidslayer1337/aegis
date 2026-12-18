@@ -64,6 +64,8 @@ AppImage support can depend on the host's FUSE setup. If the image cannot mount,
 git clone https://github.com/foidslayer1337/aegis.git
 cd aegis
 npm ci
+python scripts/country_db.py
+python scripts/asn_db.py
 npm run icons
 npm test
 npm run build
@@ -85,6 +87,8 @@ npm run tauri -- build --bundles rpm,appimage
 Find the release executable in `src-tauri/target/release/` and packages in its `bundle/` directory. Generated icons come from the versioned SVG. Keep the Cargo and npm lock files under source control.
 
 Before compiling 0.6 or later, run `python scripts/country_db.py` from the project root. It converts the published DB-IP Lite CSV and verifies the upstream SHA-256. The generated index is excluded from Git. A local copy of the matching CSV can be supplied as an argument. Version 0.6 retrieves the upstream checksum during the build. Runtime builds do not need an internet connection to resolve countries.
+
+Run `python scripts/asn_db.py` after installing the locked npm dependencies in source builds with IP Intelligence. It converts the bundled IPv4 and IPv6 CSVs from the pinned IPtoASN package to `src-tauri/asn.bin` without fetching another file. Re-run it when changing the pinned dataset.
 
 ### Optional Ollama setup
 

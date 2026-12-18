@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.0 · IP Intelligence preview
+
+- Added offline IPv4 and IPv6 lookup by address or endpoint, with network scope, country, ASN and organization.
+- Added shortcuts from the live Connections table and Connection Map. Bundled lookups remain available while monitoring is paused.
+
 ## 0.10.0 · 2026-12-17 · Compare reporting periods
 
 - Added comparison for adjacent 1, 7 and 30-day local calendar windows.

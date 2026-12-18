@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Frontend unit tests | Byte formatting, zero values, graph gaps, socket grouping, settings validation, adapter isolation, date boundaries, dual-stack grouping, missing tables, session changes, label validation, exact address filters, grouping, alert categories, thresholds, quiet hours, Eco cadence, coverage and DNS comparison | Pure calculations only |
 | Rust library tests | Real CPU, RAM, interface deltas, socket ownership on a test loopback pair, UDP binding, counter resets, SQLite retention, native route/neighbor reads and manual check results against a real host | Each platform runs only its own native tests |
-| UI integration | The production bundle renders a real Linux runner snapshot, all thirteen views fit at 1280 and 820 px, route and radar counts match, manual check and DNS controls, Eco, tray preference, pause, filters, search and translation respond, and a label survives reload and can be forgotten when devices are present | The test uses a fixed local IPC response and Chromium |
+| UI integration | The production bundle renders a real Linux runner snapshot, all fourteen views fit at 1280 and 820 px, route and radar counts match, manual check and DNS controls, Eco, tray preference, pause, filters, search and translation respond, and a label survives reload and can be forgotten when devices are present | The test uses a fixed local IPC response and Chromium |
 | Desktop smoke test | The built app launches and its webview receives and renders actual OS measurements over IPC for sixteen default ticks and eight Eco ticks, then the native test creates, updates and hides the tray icon | Windows runner and Linux Xvfb only |
 | Packaging | Required file patterns exist and the release stage sees four build artifacts | Neither installer execution nor driver compatibility is covered |
 
@@ -14,6 +14,8 @@ Run the commands below from the repository root after installing the [prerequisi
 
 ```sh
 npm ci
+python scripts/country_db.py
+python scripts/asn_db.py
 npm run icons
 npm test
 npm run build
@@ -21,7 +23,7 @@ cargo test --release --locked --manifest-path src-tauri/Cargo.toml --lib
 cargo run --release --locked --manifest-path src-tauri/Cargo.toml --example measure
 ```
 
-The example measures ten two-second intervals after initialization. For the browser integration test, pass `-- measured.json` after the measurement command. This writes a real snapshot to `measured.json` and local protection and DNS results to `checks.local.json`. Both files contain potentially identifying information. Use an isolated machine and keep both files out of Git. Install Chromium with `npx playwright install chromium` and run `node tests/ui.mjs`.
+The example measures ten two-second intervals after initialization. For the browser integration test, pass `-- measured.json` after the measurement command. The generated fixtures include a real snapshot, local protection and DNS results, and resolved IP addresses. These files can contain identifying information. Use an isolated machine and keep the fixtures out of Git. Install Chromium with `npx playwright install chromium` and run `node tests/ui.mjs`.
 
 After packaging, install psutil in an isolated Python environment and run `python scripts/desktop_smoke.py`. The test passes a flag to the child process. The script runs the default and temporary Eco profiles, in sequence. The UI requests exit after sixteen default or eight Eco frames on the dashboard. Each run times out after 75 seconds if the signal never arrives. Use a clean test profile with the default interval.
 
@@ -84,6 +86,8 @@ On a disposable profile try enabling history, collecting two samples and verifyi
 ## Connection map and topology
 
 Run `npm test` for endpoint grouping, IP family and process filters, map dimensions and route joins. Native tests check search boundaries, missing ranges, private and special-use ranges, and real indexed IPv4 and IPv6 entries. On Linux, Chromium opens the live and retained map and the adapter tree from a native runner snapshot. Layout is checked at 1280 and 820 pixels.
+
+IP Intelligence tests also check actual AS numbers for IPv4, IPv6 and mapped IPv6, no public attribution for local or special addresses, and rejection of hostnames and malformed inputs. The browser test uses the Rust lookup fixture for manual inspection while sampling is paused and for deep links when the runner has remote endpoints.
 
 ## Analyst, audit and backup
 

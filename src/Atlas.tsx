@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, memo } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { ArrowUpRight, ChevronLeft, ChevronRight, Earth, Search, RotateCw, MapPin } from 'lucide-react'
-import { activePeers, areas, isRegion, type Peer, type Index } from './places'
+import { ArrowUpRight, ChevronLeft, ChevronRight, Earth, Search, RotateCw, MapPin, ScanSearch } from 'lucide-react'
+import { activePeers, areas, isRegion, regionName, type Peer, type Index } from './places'
 import { land, anchors } from './coast'
 import type { Snapshot } from './model'
 import type { L } from './charts'
@@ -16,16 +16,6 @@ const Land=memo(function Land(){
     <path d="M0 225H900M450 0V450" fill="none" stroke="#c6ffe0" strokeOpacity=".22" strokeDasharray="3 7"/>
   </>
 })
-function regionName(t:L){
-  const special:Index={
-    private:t('Prywatne i współdzielone','Private and shared'),
-    loopback:t('Ten komputer','This computer'),
-    special:t('Specjalne','Special use'),unknown:t('Bez przypisania','Unassigned')
-  }
-  let names:Intl.DisplayNames|undefined
-  try{names=new Intl.DisplayNames([t('pl','en')],{type:'region'})}catch{/* use ISO codes */}
-  return (key:string)=>special[key]??(isRegion(key)?names?.of(key)??key:key)
-}
 const size=10
 type Props={t:L;peers:Peer[];go?:Go;partial:boolean}
 export function Atlas({t,peers,go,partial}:Props){
@@ -101,7 +91,9 @@ export function Atlas({t,peers,go,partial}:Props){
         <table><thead><tr><th>{t('Proces','Process')}</th><th>{t('Adres zdalny','Remote endpoint')}</th><th>{t('Kraj lub zakres','Region or scope')}</th><th>TCP</th></tr></thead>
           <tbody>{rows.slice(page*size,(page+1)*size).map(r=><tr key={r.pid+'|'+r.remote}>
             <td>{r.process??'—'}{r.pid!==null&&<small> PID {r.pid}</small>}</td>
-            <td>{go?<button onClick={()=>go('connections',r.remote)}>{r.remote} <ArrowUpRight/></button>:r.remote}</td>
+            <td>{go?<div className="atlasEndpoint"><button onClick={()=>go('connections',r.remote)}>{r.remote} <ArrowUpRight/></button>
+              <button data-inspect-ip title={t('Sprawdź IP','Inspect IP')} aria-label={t('Sprawdź IP ','Inspect IP ')+r.remote}
+                onClick={()=>go('ip',r.remote)}><ScanSearch/></button></div>:r.remote}</td>
             <td>{name(r.code)}</td><td>{r.connections}</td>
           </tr>)}</tbody></table>}
       {last>0&&<div className="pager">

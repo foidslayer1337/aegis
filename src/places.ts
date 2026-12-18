@@ -1,8 +1,21 @@
 import type { Proc, Socket } from './model'
+import type { L } from './charts'
 
 export type Peer={remote:string;pid:number|null;process:string|null;connections:number}
 export type Index=Record<string,string>
 export const isRegion=(s:string)=>/^[A-Z]{2}$/.test(s)
+
+export function regionName(t:L){
+  const special:Index={
+    private:t('Prywatne i współdzielone','Private and shared'),
+    loopback:t('Ten komputer','This computer'),
+    special:t('Specjalne','Special use'),unknown:t('Bez przypisania','Unassigned'),
+    public:t('Publiczny','Public')
+  }
+  let names:Intl.DisplayNames|undefined
+  try{names=new Intl.DisplayNames([t('pl','en')],{type:'region'})}catch{/* use ISO codes */}
+  return (key:string)=>special[key]??(isRegion(key)?names?.of(key)??key:key)
+}
 
 export function activePeers(sockets:Socket[],processes:Proc[]) {
   const names=new Map(processes.map(p=>[p.pid,p.name]))

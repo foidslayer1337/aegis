@@ -12,7 +12,7 @@ A local-first desktop monitor for Windows 11 and Linux. Follow a burst of networ
 
 [Android companion preview](https://github.com/foidslayer1337/aegis/releases/tag/companion-v0.1.0) opens exported activity and audit JSON offline. See [Android verification](docs/companion.md).
 
-## Desktop preview · 0.10.0
+## Desktop views
 
 | View | What you can do |
 | --- | --- |
@@ -22,6 +22,7 @@ A local-first desktop monitor for Windows 11 and Linux. Follow a burst of networ
 | Connections | Filter local TCP and UDP sockets by address, name, PID, protocol or state. Type `pid:123` to match one PID or `ip:192.0.2.1` for an exact local or remote IP. |
 | Devices | Explore a passive neighbor radar, filter by adapter or status and give a device a local alias or trust label. Select an address for matching sockets. |
 | Connection map | Filter observed TCP connections by IP family, country or application. Country lookups use a bundled offline index. |
+| IP Intelligence | Look up an IPv4 or IPv6 address, or open a remote endpoint from Connections or the map. The current source build shows address scope, country, ASN and the AS organization offline. |
 | Diagnostics | Review adapter addresses and default routes with guidance for configuration issues. Read configured DNS addresses on demand and compare two readings. |
 | Protection | Run six read-only platform checks and see the evidence, number of verified settings and review guidance. Compare the last two audits in the current window. |
 | Events | Review this session or opt into a local archive with daily filters, hour navigation and CSV. |
@@ -90,6 +91,8 @@ Use Node.js 24, current stable Rust and the [platform prerequisites](docs/instal
 
 ```sh
 npm ci
+python scripts/country_db.py
+python scripts/asn_db.py
 npm run icons
 npm test
 npm run build
@@ -104,3 +107,5 @@ The [release report](docs/REPORT-0.10.0.pl.md) includes measurements from two vi
 Private development preview. No redistribution license is granted for the application. Third-party dependencies retain their respective licenses.
 
 IP Geolocation by [DB-IP](https://db-ip.com/), Country Lite, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Simplified 1:110m map from [Natural Earth](https://www.naturalearthdata.com/), v5.1.2.
+
+ASN data by [IPtoASN](https://iptoasn.com/) via [ip-location-db](https://github.com/sapics/ip-location-db), [PDDL 1.0](https://opendatacommons.org/licenses/pddl/1.0/).

@@ -29,6 +29,12 @@ fn main() {
                     .filter_map(|s|s.remote.clone()).take(4096).collect();
                 let countries=aegis::geo::lookup(remotes).unwrap();
                 std::fs::write("countries.local.json",serde_json::to_vec(&countries).unwrap()).unwrap();
+                let ip_inputs = ["1.1.1.1", "2606:4700:4700::1111", "192.168.1.1", "example.test"];
+                let ip_lookups = ip_inputs.into_iter()
+                    .chain(sample.sockets.iter().filter_map(|socket| socket.remote.as_deref()).take(4096))
+                    .map(|input| (input, aegis::geo::inspect(input)))
+                    .collect::<std::collections::BTreeMap<_, _>>();
+                std::fs::write("ip-lookups.local.json",serde_json::to_vec(&ip_lookups).unwrap()).unwrap();
                 let snapshot=aegis::activity::capture(&sample);
                 std::fs::write("activity.local.json",serde_json::to_vec(&snapshot).unwrap()).unwrap();
                 std::fs::write(path,encoded).expect("write local UI test input");
