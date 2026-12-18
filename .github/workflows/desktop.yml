@@ -84,6 +84,7 @@ jobs:
           NO_STRIP: 'true'
         run: npm run tauri -- build --bundles rpm,appimage
       - run: python -m pip install psutil
+      - run: python -B -m unittest discover -s tests -p test_benchmark.py
       - name: Windows launch and performance smoke test
         if: runner.os == 'Windows'
         run: python scripts/desktop_smoke.py

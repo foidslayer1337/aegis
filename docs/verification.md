@@ -43,6 +43,25 @@ The collector example samples its own RSS and normalized process CPU. The launch
 
 The target of less than 150 MB RAM and 1–2% idle CPU needs a longer run on representative desktops. The short CI run cannot establish game impact or leak-free background use.
 
+### Windows 11 and Fedora KDE Wayland
+
+Install Python 3.10+ and psutil in an isolated Python environment. Open an installed build on the Overview page. Use its main process PID from Task Manager or System Monitor. For the Normal run use the default two-second interval, disable Eco, and keep the window visible. For the Eco run enable Eco or launch with `--eco`. Keep the display, desktop session, app settings, and background workload comparable across runs. Replace `1234` and `v0.10.0` with the actual PID and build of each run.
+
+```sh
+python scripts/benchmark.py desktop 1234 --build v0.10.0 --profile normal --scenario idle > idle-normal.json
+python scripts/benchmark.py desktop 1234 --build v0.10.0 --profile eco --scenario idle > idle-eco.json
+```
+
+By default the command warms up for 30 seconds, then samples the process tree about once per second for 30 minutes. Use `--warmup` and `--seconds` to match both runs. The JSON reports normalized CPU, summed RSS, summed USS and measurement coverage. RSS can double-count shared pages. USS requires access to every measured process. CPU excludes intervals with inaccessible processes and may miss work from children that start or exit between readings. Services outside the tree are outside the measurement. The script attaches to an existing process and leaves it running. The build, profile and scenario labels come from the command line.
+
+For gaming, capture the same scene with the same game settings, frame-time tool and duration with AEGIS closed, in Normal mode and in Eco mode. Keep the AEGIS window in the same state during both active captures, and record whether it was visible, minimized or hidden. If collecting app resources concurrently, set `--scenario gaming` and align the sampling windows across the active captures.
+
+```sh
+python scripts/benchmark.py frames --baseline baseline.csv --normal normal.csv --eco eco.csv > frame-comparison.json
+```
+
+Supply one game's consecutive, positive frame times in milliseconds per file. Use `--column` if the capture tool names its timing column differently. The result includes frame counts, summed frame times, median and nearest-rank p95 and p99. Positive differences mean frames took longer than in the baseline. Verify coverage and repeat the same scene before judging small differences. The script reads captures locally and exports only summary values.
+
 ## Before a stable release
 
 1. On Windows 11 and Fedora KDE Wayland, compare visible rates with OS counters during a normal download. Repeat with a VPN, sleep/resume, a disconnected cable and a missing GPU driver. Verify the initial gap after a reset.

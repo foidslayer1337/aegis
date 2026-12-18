@@ -7,6 +7,7 @@ import sys
 import time
 
 import psutil
+from process_metrics import cpu_percent, read_tree
 
 default_exe = pathlib.Path("src-tauri/target/release") / ("aegis.exe" if os.name == "nt" else "aegis")
 parser = argparse.ArgumentParser(description=__doc__)
@@ -26,11 +27,12 @@ print("PROFILE:",args.profile,flush=True)
 start = time.monotonic()
 process = subprocess.Popen([str(exe.absolute())]+(["--eco"] if eco else []), env={**os.environ, "AEGIS_SMOKE_TEST": "1", "AEGIS_SMOKE_TICKS": str(ticks)})
 root = psutil.Process(process.pid)
-cpu = {}
+logical_cpus = psutil.cpu_count() or 1
 rss = []
 unique = []
 samples = []
-last = start
+previous = None
+observations = 0
 try:
     while process.poll() is None:
         time.sleep(1)
@@ -40,43 +42,30 @@ try:
         if now - start > ticks * expected_interval + 65:
             raise TimeoutError("No confirmation from the desktop UI")
         try:
-            family = [root, *root.children(recursive=True)]
+            reading = read_tree(root)
         except psutil.NoSuchProcess:
             break
-        amount = 0
-        private = 0
-        measured = True
-        delta = 0
-        for child in family:
-            try:
-                amount += child.memory_info().rss
-                try:
-                    private += child.memory_full_info().uss
-                except (AttributeError, psutil.AccessDenied, NotImplementedError):
-                    measured = False
-                counters = child.cpu_times()
-                used = counters.user + counters.system
-                key = (child.pid, child.create_time())
-                delta += max(0, used - cpu.get(key, used))
-                cpu[key] = used
-            except (psutil.NoSuchProcess, psutil.AccessDenied):
-                pass
-        if now - start >= 12:
-            if measured:
-                unique.append(private / 1048576)
-            rss.append(amount / 1048576)
-            samples.append(100 * delta / ((now-last) * (psutil.cpu_count() or 1)))
-        last = now
+        if reading.at - start >= 12:
+            observations += 1
+            if reading.uss_bytes is not None:
+                unique.append(reading.uss_bytes / 1048576)
+            if reading.rss_bytes is not None:
+                rss.append(reading.rss_bytes / 1048576)
+            if previous is not None and not (previous.missing or reading.missing):
+                samples.append(cpu_percent(previous, reading, logical_cpus))
+        previous = reading
     code = process.wait(timeout=5)
-    if code != 0 or time.monotonic() - start < (ticks-1)*expected_interval-1 or not samples:
+    if code != 0 or time.monotonic() - start < (ticks-1)*expected_interval-1 or not observations:
         sys.exit(f"Unexpected desktop exit {code}, no confirmed render")
-    print(f"DESKTOP: {len(samples)} post-warmup samples, mean CPU {sum(samples)/len(samples):.2f}%, "
-          f"mean summed RSS {sum(rss)/len(rss):.1f} MiB, peak {max(rss):.1f} MiB")
+    cpu_summary = f"{sum(samples)/len(samples):.2f}%" if samples else "unavailable"
+    rss_summary = f"{sum(rss)/len(rss):.1f} MiB, peak {max(rss):.1f} MiB" if rss else "unavailable"
+    print(f"DESKTOP: {observations} post-warmup samples, mean CPU {cpu_summary}, mean summed RSS {rss_summary}")
     if unique:
         print(f"PRIVATE: {len(unique)} samples, mean summed USS {sum(unique)/len(unique):.1f} MiB")
     if args.ticks:
-        growth = sum(rss[-10:])/min(len(rss),10)-sum(rss[:10])/min(len(rss),10)
-        print(f"SOAK: {time.monotonic()-start:.1f} seconds, {ticks} desktop samples, RSS change {growth:+.1f} MiB")
+        growth = sum(rss[-10:])/min(len(rss),10)-sum(rss[:10])/min(len(rss),10) if rss else None
+        change = f"{growth:+.1f} MiB" if growth is not None else "unavailable"
+        print(f"SOAK: {time.monotonic()-start:.1f} seconds, {ticks} desktop samples, RSS change {change}")
 finally:
     if process.poll() is None:
         process.terminate()
