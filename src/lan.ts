@@ -163,13 +163,28 @@ export function diagnose(s:Snapshot) {
   return 'configured'
 }
 
+function canonicalHost(host:string) {
+  if(!host.includes(':')||!/^[a-f0-9:.]+$/.test(host))return host
+  try {
+    const expanded=new URL('http://['+host+']/').hostname.slice(1,-1)
+    const mapped=/^::ffff:([a-f0-9]{1,4}):([a-f0-9]{1,4})$/.exec(expanded)
+    if(!mapped)return expanded
+    return mapped.slice(1).flatMap(word=>{
+      const value=Number.parseInt(word,16)
+      return [value>>8,value&255]
+    }).join('.')
+  } catch {
+    return host
+  }
+}
+
 export function matchesEndpoint(row:Pick<Socket,'local'|'remote'>,query:string){
   const q=query.toLowerCase()
   if(q.startsWith('local:'))return row.local.toLowerCase()===q.slice(6)
-  const address=q.slice(3)
+  const address=canonicalHost(q.slice(3))
   return [row.local,row.remote].some(endpoint=>{
     if(!endpoint||!address)return false
-    const host=endpoint.slice(0,endpoint.lastIndexOf(':')).replace(/^\[|\]$/g,'').split('%')[0]
-    return host.toLowerCase()===address
+    const host=endpoint.slice(0,endpoint.lastIndexOf(':')).replace(/^\[|\]$/g,'').split('%')[0].toLowerCase()
+    return host===address||canonicalHost(host)===address
   })
 }

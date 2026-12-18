@@ -1,8 +1,8 @@
-## AEGIS 0.12.0 · TCP observation time
+## AEGIS 0.13.0 · Terminal workspace
 
-- Open **Połączenia / Connections** and check **Czas obserwacji / Observed for** on an established TCP row.
-- AEGIS measures the time between the first and latest matching observations. Resuming the monitor, a partial TCP read or a long gap starts a new measurement. Eco retains the latest duration until the next socket inventory.
-- A reconnect between samples can go undetected when the observable socket identity is reused. Observation times stay in the live view during the current session.
+- The desktop uses a terminal-style workspace with compact navigation, a continuous telemetry strip and a prominent command bar.
+- Press **Ctrl + K** and type `ip 1.1.1.1` for an offline lookup or `conn pid:1234` to open a socket filter.
+- **Sprawdź IP / IP Intelligence** shows the matched IPtoASN range. Open matching socket rows directly from the result.
 
 ### Installation
 

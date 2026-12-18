@@ -22,7 +22,7 @@ A local-first desktop monitor for Windows 11 and Linux. Follow a burst of networ
 | Connections | Filter local TCP and UDP sockets by address, name, PID, protocol or state. View observation time for established TCP. Type `pid:123` to match one PID or `ip:192.0.2.1` for an exact local or remote IP. |
 | Devices | Explore a passive neighbor radar, filter by adapter or status and give a device a local alias or trust label. Select an address for matching sockets. |
 | Connection map | Filter observed TCP connections by IP family, country or application. Country lookups use a bundled offline index. |
-| IP Intelligence | Look up an IPv4 or IPv6 address, or open a remote endpoint from Connections or the map. See address scope, country, ASN and the AS organization offline. |
+| IP Intelligence | Look up IPv4 and IPv6 addresses offline. See country, ASN, operator and the matched range in the bundled ASN index. Open matching local sockets directly from the result. |
 | Diagnostics | Review adapter addresses and default routes with guidance for configuration issues. Read configured DNS addresses on demand and compare two readings. |
 | Protection | Run six read-only platform checks and see the evidence, number of verified settings and review guidance. Compare the last two audits in the current window. |
 | Events | Review this session or opt into a local archive with daily filters, hour navigation and CSV. |
@@ -31,7 +31,7 @@ A local-first desktop monitor for Windows 11 and Linux. Follow a burst of networ
 | Analyst | On-demand explanation from an installed Ollama model using a preview of numeric observations. |
 | Settings | Switch between Polish and English, choose emerald or blue, configure local notifications, thresholds, the tray menu and reduced motion, select Eco mode adjust sampling or history retention, and back up preferences. |
 
-The default UI is Polish. Switch to English under **Ustawienia → Język**. Press **Ctrl + K** for global search. Use **Space** outside controls or the pause button to suspend sampling. Resuming starts a new chart. The first reading establishes a baseline.
+The default UI is Polish. Switch to English under **Ustawienia → Język**. Press **Ctrl + K** for global search and commands. Try `ip 1.1.1.1` for offline address inspection or `conn pid:1234` to filter sockets. Use **Space** outside controls or the pause button to suspend sampling. Resuming starts a new chart. The first reading establishes a baseline.
 
 ## Reading the radar
 

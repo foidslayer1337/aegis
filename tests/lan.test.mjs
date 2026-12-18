@@ -81,4 +81,7 @@ test('IP and listener shortcuts compare exact endpoints including scoped IPv6',(
   assert.equal(matchesEndpoint(row,'ip:fe80::a'),true)
   assert.equal(matchesEndpoint(row,'local:[fe80::a%2]:81'),false)
   assert.equal(matchesEndpoint(row,'local:[fe80::a%2]:8181'),true)
+  assert.equal(matchesEndpoint(row,'ip:fe80:0000:0000:0:0:0:0:000a'),true)
+  assert.equal(matchesEndpoint({local:row.local,remote:'[::ffff:c000:20a]:443'},'ip:192.0.2.10'),true)
+  assert.equal(matchesEndpoint(row,'ip:::ffff:192.0.2.10'),true)
 })

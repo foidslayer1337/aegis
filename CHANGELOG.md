@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.0 · Terminal workspace and ASN ranges
+
+- Restyled the workspace with compact terminal typography, a continuous telemetry strip and a command-first toolbar.
+- Added `ip ADDRESS` and `conn FILTER` shortcuts in the command palette.
+- Displayed the matching IPtoASN range and linked address results to filtered Connections. Exact-IP filters match compressed IPv6 and mapped IPv4 equivalents.
+
 ## 0.12.0 · 2026-12-18 · TCP observation time
 
 - Added observation time for established TCP rows in Connections.

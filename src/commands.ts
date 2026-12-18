@@ -19,3 +19,12 @@ export function matchCommands<T extends {label: string; hints?: string}>(items: 
 export function moveSelection(index: number, step: number, size: number) {
   return size ? (index + step + size) % size : 0
 }
+
+export function appCommand(query: string) {
+  const typed = query.trim()
+  const input = typed.startsWith('>') ? typed.slice(1).trimStart() : typed
+  const match = /^(ip|conn)\s+([^\r\n]+)$/i.exec(input)
+  if (!match) return null
+  const argument = match[2].trim()
+  return argument ? { name: match[1].toLowerCase(), argument } : null
+}

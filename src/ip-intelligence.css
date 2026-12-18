@@ -4,6 +4,9 @@
 .ipLookup input { width: 100%; min-width: 0; font-family: var(--type-data); }
 .ipIntelligence p, .ipResult small { color: var(--dim); }
 .ipResult { border-top: 1px solid var(--line); margin-top: 16px; }
+.ipResultTitle { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-block: 12px; }
+.ipResultTitle h3 { margin: 0; }
+.ipResult .asRange { grid-column: 1 / -1; }
 .ipResult h3 { font-family: var(--type-data); font-size: 19px; color: var(--accent); overflow-wrap: anywhere; }
 .ipResult h3 span { color: var(--dim); font-size: 12px; }
 .ipResult dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }

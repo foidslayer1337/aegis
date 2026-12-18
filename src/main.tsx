@@ -1,6 +1,6 @@
 import { EventArchive } from './EventArchive'
 import { CommandMenu, type MenuItem } from './CommandMenu'
-import { matchCommands } from './commands'
+import { appCommand, matchCommands } from './commands'
 import { Help } from './Help'
 import { version } from '../package.json'
 import { SettingsBackup } from './SettingsBackup'
@@ -195,6 +195,12 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
   }
   const commandItems:MenuItem[]=[]
   if(palette){
+    const command=appCommand(search)
+    if(command)commandItems.push({
+      id:'app-command',icon:Terminal,context:command.argument,
+      label:command.name==='ip'?t('Sprawdź IP','Inspect IP'):t('Filtruj połączenia','Filter connections'),
+      run:()=>go(command.name==='ip'?'ip':'connections',command.argument)
+    })
     const fixed:MenuItem[]=pages.map(([id,icon,pl,en])=>({
       id,icon,label:t(pl,en),hints:pl+' '+en+' '+aliases[id],context:t('Widok','View'),run:()=>go(id)
     }))
@@ -207,8 +213,8 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
     )
     if(s)fixed.push({id:'sampling',icon:paused?Play:Pause,label:paused?t('Wznów próbkowanie','Resume sampling'):t('Wstrzymaj próbkowanie','Pause sampling'),
       hints:'pause resume live sampling',context:t('Akcja','Action'),run:()=>setPaused(!paused)})
-    commandItems.push(...matchCommands(fixed,term))
-    if(term){
+    if(!command)commandItems.push(...matchCommands(fixed,term))
+    if(!command&&term){
       commandItems.push(...findDevices(session.devices,profiles??[],term).slice(0,5).map(d=>({
         id:'device:'+d.id,icon:Radar,label:displayName(d,profiles??[]),context:d.mac,run:()=>selectDevice(d.id)
       })))
@@ -232,7 +238,7 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
     </aside>
     <main ref={scroller}>
       <header><div className="crumb"><Monitor/><span>{t('Ten komputer','This computer')}</span><ChevronRight/>{t(active[2],active[3])}</div>
-        <button className="search" onClick={openPalette} aria-haspopup="dialog"><Terminal/>{t('Przejdź do…','Jump to…')}<kbd>Ctrl K</kbd></button>
+        <button className="search" onClick={openPalette} aria-haspopup="dialog"><Terminal aria-hidden="true"/>{t('Wpisz polecenie…','Type a command…')}<kbd>Ctrl K</kbd></button>
         <button className="icon densityButton" type="button" aria-pressed={compact} onClick={toggleCompact} title={t('Widok kompaktowy','Compact view')} aria-label={t('Widok kompaktowy','Compact view')}><Columns3/></button>
         <button className="icon bell" onClick={()=>go('events')} title={t('Zdarzenia','Events')} aria-label={t('Nieprzeczytane zdarzenia','Unread events')+' '+unread}><Bell/>{unread>0&&<b>{unread>99?'99+':unread}</b>}</button>
         <button className="icon" data-action="pause" disabled={!s} onClick={()=>setPaused(v=>!v)} aria-label={paused?t('Wznów','Resume'):t('Wstrzymaj','Pause')} title={paused?t('Wznów','Resume'):t('Wstrzymaj','Pause')}>{paused?<Play/>:<Pause/>}</button>
@@ -284,7 +290,7 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
           {page==='reports'&&<Reports t={t} days={days} go={go} notify={notify} at={s.point.at}/>}
 
         </>}
-        {page==='ip'&&<IpIntelligence key={query} initial={query} t={t}/>}
+        {page==='ip'&&<IpIntelligence key={query} initial={query} t={t} go={go}/>}
         {page==='protection'&&<Protection reading={audit} t={t} go={go} notify={notify}/>}
         {page==='analyst'&&<Suspense fallback={<section className="card"><LoaderCircle/></section>}><Analyst audit={audit.data} s={s} t={t}/></Suspense>}
         {page==='settings'&&<>

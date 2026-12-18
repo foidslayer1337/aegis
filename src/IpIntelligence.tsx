@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { ScanSearch, Search } from 'lucide-react'
+import { ArrowUpRight, ScanSearch, Search } from 'lucide-react'
 import type { L } from './charts'
+import type { Go } from './views'
 import { regionName } from './places'
 import './ip-intelligence.css'
 
@@ -10,12 +11,12 @@ type IpInfo = {
   family: 4 | 6
   scope: 'public' | 'private' | 'loopback' | 'special'
   country: string | null
-  autonomous_system: { number: number; name: string | null } | null
+  autonomous_system: { number: number; name: string | null; range_start: string; range_end: string } | null
 }
 type Request = { input: string }
 type Result = { request: Request } & ({ info: IpInfo } | { error: string })
 
-export function IpIntelligence({ initial, t }: { initial: string; t: L }) {
+export function IpIntelligence({ initial, t, go }: { initial: string; t: L; go: Go }) {
   const [input, setInput] = useState(initial)
   const [request, setRequest] = useState<Request | null>(() => initial ? { input: initial } : null)
   const [finished, setFinished] = useState<Result | null>(null)
@@ -49,12 +50,21 @@ export function IpIntelligence({ initial, t }: { initial: string; t: L }) {
         : t('Nie udało się odczytać lokalnego indeksu.','Could not read the local index.')+' '+result.error}
     </p>}
     {result && 'info' in result && <div className="ipResult" aria-live="polite">
-      <h3>{result.info.ip} <span>IPv{result.info.family}</span></h3>
+      <div className="ipResultTitle">
+        <h3>{result.info.ip} <span>IPv{result.info.family}</span></h3>
+        <button className="action" onClick={()=>go('connections','ip:'+result.info.ip)}>
+          {t('Pokaż połączenia','Show connections')}<ArrowUpRight/>
+        </button>
+      </div>
       <dl>
         <div><dt>{t('Zakres adresu','Address scope')}</dt><dd>{label(result.info.scope)}</dd></div>
         <div><dt>{t('Przypisanie kraju','Country attribution')}</dt><dd>{result.info.country ? label(result.info.country)+' · '+result.info.country : '—'}</dd></div>
         <div><dt>ASN</dt><dd>{result.info.autonomous_system ? 'AS'+result.info.autonomous_system.number : '—'}</dd></div>
         <div><dt>{t('Nazwa operatora AS','AS organization')}</dt><dd>{result.info.autonomous_system?.name ?? '—'}</dd></div>
+        {result.info.autonomous_system && <div className="asRange">
+          <dt>{t('Przedział IP w bazie ASN','IP range in the ASN index')}</dt>
+          <dd className="mono">{result.info.autonomous_system.range_start} – {result.info.autonomous_system.range_end}</dd>
+        </div>}
       </dl>
       <p>{result.info.scope === 'public'
         ? t('Kraj i operator pochodzą z dołączonych baz. VPN, usługi chmurowe i współdzielone adresy mogą wpływać na przypisanie.', 'Country and operator come from bundled databases. VPNs, cloud services and shared IPs can affect attribution.')

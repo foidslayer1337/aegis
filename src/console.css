@@ -1,103 +1,113 @@
-/* AEGIS desktop typography and surfaces. No network fonts. */
+/* Terminal workspace and locally available fonts. */
 :root {
-  --type-data: "Cascadia Mono", "JetBrains Mono", "DejaVu Sans Mono", Consolas, monospace;
+  --type-data: "IBM Plex Mono", "Cascadia Mono", "JetBrains Mono", "DejaVu Sans Mono", Consolas, monospace;
   --type-ui: "Segoe UI Variable", "Noto Sans", "Segoe UI", system-ui, sans-serif;
   font-family: var(--type-ui);
-  background: #070a0d;
-  color: #e5eeeb;
+  background: #080b09;
+  color: #e4ede6;
 }
+
 #shell {
-  --accent: #76efa9;
-  --blue: #83bbff;
-  --dim: #9eafba;
-  --faint: #8497a4;
-  --surface: #0c131a;
-  --line: #7d9da132;
-  --soft: #64f89d14;
-  grid-template-columns: 220px minmax(0, 1fr);
-  background-color: #080d12;
-  background-image:
-    radial-gradient(ellipse at 68% 0, #1d302d60, transparent 56%),
-    linear-gradient(#809d980c 1px, transparent 1px),
-    linear-gradient(90deg, #809d980c 1px, transparent 1px);
-  background-size: auto, 32px 32px, 32px 32px;
+  --accent: #9de581;
+  --blue: #83c8ec;
+  --dim: #acb9ae;
+  --faint: #8d9d90;
+  --surface: #111713;
+  --line: #2b382f;
+  --soft: #9de58119;
+  --canvas: #090d0b;
+  --rail: #0c120e;
+  --raised: #181f1a;
+  grid-template-columns: 216px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) 32px;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--canvas);
 }
 #shell.ice {
-  --accent: #8bc6ff;
-  --blue: #b7adff;
-  --soft: #8bc6ff15;
-  background-color: #090c15;
-  background-image:
-    radial-gradient(ellipse at 68% 0, #24345d62, transparent 56%),
-    linear-gradient(#9db8d60d 1px, transparent 1px),
-    linear-gradient(90deg, #9db8d60d 1px, transparent 1px);
+  --accent: #8acbff;
+  --blue: #c3adff;
+  --dim: #adb9c8;
+  --faint: #91a1b3;
+  --surface: #111823;
+  --line: #2a3848;
+  --soft: #8acbff19;
+  --canvas: #090e16;
+  --rail: #0d141e;
+  --raised: #182332;
+  background: var(--canvas);
 }
-aside { background: #090f15; }
-header { background: #0b1219; }
-.brand { font-family: var(--type-data); letter-spacing: .24em; }
-.brand span { color: #e5f5ee; }
-nav small, .local p, .subtitle, .os, .mono, .plot, .geoSummary,
-.kbd, kbd, .search, .atlas small, .reports small, .atlasRows td:nth-child(2) {
-  font-family: var(--type-data);
-}
-nav small { font-size: 10px; letter-spacing: .12em; }
+
+#shell > aside { min-height: 0; background: var(--rail); padding: 0 12px 12px; }
+#shell > main { min-height: 0; }
+.brand { min-height: 66px; padding: 14px 8px; border-bottom: 1px solid var(--line); }
+.brand img { width: 32px; height: 32px; }
+.brand span { font: 700 22px/1 var(--type-data); letter-spacing: .13em; color: #e7f2e8; }
+nav { padding-bottom: 10px; }
+nav small { font: 600 10px/1.2 var(--type-data); margin: 20px 10px 6px; letter-spacing: .085em; }
 nav button {
-  border-radius: 5px;
-  min-height: 41px;
-  padding-block: 9px;
+  min-height: 36px;
+  margin: 2px 0;
+  padding: 6px 9px;
   border: 1px solid transparent;
+  border-radius: 2px;
+  gap: 9px;
+  font: 12px/1.35 var(--type-data);
 }
-nav [aria-current=page] {
-  border-color: var(--line);
-  box-shadow: inset 3px 0 var(--accent);
+nav button svg { width: 15px; height: 15px; }
+nav [aria-current=page] { border-color: var(--line); box-shadow: inset 3px 0 var(--accent); }
+.local { padding: 11px 8px 0; }
+.local b, .local p, .subtitle, .os, .mono, .plot, .geoSummary,
+.kbd, kbd, .search, .atlas small, .reports small, .atlasRows td:nth-child(2) { font-family: var(--type-data); }
+
+header {
+  height: 55px;
+  padding-inline: clamp(16px, 2.2vw, 35px);
+  gap: 8px;
+  background: var(--rail);
 }
-h1 {
-  font-family: var(--type-data);
-  font-size: clamp(24px, 2.45vw, 33px);
-  letter-spacing: -.055em;
-  font-weight: 700;
-}
-h2 { font-weight: 650; letter-spacing: .005em; }
-h2 em, .metric strong, .readings strong, td:not(:first-child) time, input[type=date] {
-  font-family: var(--type-data);
-}
-.metric strong, .readings strong { letter-spacing: -.045em; }
-.metric>div { color: #afc5c6; }
-.metric::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 18px;
-  width: 23px;
-  height: 2px;
-  background: currentColor;
-  opacity: .8;
-}
-article > .intro { padding: 3px 0 12px; border-bottom: 1px solid var(--line); }
+.crumb { font: 11px/1.2 var(--type-data); gap: 8px; }
+.search { width: clamp(210px, 32vw, 390px); color: var(--dim); background: var(--canvas); }
+.search > svg, .search:hover { color: var(--accent); }
+kbd { border-radius: 2px; background: var(--raised); border-color: var(--line); }
+
+article { padding: 20px clamp(16px, 2.2vw, 35px) 29px; gap: 12px; }
+article > .intro { padding: 2px 0 11px; border-bottom: 1px solid var(--line); margin-bottom: 0; }
+h1 { font: 700 clamp(24px, 2.55vw, 34px)/1.14 var(--type-data); letter-spacing: -.05em; }
+h2 { font: 600 13px/1.35 var(--type-data); }
+h2 svg { width: 15px; height: 15px; color: var(--accent); }
+h2 em, .metric strong, .readings strong, td:not(:first-child) time, input[type=date] { font-family: var(--type-data); }
 .subtitle { font-size: 11px; }
-.indicator { font-family: var(--type-data); }
-.card {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: linear-gradient(145deg, #121d26, #0d151c 45%, #0c131a);
-  box-shadow: none;
-}
+.indicator i { box-shadow: none; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 3px; box-shadow: none; }
 .search, .icon, .action, select, input[type=date], .filter, .pager button,
-.toast, .warning, .seg, .seg button, .monogram, .areas button {
-  border-radius: 5px;
-}
+.toast, .warning, .seg, .seg button, .monogram, .areas button { border-radius: 2px; }
 .action:hover, .action:focus-visible { color: var(--accent); }
-dialog { border-radius: 8px; border-color: var(--line); }
-.mono { font-size: 11px; color: #aac3c9; }
-th { background: #172229; color: #afc2c9; }
-td { color: #cbd9dc; }
-.atlas .chartSurface { border-radius: 6px; }
+dialog { border-radius: 3px; border-color: var(--line); }
+.mono { font-size: 11px; color: var(--dim); }
+th { background: var(--raised); color: var(--dim); }
+td { color: #cbd9ce; }
+.atlas .chartSurface { border-radius: 3px; }
+.plot .gridline { border-color: var(--line); }
+.metrics { gap: 0; border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
+.metric.card { border: 0; border-right: 1px solid var(--line); border-radius: 0; height: 113px; }
+.metric.card:last-child { border-right: 0; }
+.metric::before { content: none; }
+.metric strong, .readings strong { letter-spacing: -.045em; }
+.metric>div { color: var(--dim); font-family: var(--type-data); }
+.dashboard { gap: 12px; }
+.dashboard .apps .appRow { border-radius: 2px; }
+.socketTable .note + .note { margin-top: -12px; }
 @media (max-width: 1140px) {
-  #shell { grid-template-columns: 72px minmax(0, 1fr); }
+  #shell { grid-template-columns: 68px minmax(0, 1fr); }
+  #shell > aside { padding-inline: 8px; }
+  .brand { padding-inline: 0; }
   .card.topology { padding: 0; }
 }
 @media (max-width: 960px) {
   .metric strong { font-size: 21px; }
+  .metric>div { font-size: 10px; }
+  .metric>div svg { width: 13px; }
 }
 
 .help h2 { margin-bottom: 10px; }
@@ -108,25 +118,6 @@ td { color: #cbd9dc; }
 .help details .action { margin-top: 10px; }
 .help .mono { user-select: all; overflow-wrap: anywhere; }
 
-/* Workspace layout and quick navigation */
-#shell {
-  grid-template-rows: minmax(0, 1fr) 31px;
-  min-height: 0;
-  overflow: hidden;
-  background: #0c1118;
-  --surface: #131b24;
-  --accent: #73e5b3;
-  --soft: #73e5b318;
-  --line: #819ab435;
-}
-#shell.ice { background: #0e121c; }
-#shell > aside { min-height: 0; background: #0a0f16; }
-#shell > main { min-height: 0; }
-header { background: #0e151d; }
-article { gap: 14px; }
-.card { background: #111923; }
-.metric { background: #121b25; }
-.metric::before { left: 0; bottom: 0; top: 0; height: auto; width: 2px; opacity: .8; }
 .mono code, .socketTable tbody td:nth-child(2), .socketTable tbody td:nth-child(3),
 .socketTable tbody td:nth-child(6), .processTable td:not(:first-child) {
   font-family: var(--type-data);
@@ -134,7 +125,7 @@ article { gap: 14px; }
 }
 .socketTable th, .processTable th { font-family: var(--type-data); letter-spacing: .01em; }
 .socketTable .scroll, .processTable .scroll { max-height: min(60vh, 550px); }
-.socketTable thead th, .processTable thead th { position: sticky; top: 0; z-index: 1; background: #182430; }
+.socketTable thead th, .processTable thead th { position: sticky; top: 0; z-index: 1; background: var(--raised); }
 .socketTable .scroll:focus-visible, .processTable .scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .socketTable tbody tr:nth-child(even), .processTable tbody tr:nth-child(even) { background: #a4bfd409; }
 .socketTable td .ok { display: inline-block; padding: 2px 6px; border-radius: 4px; background: var(--soft); }
@@ -156,8 +147,8 @@ article { gap: 14px; }
   gap: 17px;
   padding: 0 14px;
   border-top: 1px solid var(--line);
-  background: #0a1119;
-  color: #a8b8c5;
+  background: var(--rail);
+  color: var(--dim);
   font: 11px/1 var(--type-data);
   white-space: nowrap;
 }
@@ -175,15 +166,15 @@ article { gap: 14px; }
   width: min(590px, calc(100vw - 32px));
   max-height: 76vh;
   margin-top: min(14vh, 110px);
-  background: #111a24;
+  background: var(--surface);
   box-shadow: 0 25px 80px #000b;
 }
 .commandDialog .palette { display: grid; padding: 13px; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 8px; }
 .commandDialog .palette h2 { font: 600 12px/1.4 var(--type-data); color: var(--dim); margin: 0 4px; }
 .commandDialog form {
   border: 1px solid var(--line);
-  background: #090f17;
-  border-radius: 5px;
+  background: var(--canvas);
+  border-radius: 2px;
   margin: 0;
   padding: 7px 8px 7px 11px;
 }
@@ -199,9 +190,9 @@ article { gap: 14px; }
   min-height: 40px;
   padding: 8px 10px;
   border: 1px solid transparent;
-  border-radius: 5px;
+  border-radius: 2px;
   text-align: left;
-  color: #bfced9;
+  color: var(--dim);
 }
 .commandResults button span { min-width: 0; overflow-wrap: anywhere; }
 .commandResults button svg:last-child { margin-left: auto; color: var(--dim); width: 14px; }

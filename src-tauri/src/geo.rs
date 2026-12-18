@@ -1,12 +1,12 @@
 //! Offline DB-IP country and IPtoASN range lookup.
 use serde::Serialize;
-use std::net::{IpAddr, SocketAddr};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::collections::BTreeMap;
 
 const DB:&[u8]=include_bytes!("../countries.bin");
 const ASN_DB: &[u8] = include_bytes!("../asn.bin");
 
-fn range_value<'a>(table:&'a [u8], ip:&[u8], value_width:usize)->Option<&'a [u8]>{
+fn range_row<'a>(table:&'a [u8], ip:&[u8], value_width:usize)->Option<&'a [u8]>{
     let n=ip.len();
     let width=n*2+value_width;
     let (mut low,mut high)=(0,table.len()/width);
@@ -15,13 +15,13 @@ fn range_value<'a>(table:&'a [u8], ip:&[u8], value_width:usize)->Option<&'a [u8]
         let row=&table[mid*width..(mid+1)*width];
         if ip < &row[..n] { high=mid; }
         else if ip > &row[n..2*n] { low=mid+1; }
-        else { return Some(&row[2*n..]); }
+        else { return Some(row); }
     }
     None
 }
 
 fn country(table:&'static [u8], ip:&[u8])->Option<&'static str>{
-    let code=std::str::from_utf8(range_value(table,ip,2)?).ok()?;
+    let code=std::str::from_utf8(&range_row(table,ip,2)?[2*ip.len()..]).ok()?;
     (code!="ZZ" && code.bytes().all(|c|c.is_ascii_uppercase())).then_some(code)
 }
 
@@ -66,6 +66,8 @@ fn locate(endpoint:&str)->&'static str {
 pub struct AutonomousSystem {
     number: u32,
     name: Option<&'static str>,
+    range_start: IpAddr,
+    range_end: IpAddr,
 }
 
 fn autonomous_system(db: &'static [u8], ip: IpAddr) -> Option<AutonomousSystem> {
@@ -73,17 +75,27 @@ fn autonomous_system(db: &'static [u8], ip: IpAddr) -> Option<AutonomousSystem> 
     let count6 = u32::from_be_bytes(db.get(4..8)?.try_into().ok()?) as usize;
     let end4 = 8usize.checked_add(count4.checked_mul(12)?)?;
     let end6 = end4.checked_add(count6.checked_mul(36)?)?;
-    let value = match ip {
-        IpAddr::V4(v) => range_value(db.get(8..end4)?, &v.octets(), 4),
-        IpAddr::V6(v) => range_value(db.get(end4..end6)?, &v.octets(), 4),
-    }?;
+    let (start, end, value) = match ip {
+        IpAddr::V4(v) => {
+            let row = range_row(db.get(8..end4)?, &v.octets(), 4)?;
+            let start: [u8; 4] = row[..4].try_into().ok()?;
+            let end: [u8; 4] = row[4..8].try_into().ok()?;
+            (IpAddr::from(Ipv4Addr::from(start)), IpAddr::from(Ipv4Addr::from(end)), &row[8..])
+        }
+        IpAddr::V6(v) => {
+            let row = range_row(db.get(end4..end6)?, &v.octets(), 4)?;
+            let start: [u8; 16] = row[..16].try_into().ok()?;
+            let end: [u8; 16] = row[16..32].try_into().ok()?;
+            (IpAddr::from(Ipv6Addr::from(start)), IpAddr::from(Ipv6Addr::from(end)), &row[32..])
+        }
+    };
     let offset = u32::from_be_bytes(value.try_into().ok()?) as usize;
     let record = db.get(end6.checked_add(offset)?..)?;
     let number = u32::from_be_bytes(record.get(..4)?.try_into().ok()?);
     let length = u16::from_be_bytes(record.get(4..6)?.try_into().ok()?) as usize;
     let name = std::str::from_utf8(record.get(6..6 + length)?).ok()?;
     let name = (!name.is_empty() && name != "-").then_some(name);
-    Some(AutonomousSystem { number, name })
+    Some(AutonomousSystem { number, name, range_start: start, range_end: end })
 }
 
 #[derive(Debug, Serialize)]
@@ -160,10 +172,16 @@ mod tests{
         assert_eq!((ipv4.ip.as_str(), ipv4.family, ipv4.scope), ("1.1.1.1", 4, "public"));
         let asn = ipv4.autonomous_system.unwrap();
         assert_eq!(asn.number, 13335);
+        assert!(asn.range_start <= "1.1.1.1".parse::<IpAddr>().unwrap());
+        assert!(asn.range_end >= "1.1.1.1".parse::<IpAddr>().unwrap());
         assert!(asn.name.unwrap().contains("CLOUDFLARE"));
         let ipv6 = inspect("2606:4700:4700::1111").unwrap();
         assert_eq!(ipv6.family, 6);
-        assert_eq!(ipv6.autonomous_system.unwrap().number, 13335);
+        let asn = ipv6.autonomous_system.unwrap();
+        let address: IpAddr = ipv6.ip.parse().unwrap();
+        assert_eq!(asn.number, 13335);
+        assert!(asn.range_start.is_ipv6() && asn.range_end.is_ipv6());
+        assert!(asn.range_start <= address && address <= asn.range_end);
     }
 
     #[test]

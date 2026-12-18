@@ -1,5 +1,5 @@
 import { useState, useLayoutEffect, useRef, type KeyboardEvent } from 'react'
-import { ArrowDown, ArrowRight, ArrowUp, CornerDownLeft, Search, X, type LucideIcon } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, CornerDownLeft, Terminal, X, type LucideIcon } from 'lucide-react'
 import type { L } from './charts'
 import { moveSelection } from './commands'
 
@@ -52,13 +52,13 @@ export function CommandMenu({t, search, update, items, close}: {
     onCancel={event => { event.preventDefault(); close() }}
     onClick={event => { if (event.target === dialog.current) close() }}>
     <div className="palette">
-      <h2 id="command-title">{t('Przejdź do widoku lub wyszukaj','Jump to a view or search')}</h2>
+      <h2 id="command-title">{t('Polecenia AEGIS','AEGIS commands')}</h2>
       <form onSubmit={event => { event.preventDefault(); items[index]?.run() }}>
-        <Search aria-hidden="true"/>
+        <Terminal aria-hidden="true"/>
         <input ref={input} value={search} type="search" autoComplete="off" role="combobox"
           aria-label={t('Szukaj','Search')} aria-expanded="true" aria-controls="command-results"
           aria-autocomplete="list" aria-activedescendant={items.length ? 'command-option-'+index : undefined}
-          placeholder={t('np. tcp, dns, pid:1234','e.g. tcp, dns, pid:1234')}
+          placeholder="ip 1.1.1.1 · conn pid:1234"
           onKeyDown={key} onChange={event => { select(undefined); update(event.target.value) }}/>
         <button type="button" className="icon" aria-label={t('Zamknij wyszukiwanie','Close search')} onClick={close}><X/></button>
       </form>

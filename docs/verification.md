@@ -89,6 +89,8 @@ Run `npm test` for endpoint grouping, IP family and process filters, map dimensi
 
 IP Intelligence tests also check actual AS numbers for IPv4, IPv6 and mapped IPv6, no public attribution for local or special addresses, and rejection of hostnames and malformed inputs. The browser test uses the Rust lookup fixture for manual inspection while sampling is paused and for deep links when the runner has remote endpoints.
 
+The native range check verifies that the resolved record contains the input for IPv4 and IPv6. Chromium verifies the displayed range, the jump to a matching socket filter and both app commands. The exact-IP filter tests include expanded IPv6 and IPv4-mapped endpoints.
+
 TCP observation tests exercise fresh and repeated samples, gaps, resets, partial TCP data, duplicate rows and reused identity. The collector example holds a real loopback connection during UI fixture generation. Chromium reads the resulting observation time after filtering to that socket at both window widths, with sampling paused.
 
 ## Analyst, audit and backup
