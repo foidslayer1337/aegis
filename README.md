@@ -41,6 +41,8 @@ The cache refreshes on the first poll at least 15 seconds after the previous rea
 
 On a partial read, **Cała sesja / All session** shows earlier observations. Linux may fall back to IPv4-only ARP. Use **Eksport JSON / Export JSON** to save all filtered rows to Downloads, including rows on other radar pages. The `aegis.inventory.v1` file includes the source, coverage, sampling state and observation timestamps in Unix milliseconds. It can contain local labels, addresses and trust annotations.
 
+Use **Rejestr MAC / MAC registry** in the device view to load the MA-L, MA-M and MA-S CSV files for offline prefix matches during this session. Details show the block registrant and matching prefix length. Download the files from the [IEEE Registration Authority](https://standards.ieee.org/products-programs/regauth/).
+
 ## Protection, DNS and power use
 
 - **Ochrona → Sprawdź teraz** reads five local settings. The meter counts checks meeting their stated criteria out of the five available on that OS. An unavailable source is shown separately. This limited set of observations cannot establish overall device security. See [check coverage](docs/checks.md).

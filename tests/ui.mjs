@@ -230,6 +230,16 @@ try {
           assert.equal(exported.devices.length,devices)
           assert(exported.devices.every(d=>d.first_seen===d.last_seen&&d.addresses.length>0))
           await page.locator('.deviceNode').last().click()
+          const mac=(await page.locator('.deviceDetails dd.mono').first().textContent()).replaceAll(':','')
+          await page.locator('[data-mac-registry]').setInputFiles({
+            name:'oui.csv',mimeType:'text/csv',
+            buffer:Buffer.from('Registry,Assignment,Organization Name,Organization Address\nMA-L,'+
+              mac.slice(0,6)+',Test registrant,\n')
+          })
+          await page.locator('[data-mac-registrant]').filter({hasText:Number.parseInt(mac.slice(0,2),16)&2?
+            'Adres lokalnie nadany':'Test registrant'}).waitFor()
+          await page.getByRole('button',{name:'Usuń rejestr',exact:true}).click()
+          assert.equal(await page.locator('[data-mac-registrant]').count(),0)
           await page.locator('.deviceDetails input').first().fill('Test name')
           await page.locator('.trust input').check()
           await page.locator('.deviceDetails button[type="submit"]').click()

@@ -16,6 +16,7 @@ import { validSettings, selectRate, type Point, speed } from './model'
 import { Chart, clock, type L } from './charts'
 import { Adapters, Apps, Connections, HistoryView, Metrics, Preferences, SystemPanel, type Go, type Page } from './views'
 import { Devices } from './Devices'
+import { readMacRegistry, registryBytes, type MacRegistry } from './macPrefixes'
 import { Diagnostics, Events, LanSummary } from './Insights'
 import { displayName, findDevices, profileKey, restoreLabels, updateProfile, type Profile } from './lan'
 import './theme.css'
@@ -60,6 +61,8 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
   const [profiles,setProfiles]=useState<Profile[]|null>(()=>{
     try{return restoreLabels(localStorage.getItem(profileKey))}catch{return null}
   })
+  const [macRegistry,setMacRegistry]=useState<MacRegistry>(()=>new Map())
+  const [importingRegistry,setImportingRegistry]=useState(false)
   const [focus,setFocus]=useState('')
   const [seen,setSeen]=useState(0)
   const [page,setPage]=useState<Page>('dashboard')
@@ -121,6 +124,26 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
     if(!profiles)return false
     try{return storeLabels(updateProfile(profiles,id,name,trusted))}
     catch{notify(t('Limit 256 zapisanych oznaczeń','Limit of 256 saved labels'));return false}
+  }
+  const importRegistry=async(files:File[])=>{
+    if(!files.length || importingRegistry)return
+    if(files.length>3 || files.reduce((total,file)=>total+file.size,0)>registryBytes){
+      notify(t('Wybierz do trzech plików CSV, łącznie do 16 MiB.','Choose up to three CSV files, totaling up to 16 MiB.'))
+      return
+    }
+    setImportingRegistry(true)
+    try {
+      const decoder=new TextDecoder('utf-8',{fatal:true})
+      const texts=await Promise.all(files.map(async file=>decoder.decode(await file.arrayBuffer())))
+      const registry=readMacRegistry(texts)
+      setMacRegistry(registry)
+      notify(t('Wczytane prefiksy MAC','Loaded MAC prefixes')+' · '+registry.size)
+    }catch{
+      notify(t('Błędny plik rejestru MAC. Sprawdź format CSV IEEE i kodowanie UTF-8.',
+        'Invalid MAC registry file. Check the IEEE CSV format and UTF-8 encoding.'))
+    }finally{
+      setImportingRegistry(false)
+    }
   }
   useEffect(()=>{
     document.documentElement.lang=cfg.en?'en':'pl'
@@ -280,7 +303,9 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
               <button onClick={()=>{if(window.confirm(t('Usunąć nieczytelne oznaczenia?','Delete unreadable labels?')))storeLabels([])}}>{t('Wyczyść','Clear')}</button></div>}
             <Devices key={focus} session={session} lan={s.lan} t={t} profiles={profiles??[]} initial={query} focus={focus}
               save={saveLabel} clear={()=>storeLabels([])} connections={ip=>go('connections','ip:'+ip)}
-              sampling={error?'unavailable':paused?'paused':'live'} notify={notify}/>
+              sampling={error?'unavailable':paused?'paused':'live'} notify={notify}
+              macRegistry={macRegistry} importingRegistry={importingRegistry}
+              importRegistry={importRegistry} clearRegistry={()=>setMacRegistry(new Map())}/>
           </>}
           {page==='diagnostics'&&<><Diagnostics s={s} t={t} go={go}/><DnsCard reading={dns} t={t}/></>}
           {page==='events'&&(query.startsWith('archive')

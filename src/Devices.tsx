@@ -1,9 +1,10 @@
 import { Topology } from './AdapterTree'
 import { useState } from 'react'
-import { BadgeCheck, ChevronLeft, ChevronRight, CircleAlert, Download, History, Laptop, Network, Radar, Router, Search, ShieldCheck, Trash2, Waypoints } from 'lucide-react'
+import { BadgeCheck, ChevronLeft, ChevronRight, CircleAlert, Database, Download, History, Laptop, Network, Radar, Router, Search, ShieldCheck, Trash2, Waypoints } from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
 import type { L } from './charts'
 import { deviceEvidence, displayName, findDevices, inventory, isListed, labelOf, neighborCoverage, type Device, type Profile, type Session, type Lan } from './lan'
+import { macRegistrant, type MacRegistry } from './macPrefixes'
 
 type Common = { t:L; profiles:Profile[] }
 type Props = Common & {
@@ -12,6 +13,10 @@ type Props = Common & {
   connections:(ip:string)=>void
   sampling:'live'|'paused'|'unavailable'
   notify:(message:string)=>void
+  macRegistry:MacRegistry
+  importingRegistry:boolean
+  importRegistry:(files:File[])=>Promise<void>
+  clearRegistry:()=>void
 }
 
 const stateName=(d:Device,lan:Lan,t:L)=>({
@@ -58,12 +63,13 @@ function RadarPlot({devices,selected,pick,profiles,t,lan}:{devices:Device[];sele
   </div>
 }
 
-function Details({d,profiles,t,save,connections,lan}:{d:Device}&Pick<Props,'profiles'|'t'|'save'|'connections'|'lan'>) {
+function Details({d,profiles,t,save,connections,lan,macRegistry}:{d:Device}&Pick<Props,'profiles'|'t'|'save'|'connections'|'lan'|'macRegistry'>) {
   const profile=labelOf(d,profiles)
   const [name,setName]=useState(profile?.name??'')
   const [trusted,setTrusted]=useState(profile?.trusted??false)
   const dirty=(profile?.name??'')!==name.trim()||(profile?.trusted??false)!==trusted
   const flag=Number.parseInt(d.mac.slice(0,2),16)&2
+  const registrant=macRegistrant(d.mac,macRegistry)
   return <section className="card deviceDetails">
     <div className="detailHeading">
       <div className="deviceGlyph"><DeviceIcon device={d}/></div>
@@ -73,6 +79,11 @@ function Details({d,profiles,t,save,connections,lan}:{d:Device}&Pick<Props,'prof
     </div>
     <dl>
       <dt>MAC</dt><dd className="mono">{d.mac}</dd>
+      {macRegistry.size>0&&<>
+        <dt>{t('Rejestrant bloku MAC','MAC block registrant')}</dt>
+        <dd data-mac-registrant>{registrant?<>{registrant.name} <small className="mono">{registrant.prefix}/{registrant.bits}</small></>:
+          flag?t('Adres lokalnie nadany','Locally assigned address'):t('Brak dopasowania','No match')}</dd>
+      </>}
       <dt>{t('Interfejs','Interface')}</dt><dd>{d.adapter}</dd>
       <dt>{t('Pierwszy wpis','First listed')}</dt><dd>{new Date(d.first).toLocaleString(t('pl-PL','en-GB'))}</dd>
       <dt>{t('Ostatni wpis','Last listed')}</dt><dd>{new Date(d.last).toLocaleString(t('pl-PL','en-GB'))}</dd>
@@ -95,7 +106,8 @@ function Details({d,profiles,t,save,connections,lan}:{d:Device}&Pick<Props,'prof
   </section>
 }
 
-export function Devices({session,lan,t,profiles,save,initial,focus,connections,clear,sampling,notify}:Props){
+export function Devices({session,lan,t,profiles,save,initial,focus,connections,clear,sampling,notify,
+  macRegistry,importingRegistry,importRegistry,clearRegistry}:Props){
   const [query,setQuery]=useState(initial)
   const [kind,setKind]=useState(focus?'session':'current')
   const [adapter,setAdapter]=useState('')
@@ -171,7 +183,7 @@ export function Devices({session,lan,t,profiles,save,initial,focus,connections,c
         <span><BadgeCheck/>{t('Zaufane','Trusted')}</span></div>
       <p>{t('Położenie jest umowne. Przerywane linie oznaczają wpisy w pamięci systemu. Kształt sieci i odległości pozostają nieznane.','Schematic layout. Dashed lines represent OS cache entries. Physical links and distances are unknown.')}</p>
     </section>
-    {selected?<Details key={selected.id+JSON.stringify(labelOf(selected,profiles))} d={selected} t={t} save={save} connections={connections} profiles={profiles} lan={lan}/>:<section className="card info">
+    {selected?<Details key={selected.id+JSON.stringify(labelOf(selected,profiles))} d={selected} t={t} save={save} connections={connections} profiles={profiles} lan={lan} macRegistry={macRegistry}/>:<section className="card info">
       <h2><Waypoints/>{t('Brak pasujących wpisów','No matching entries')}</h2>
       <p>{t('System poznaje sąsiadów podczas zwykłego korzystania z sieci. Pusta tabela nie wyklucza obecności innych urządzeń.','Your OS learns neighbors during normal network use. An empty table does not rule out other devices.')}</p>
       {(query||kind!=='current'||adapter)&&<button className="action" onClick={()=>{setKind('current');setAdapter('');setQuery('');reset()}}>{t('Wyczyść filtry','Clear filters')}</button>}
@@ -182,6 +194,19 @@ export function Devices({session,lan,t,profiles,save,initial,focus,connections,c
         <td><button className="plain" onClick={()=>pick(d.id)}>{displayName(d,profiles)} {labelOf(d,profiles)?.trusted&&<BadgeCheck className="ok"/>}</button></td>
         <td className="mono">{d.mac}</td><td>{d.adapter}</td><td>{stateName(d,lan,t)}</td><td>{time(d.last)}</td>
       </tr>)}</tbody></table></div></section>}
+    <section className="card info">
+      <div className="title"><h2><Database/>{t('Rejestr MAC','MAC registry')}{macRegistry.size>0&&<em>{macRegistry.size}</em>}</h2>
+        {macRegistry.size>0&&<button className="action" disabled={importingRegistry} onClick={clearRegistry}>{t('Usuń rejestr','Clear registry')}</button>}
+      </div>
+      <p>{t('Wczytaj rejestry IEEE MA-L, MA-M lub MA-S z CSV. Dopasowanie działa w tej sesji i wskazuje rejestranta bloku.',
+        'Load IEEE MA-L, MA-M or MA-S CSV files. Matches are available for this session and identify the block registrant.')}</p>
+      <label className="backupFile">{t('Wczytaj rejestr CSV','Load CSV registry')}
+        <input data-mac-registry disabled={importingRegistry} type="file" multiple accept=".csv,text/csv" onChange={e=>{
+          void importRegistry(Array.from(e.currentTarget.files??[]))
+          e.currentTarget.value=''
+        }}/>
+      </label>
+    </section>
     <section className="card info">
       <div className="title"><h2><History/>{t('Pamięć urządzeń','Device memory')}<em>{profiles.length}</em></h2>
         {profiles.length>0&&<button className="action" onClick={()=>setConfirm(true)}><Trash2/>{t('Wyczyść oznaczenia','Clear labels')}</button>}</div>
