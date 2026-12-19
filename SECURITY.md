@@ -18,6 +18,7 @@ AEGIS runs as the signed-in user. It requests no capture driver, elevated debug 
 | Optional process names, PID, remote IP and port, adapter, device MACs and IPs | Local SQLite file after separate confirmation | At most 24 hours of minute snapshots, up to 24 KiB per snapshot |
 | Aggregate CSV, PDF and JSON | System Downloads folder | User-managed |
 | Device inventory JSON | System Downloads folder | User-managed export containing addresses, adapter, labels and observation metadata |
+| Imported MAC registration prefixes and organization names | Application memory | Current app session or until cleared or replaced |
 
 The SQLite database is `metrics.sqlite3` below the app-local data directory for `io.github.foidslayer1337.aegis`. The usual parent is `%LOCALAPPDATA%` on Windows and `$XDG_DATA_HOME` or `~/.local/share` on Linux. An empty schema can exist even with history disabled. The database is not separately encrypted. Protect the user profile and exported files. Retention runs at startup, on configuration and during sampled writes. No job runs while the app is closed. Turning off history clears stored samples after confirmation. Filesystem snapshots or backups can retain copies.
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.14.1 · Offline MAC registry preview
+## 0.14.1 · 2026-12-19 · Offline MAC registry preview
 
 - Added local import of IEEE MA-L, MA-M and MA-S CSV files for the current desktop session.
 - Displayed the block registrant and longest matching prefix for globally administered unicast entries.
