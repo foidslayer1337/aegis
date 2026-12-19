@@ -8,7 +8,7 @@
 
 A local-first desktop monitor for Windows 11 and Linux. Follow a burst of network traffic, identify applications holding TCP connections, review devices your OS has encountered, and inspect system load without sending your activity to a service.
 
-[Download 0.13.0](https://github.com/foidslayer1337/aegis/releases/tag/v0.13.0) · [Raport po polsku](docs/REPORT-0.13.0.pl.md) · [Install and build](docs/installation.md) · [Architecture](docs/architecture.md) · [Roadmap](MASTER_ROADMAP.md) · [Project status](PROJECT_STATUS.md) · [Changes](CHANGELOG.md)
+[Download 0.14.0](https://github.com/foidslayer1337/aegis/releases/tag/v0.14.0) · [Raport po polsku](docs/REPORT-0.14.0.pl.md) · [Install and build](docs/installation.md) · [Architecture](docs/architecture.md) · [Roadmap](MASTER_ROADMAP.md) · [Project status](PROJECT_STATUS.md) · [Changes](CHANGELOG.md)
 
 [Android companion preview](https://github.com/foidslayer1337/aegis/releases/tag/companion-v0.1.0) opens exported activity and audit JSON offline. See [Android verification](docs/companion.md).
 
@@ -40,6 +40,8 @@ Select **Urządzenia** to see a page of up to eight devices. Click a node to ins
 The cache refreshes on the first poll at least 15 seconds after the previous read. Use **Diagnostyka** for IP configuration and **Zdarzenia** for the session log. An unknown device or a newly observed listener is a reason to check context. Neither implies an attack. Internet and DNS reachability are untested.
 
 On a partial read, **Cała sesja / All session** shows earlier observations. Linux may fall back to IPv4-only ARP. Use **Eksport JSON / Export JSON** to save all filtered rows to Downloads, including rows on other radar pages. The `aegis.inventory.v1` file includes the source, coverage, sampling state and observation timestamps in Unix milliseconds. It can contain local labels, addresses and trust annotations.
+
+Use **Rejestr MAC / MAC registry** in the device view to load the MA-L, MA-M and MA-S CSV files for offline prefix matches during this session. Details show the block registrant and matching prefix length. Download the files from the [IEEE Registration Authority](https://standards.ieee.org/products-programs/regauth/).
 
 ## Protection, DNS and power use
 

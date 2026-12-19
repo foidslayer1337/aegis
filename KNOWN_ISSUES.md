@@ -8,4 +8,4 @@
 | Export | JSON includes selected IP and MAC addresses, adapter names and saved labels. Its coverage and sampling fields qualify the data. Treat the file as local network information. |
 | Topology | Adapter grouping and route matches derive from OS tables. Physical layout and direct connectivity between neighbors are unknown. |
 | Desktop release | Builds are private and unsigned. Windows 11 hardware and Fedora KDE Wayland field verification remain open. |
-| Remaining roadmap scope | Active discovery, remote port and service enumeration, host naming, MAC vendor attribution, reverse DNS and reputation remain open. |
+| Remaining roadmap scope | Active discovery, remote port and service enumeration, host naming, reverse DNS and reputation remain open. Offline MAC attribution depends on the CSV files selected for the current session. A block registrant need not be the device manufacturer. |

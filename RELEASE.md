@@ -1,8 +1,8 @@
-## AEGIS 0.14.0 · Passive network inventory
+## AEGIS 0.14.1 · Offline MAC registry
 
-- **Urządzenia / Devices** distinguishes OS-reported reachability, cached entries and earlier session observations.
-- **Eksport JSON / Export JSON** writes all matching rows to Downloads with addresses, labels, observation times and reading coverage.
-- A partial neighbor read keeps earlier entries in **Cała sesja / All session**. The topology shows routes and current table rows.
+- Open **Urządzenia / Devices** and load IEEE MA-L, MA-M or MA-S CSV files under **Rejestr MAC / MAC registry**.
+- Device details show the registrant and the longest matching prefix. Locally assigned addresses stay unattributed.
+- The selected registry stays in desktop memory for the current session. AEGIS performs the lookup offline.
 
 ### Installation
 

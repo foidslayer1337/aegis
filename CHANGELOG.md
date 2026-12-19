@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.14.0 · Passive network inventory preview
+## 0.14.1 · Offline MAC registry preview
+
+- Added local import of IEEE MA-L, MA-M and MA-S CSV files for the current desktop session.
+- Displayed the block registrant and longest matching prefix for globally administered unicast entries.
+
+## 0.14.0 · 2026-12-19 · Passive network inventory preview
 
 - Added JSON export for all filtered device rows, including IPv4 and IPv6 addresses, local labels, trust annotations, first and last observations, and coverage.
 - Preserved earlier session observations across partial neighbor reads and distinguished IPv4-only fallback from a full table.

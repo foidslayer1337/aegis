@@ -89,6 +89,10 @@ The collector measures TCP observation time from the first to the latest matchin
 
 The adapter tree joins current OS route and neighbor observations by interface and exact gateway address. A route can have no next hop or no unique matching neighbor. Lines stand for adapter membership. Traffic totals stay separate from country and topology counts.
 
+During a partial neighbor read, the Radar keeps older session entries with unknown current evidence. Only rows with evidence from the current table can appear in the adapter tree. A complete reading after a collection gap establishes a new notification baseline.
+
+The inventory JSON uses schema `aegis.inventory.v1`. Its `observed_at` is the latest table read timestamp. The `coverage` field uses `complete`, `partial` or `unavailable`. The current polling status is recorded independently as `sampling`. Each device contains the adapter, MAC, local label and trust annotation, `first_seen`, `last_seen`, evidence state and an array of addresses. All timestamps are in Unix milliseconds.
+
 ## Explicit local Ollama requests
 
 Ollama is separate from the desktop sampler. A numeric schema bounds the observation type and prevents passing network addresses, log messages or free-form user input. Requests use fixed routes from the [Ollama API](https://docs.ollama.com/api/chat). AEGIS requires a locally listed model entry and makes one request at a time. Model output stays in the view and cannot trigger operations. Set the Ollama service to local-only mode separately.

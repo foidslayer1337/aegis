@@ -1,13 +1,13 @@
 # Security and privacy
 
-AEGIS 0.4 runs as the signed-in user. It requests no capture driver, elevated debug rights, kernel module, firewall permission or remote API key. The monitoring code reads local data. It does not probe other hosts. The app has no background server in a production build.
+AEGIS runs as the signed-in user. It requests no capture driver, elevated debug rights, kernel module, firewall permission or remote API key. The monitoring code reads local data. It does not probe other hosts. The app has no background server in a production build.
 
 ## Data lifecycle
 
 | Data | Location | Lifetime |
 | --- | --- | --- |
 | Process list, addresses, socket states | Application memory | Current sample and UI selection |
-| Neighbor and route details | Application memory | Current table and recent devices for up to eight hours after disappearance on successful updates |
+| Neighbor and route details | Application memory | Current table and earlier observations for up to eight hours from the latest observation on successful updates |
 | Session events including addresses, process names or PIDs | Application memory | Last 100 changes, cleared on exit |
 | Explicitly saved device labels | Local webview storage under `aegis.labels.v1` | Adapter name, MAC, optional alias and trust flag until forgotten or cleared |
 | Aggregate rates and per-adapter live chart | Application memory | Up to 15 minutes or 460 ticks, reset on resume |
@@ -17,10 +17,13 @@ AEGIS 0.4 runs as the signed-in user. It requests no capture driver, elevated de
 | Retention preference and optional aggregate points | Local SQLite file | History off by default, otherwise 1, 7 or 30 days |
 | Optional process names, PID, remote IP and port, adapter, device MACs and IPs | Local SQLite file after separate confirmation | At most 24 hours of minute snapshots, up to 24 KiB per snapshot |
 | Aggregate CSV, PDF and JSON | System Downloads folder | User-managed |
+| Device inventory JSON | System Downloads folder | User-managed export containing addresses, adapter, labels and observation metadata |
 
 The SQLite database is `metrics.sqlite3` below the app-local data directory for `io.github.foidslayer1337.aegis`. The usual parent is `%LOCALAPPDATA%` on Windows and `$XDG_DATA_HOME` or `~/.local/share` on Linux. An empty schema can exist even with history disabled. The database is not separately encrypted. Protect the user profile and exported files. Retention runs at startup, on configuration and during sampled writes. No job runs while the app is closed. Turning off history clears stored samples after confirmation. Filesystem snapshots or backups can retain copies.
 
 Device names and trust labels are optional and stored separately from SQLite in the local webview profile. They can identify people or devices. To remove an individual label, select **Urządzenia → Zapomnij**. To clear all saved labels, use **Wyczyść oznaczenia** and confirm. Clearing labels does not remove live OS entries or the current session log. Closing AEGIS ends the session. Trust labels cannot establish identity or alter firewall policy.
+
+Device inventory exports contain the IP and MAC addresses, adapter names, local labels and trust annotations of the matching rows. The export is written only on request to a new app-named file in Downloads. The app records table coverage and sampling state with the data. Treat these files as local network information.
 
 ## Boundaries
 
