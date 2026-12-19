@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.13.0 · Terminal workspace and ASN ranges
+## 0.13.0 · 2026-12-19 · Terminal workspace and ASN ranges
 
 - Restyled the workspace with compact terminal typography, a continuous telemetry strip and a command-first toolbar.
 - Added `ip ADDRESS` and `conn FILTER` shortcuts in the command palette.
