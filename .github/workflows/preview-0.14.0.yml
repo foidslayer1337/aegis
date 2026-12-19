@@ -1,0 +1,207 @@
+name: Private desktop preview 0.14.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/preview-0.14.0.yml']
+permissions: {}
+env:
+  GH_REPO: foidslayer1337/aegis
+  SOURCE: ${{ github.sha }}
+  TESTED_SOURCE: 'b2356d6d59a06c10bc2a3d2248ab31904b972013'
+jobs:
+  verify:
+    if: github.repository == 'foidslayer1337/aegis' && github.event.repository.private && github.event.before == 'b2356d6d59a06c10bc2a3d2248ab31904b972013'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Verify the tested sources and both platforms
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO" --jq .private)" = true
+          gh api "repos/$GH_REPO/releases/tags/v0.1.0" --jq .html_url
+          gh api "repos/$GH_REPO/releases/tags/v0.2.0" --jq .html_url
+          gh api "repos/$GH_REPO/releases/tags/v0.3.0" --jq .html_url
+          gh api "repos/$GH_REPO/releases/tags/v0.4.0" --jq .html_url
+          gh api "repos/$GH_REPO/releases/tags/v0.5.0" --jq .html_url
+          gh api "repos/$GH_REPO/releases/tags/v0.6.0" --jq .html_url
+          gh api "repos/$GH_REPO/releases/tags/v0.7.0" --jq .html_url
+          gh api "repos/$GH_REPO/releases/tags/v0.9.0" --jq .html_url
+          gh api "repos/$GH_REPO/releases/tags/v0.8.0" --jq .html_url
+          gh api "repos/$GH_REPO/releases/tags/v0.10.0" --jq .html_url
+          gh api "repos/$GH_REPO/releases/tags/v0.11.0" --jq .html_url
+          gh api "repos/$GH_REPO/releases/tags/v0.12.0" --jq .html_url
+          gh api "repos/$GH_REPO/releases/tags/v0.13.0" --jq .html_url
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$SOURCE"
+          for commit in "$TESTED_SOURCE" "$SOURCE"; do
+            tree=$(gh api "repos/$GH_REPO/git/commits/$commit" --jq .tree.sha)
+            gh api "repos/$GH_REPO/git/trees/$tree?recursive=1" > "$commit.json"
+            jq -e '.truncated == false' "$commit.json"
+            jq -S '.tree|map(select(.type == "blob" and ((.path|test("^(src/|src-tauri/|tests/|scripts/|assets/|package([-.]|$)|tsconfig[.]json$|index[.]html$|RELEASE[.]md$)")) or .path == ".github/workflows/desktop.yml"))) | sort_by(.path) | map({path, mode, sha})' "$commit.json" > "$commit-build.json"
+          done
+          diff -u "$TESTED_SOURCE-build.json" "$SOURCE-build.json"
+          gh api "repos/$GH_REPO/actions/runs/50417528457" > run.json
+          jq -e --arg sha "$TESTED_SOURCE" '.head_sha == $sha and .path == ".github/workflows/desktop.yml" and .head_branch == "main" and .event == "push" and .status == "completed" and .conclusion == "success"' run.json
+          gh api "repos/$GH_REPO/actions/runs/50417528457/jobs" > results.json
+          jq -e --arg sha "$TESTED_SOURCE" '
+            (.jobs | length) == 2 and
+            all(.jobs[]; .head_sha == $sha and .conclusion == "success" and
+              any(.steps[]; .name == "Collect verified builds" and .conclusion == "success") and
+              any(.steps[]; .name == "Rehearse signed update verification" and .conclusion == "success") and
+              any(.steps[]; (.name | contains("sustained Eco sampling")) and .conclusion == "success") and
+              any(.steps[]; (.name | contains("launch and performance smoke test")) and .conclusion == "success")
+            )
+          ' results.json
+  draft:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      id: ${{ steps.draft.outputs.id }}
+    steps:
+      - name: Create the approved private draft for the verified commit
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/contents/RELEASE.md?ref=$TESTED_SOURCE" --jq .content | base64 -d > notes.md
+          id=$(gh api -X POST "repos/$GH_REPO/releases" -f tag_name=v0.14.0 -f target_commitish="$TESTED_SOURCE" -f name='AEGIS 0.14.0 · Desktop preview' -F draft=true -F prerelease=true -F body=@notes.md --jq .id)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+  package:
+    needs: draft
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-22.04]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: ${{ env.TESTED_SOURCE }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: python scripts/country_db.py --sha256 a3e8d736cbf8851ff2b1edd8fb78167c96fc8b056eec6d626651c626003d3506
+      - run: npm ci --no-fund
+      - run: python scripts/asn_db.py
+      - run: npm run icons
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get -o Acquire::Retries=2 update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf rpm libarchive-tools iproute2 poppler-utils libfuse2 xvfb xauth
+      - uses: actions/cache/restore@v5
+        id: cache
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target/release
+          key: aegis-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}-v3
+          restore-keys: |
+            aegis-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}-
+            aegis-${{ runner.os }}-
+      - name: Build Windows desktop
+        if: runner.os == 'Windows'
+        run: npm run tauri -- build --bundles nsis
+      - name: Build Linux desktop
+        if: runner.os == 'Linux'
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+          NO_STRIP: 'true'
+        run: npm run tauri -- build --bundles rpm,appimage
+      - run: python -m pip install psutil
+      - name: Windows launch and performance smoke test
+        if: runner.os == 'Windows'
+        run: python scripts/desktop_smoke.py
+      - name: Linux launch and performance smoke test
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python scripts/desktop_smoke.py
+      - name: Test Windows setup and sustained Eco sampling
+        if: runner.os == 'Windows'
+        run: python scripts/installer_smoke.py
+      - name: Test Linux packages and sustained Eco sampling
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python scripts/installer_smoke.py
+      - name: Collect verified builds
+        shell: bash
+        run: |
+          mkdir packages
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            cp src-tauri/target/release/aegis.exe packages/AEGIS-0.14.0-windows-x64-portable.exe
+            cp src-tauri/target/release/bundle/nsis/*.exe packages/AEGIS-0.14.0-windows-x64-setup.exe
+          else
+            cp src-tauri/target/release/bundle/rpm/*.rpm packages/AEGIS-0.14.0-linux-x86_64.rpm
+            cp src-tauri/target/release/bundle/appimage/*.AppImage packages/AEGIS-0.14.0-linux-x86_64.AppImage
+          fi
+      - name: Hash packages
+        shell: bash
+        run: cd packages && sha256sum AEGIS-*
+      - name: Rehearse signed update verification
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            python -B scripts/update_signing_smoke.py packages/*-windows-x64-setup.exe
+          else
+            python -B scripts/update_signing_smoke.py packages/*-linux-x86_64.AppImage
+          fi
+      - name: Attach tested packages to this private draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ needs.draft.outputs.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/releases/$RELEASE_ID" --jq .draft | tr -d '\r')" = true
+          for file in packages/AEGIS-*; do
+            test -s "$file"
+            name=$(basename "$file")
+            hash=$(sha256sum "$file" | cut -d' ' -f1)
+            digest=$(curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/octet-stream' --data-binary "@$file" "https://uploads.github.com/repos/$GH_REPO/releases/$RELEASE_ID/assets?name=$name" | jq -r .digest | tr -d '\r')
+            test "$digest" = "sha256:$hash"
+            echo "$hash  $name"
+          done
+  publish:
+    needs: [draft, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check four asset digests and publish the private prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ needs.draft.outputs.id }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO" --jq .private)" = true
+          gh api "repos/$GH_REPO/releases/$RELEASE_ID" > meta.json
+          jq -e --arg sha "$TESTED_SOURCE" '.target_commitish==$sha and .draft and .tag_name=="v0.14.0" and (.assets|length)==4 and all(.assets[]; .size>0 and .state=="uploaded" and (.digest | test("^sha256:[0-9a-f]{64}$")))' meta.json
+          jq -r '.assets[] | (.digest | sub("^sha256:";"")) + "  " + .name' meta.json | sort -k2 > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          digest=$(curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: text/plain' --data-binary @SHA256SUMS.txt "https://uploads.github.com/repos/$GH_REPO/releases/$RELEASE_ID/assets?name=SHA256SUMS.txt" | jq -r .digest)
+          test "$digest" = "sha256:$(sha256sum SHA256SUMS.txt | cut -d' ' -f1)"
+          gh api -X PATCH "repos/$GH_REPO/releases/$RELEASE_ID" -F draft=false -F prerelease=true -f make_latest=false --jq .html_url
+          gh api "repos/$GH_REPO/releases/tags/v0.1.0" --jq .html_url
+          gh api "repos/$GH_REPO/releases/tags/v0.2.0" --jq .html_url
+          gh api "repos/$GH_REPO/releases/tags/v0.3.0" --jq .html_url
+          gh api "repos/$GH_REPO/releases/tags/v0.4.0" --jq .html_url
+          gh api "repos/$GH_REPO/releases/tags/v0.5.0" --jq .html_url
+          gh api "repos/$GH_REPO/releases/tags/v0.6.0" --jq .html_url
+          gh api "repos/$GH_REPO/releases/tags/v0.7.0" --jq .html_url
+          gh api "repos/$GH_REPO/releases/tags/v0.9.0" --jq .html_url
+          gh api "repos/$GH_REPO/releases/tags/v0.8.0" --jq .html_url
+          gh api "repos/$GH_REPO/releases/tags/v0.10.0" --jq .html_url
+          gh api "repos/$GH_REPO/releases/tags/v0.11.0" --jq .html_url
+          gh api "repos/$GH_REPO/releases/tags/v0.12.0" --jq .html_url
+          gh api "repos/$GH_REPO/releases/tags/v0.13.0" --jq .html_url
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/v0.14.0" --jq .object.sha)" = "$TESTED_SOURCE"
+          gh api "repos/$GH_REPO/releases/tags/v0.14.0" --jq '{html_url,prerelease,draft,assets:[.assets[]|{name,size,digest}]}'
