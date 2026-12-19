@@ -1,14 +1,60 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { matchesEndpoint, blank, observe, groupDevices, diagnose, restoreLabels, updateProfile, deviceState, findDevices } from '../src/lan.ts'
+import { matchesEndpoint, blank, observe, groupDevices, diagnose, restoreLabels, updateProfile, deviceEvidence, deviceState, findDevices, inventory } from '../src/lan.ts'
+import { segments } from '../src/topology.ts'
 
 const a={ip:'192.0.2.1',mac:'02:00:00:00:00:01',adapter:'eth0',state:'reachable'}
 const b={...a,ip:'2001:db8::1',state:'stale'}
 const c={...a,adapter:'usb'}
 const snap=(at,neighbors,extra={})=>({
   point:{at},adapters:[{ips:['192.0.2.7']}],sockets:[],processes:[],errors:[],
-  lan:{at,neighbors,neighbors_ok:true,limited:false,routes_ok:true,
+  lan:{at,source:'iproute2',neighbors,neighbors_ok:true,limited:false,routes_ok:true,
     routes:[{family:4,adapter:'eth0',gateway:a.ip}],...extra}
+})
+
+test('partial reads preserve history without promoting old cache rows or alerting',()=>{
+  const first=observe(blank(),snap(100,[a,b]))
+  const partial=snap(110,[c],{neighbors_partial:true})
+  const session=observe(first,partial)
+  const [present,old]=session.devices
+  assert.equal(session.log.length,0)
+  assert.equal(present.last,110)
+  assert.equal(old.first,100)
+  assert.equal(old.last,100)
+  assert.equal(deviceEvidence(old,partial.lan),'unknown')
+  assert.deepEqual(segments(partial.lan,session.devices).flatMap(s=>s.neighbors.map(d=>d.id)),[present.id])
+
+  const full=snap(120,[b,c])
+  const recovered=observe(session,full)
+  assert.equal(recovered.log.length,0)
+  const refreshed=recovered.devices.find(d=>d.id===old.id)
+  assert.equal(refreshed.first,100)
+  assert.equal(refreshed.last,120)
+  assert.equal(deviceEvidence(refreshed,full.lan),'stale')
+})
+
+test('inventory exports both IP families and distinguishes old evidence, failed reads and paused sampling',()=>{
+  const first=observe(blank(),snap(100,[a,b]))
+  const partial=snap(110,[c],{limited:true})
+  const session=observe(first,partial)
+  const [filtered]=findDevices(session.devices,[],'eth0')
+  const profiles=updateProfile([],filtered.id,'Lab router',true)
+  assert.deepEqual(inventory(partial.lan,[filtered],profiles,'paused'),{
+    schema:'aegis.inventory.v1',source:'iproute2',observed_at:110,coverage:'partial',sampling:'paused',
+    devices:[{adapter:'eth0',mac:a.mac,label:'Lab router',trusted:true,first_seen:100,last_seen:100,
+      state:'unknown',addresses:[a.ip,b.ip]}]
+  })
+  const failed=snap(120,[],{neighbors_ok:false,routes_ok:false})
+  const result=inventory(failed.lan,observe(session,failed).devices,profiles,'live')
+  assert.equal(result.coverage,'unavailable')
+  assert(result.devices.every(d=>d.state==='unknown'))
+})
+
+test('backward wall clock starts a new device baseline',()=>{
+  const first=observe(blank(),snap(100,[a,b]))
+  const reset=observe(first,snap(90,[a,c]))
+  assert.equal(reset.log.length,0)
+  assert(reset.devices.every(d=>d.first===90&&d.last===90))
 })
 
 test('dual stack grouped per adapter, gateway must match both IP and adapter',()=>{

@@ -391,6 +391,12 @@ async fn export_settings(app: tauri::AppHandle, backup: serde_json::Value) -> An
     download(app, format!("AEGIS-settings-{}.json", epoch()), bytes).await
 }
 
+#[tauri::command]
+async fn export_inventory(app: tauri::AppHandle, view: aegis::inventory::Inventory) -> Answer<String> {
+    let bytes = aegis::inventory::prepare(view)?;
+    download(app, format!("AEGIS-inventory-{}.json", epoch()), bytes).await
+}
+
 static ANALYST_BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 struct AnalystGuard;
 impl Drop for AnalystGuard {
@@ -419,7 +425,7 @@ fn main() {
             app.manage(worker(app.path().app_local_data_dir().map_err(|e|e.to_string()))?);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![smoke_ticks,clear_checks,export_audit,export_settings,analyst_models,analyst_explain,locate,inspect_ip,poll,history,read_event_archive,export_event_archive,set_event_archive,record_event_archive,report,export_report,compare_reports,export_comparison,context_usage,set_context,read_context,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
+        .invoke_handler(tauri::generate_handler![smoke_ticks,clear_checks,export_audit,export_settings,export_inventory,analyst_models,analyst_explain,locate,inspect_ip,poll,history,read_event_archive,export_event_archive,set_event_archive,record_event_archive,report,export_report,compare_reports,export_comparison,context_usage,set_context,read_context,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
         .run(tauri::generate_context!())
         .expect("AEGIS desktop initialization failed");
 }

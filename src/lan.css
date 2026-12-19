@@ -10,6 +10,8 @@
 .lanToolbar{flex-wrap:wrap}
 .lanToolbar select{max-width:230px;text-overflow:ellipsis}
 .lanToolbar>span,.diagnosis time,.eventRow time{font-size:12px;color:var(--faint);margin-left:auto}
+.radarSource b{color:var(--accent);font-weight:500}
+.radarSource b[data-coverage=partial],.radarSource b[data-coverage=unavailable]{color:var(--dim)}
 .lanColumns{display:grid;gap:16px;grid-template-columns:minmax(0,1.52fr) minmax(330px,1fr);align-items:start}
 .plotCard{background:radial-gradient(ellipse at 50% 43%,var(--soft),transparent 68%),#0e1315}
 .plotCard .pager{gap:7px;padding:0}
@@ -30,6 +32,7 @@
 .deviceNode span{color:var(--dim)}
 .deviceNode.reachable span,.deviceNode:hover span,.deviceGlyph{color:var(--accent)}
 .deviceNode:hover span{border-color:var(--accent)}
+.deviceNode.unknown span,.deviceNode.past span{border-style:dashed}
 .deviceNode[aria-pressed=true] b{color:var(--accent)}
 .deviceNode .checkDot{position:absolute;right:-5px;bottom:-3px;border-radius:50%;color:var(--blue);background:#101618;width:16px;height:16px}
 .deviceNode b,.here b{background:#0d1416ed;border-radius:5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:500;padding:2px 4px}
@@ -37,6 +40,7 @@
 .legend span{gap:5px}
 .legend i{width:7px;height:7px;border-radius:50%;background:var(--accent)}
 .legend span:nth-child(2) i{background:var(--dim)}
+.legend span:nth-child(3) i{background:none;border:1px dashed var(--dim)}
 .legend svg{width:14px}
 .legend span:last-child svg{color:var(--blue)}
 .plotCard p,.deviceDetails p{margin-top:14px;font-size:12px;line-height:1.55;color:var(--dim)}

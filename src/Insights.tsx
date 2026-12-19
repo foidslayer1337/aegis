@@ -3,13 +3,13 @@ import { names } from './Notices'
 import { filterEvents, requiresReview, sensors, type Sensor } from './alerts'
 import { ArrowRight, Bell, Gauge, Search, CircleAlert, CircleCheck, Network, Radar, Router, Stethoscope, Waypoints } from 'lucide-react'
 import { clock, type L } from './charts'
-import { diagnose, type Profile, type Session, type Change } from './lan'
+import { diagnose, isListed, type Profile, type Session, type Change } from './lan'
 import type { Snapshot } from './model'
 import type { Go } from './views'
 
 type Props={t:L; go:Go}
 export function LanSummary({s,session,t,go}:Props&{s:Snapshot;session:Session}){
-  const n=session.devices.filter(d=>d.present).length
+  const n=session.devices.filter(d=>isListed(d,s.lan)).length
   return <section className="card lanSummary">
     <button onClick={()=>go('devices')}><Radar/><span>{t('W tabeli sąsiadów','Neighbor devices')}</span><b>{s.lan.neighbors_ok?n:'—'}</b><ArrowRight/></button>
     <button onClick={()=>go('diagnostics')}><Router/><span>{t('Trasy domyślne','Default routes')}</span><b>{s.lan.routes_ok?s.lan.routes.length:'—'}</b><ArrowRight/></button>

@@ -279,7 +279,8 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
             {!profiles&&<div className="warning" role="alert">{t('Nie udało się odczytać oznaczeń. Zapis zablokowany.','Unreadable labels. Saving disabled.')}
               <button onClick={()=>{if(window.confirm(t('Usunąć nieczytelne oznaczenia?','Delete unreadable labels?')))storeLabels([])}}>{t('Wyczyść','Clear')}</button></div>}
             <Devices key={focus} session={session} lan={s.lan} t={t} profiles={profiles??[]} initial={query} focus={focus}
-              save={saveLabel} clear={()=>storeLabels([])} connections={ip=>go('connections','ip:'+ip)}/>
+              save={saveLabel} clear={()=>storeLabels([])} connections={ip=>go('connections','ip:'+ip)}
+              sampling={error?'unavailable':paused?'paused':'live'} notify={notify}/>
           </>}
           {page==='diagnostics'&&<><Diagnostics s={s} t={t} go={go}/><DnsCard reading={dns} t={t}/></>}
           {page==='events'&&(query.startsWith('archive')

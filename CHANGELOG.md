@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0 · Passive network inventory preview
+
+- Added JSON export for all filtered device rows, including IPv4 and IPv6 addresses, local labels, trust annotations, first and last observations, and coverage.
+- Preserved earlier session observations across partial neighbor reads and distinguished IPv4-only fallback from a full table.
+- Added OS reachability and cache filters, date-aware device details, and distinct radar markers for earlier observations.
+
 ## 0.13.0 · 2026-12-19 · Terminal workspace and ASN ranges
 
 - Restyled the workspace with compact terminal typography, a continuous telemetry strip and a command-first toolbar.

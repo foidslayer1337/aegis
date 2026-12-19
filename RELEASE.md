@@ -1,8 +1,8 @@
-## AEGIS 0.13.0 · Terminal workspace
+## AEGIS 0.14.0 · Passive network inventory
 
-- The desktop uses a terminal-style workspace with compact navigation, a continuous telemetry strip and a prominent command bar.
-- Press **Ctrl + K** and type `ip 1.1.1.1` for an offline lookup or `conn pid:1234` to open a socket filter.
-- **Sprawdź IP / IP Intelligence** shows the matched IPtoASN range. Open matching socket rows directly from the result.
+- **Urządzenia / Devices** distinguishes OS-reported reachability, cached entries and earlier session observations.
+- **Eksport JSON / Export JSON** writes all matching rows to Downloads with addresses, labels, observation times and reading coverage.
+- A partial neighbor read keeps earlier entries in **Cała sesja / All session**. The topology shows routes and current table rows.
 
 ### Installation
 

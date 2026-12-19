@@ -38,6 +38,10 @@ try {
         window.backup=args.backup
         return 'settings.json'
       }
+      if(command==='export_inventory'){
+        window.inventoryExport=args.view
+        return 'inventory.json'
+      }
       if(command==='analyst_models')return ['qwen2.5:3b']
       if(command==='analyst_explain'){
         window.analyst=args
@@ -212,7 +216,19 @@ try {
         }
         await page.locator('.expandTree').click()
         assert.equal(await page.locator('.deviceNode').count(),Math.min(8,devices))
+        const exportButton=page.locator('[data-export-inventory]')
+        assert.equal(await exportButton.isEnabled(),devices>0)
         if(devices && width===1280){
+          const query=page.locator('article input[type="search"]')
+          await query.fill('no matching test device')
+          assert.equal(await exportButton.isEnabled(),false)
+          await query.fill('')
+          await exportButton.click()
+          const exported=await page.evaluate(()=>window.inventoryExport)
+          assert.equal(exported.schema,'aegis.inventory.v1')
+          assert.equal(exported.observed_at,data.lan.at)
+          assert.equal(exported.devices.length,devices)
+          assert(exported.devices.every(d=>d.first_seen===d.last_seen&&d.addresses.length>0))
           await page.locator('.deviceNode').last().click()
           await page.locator('.deviceDetails input').first().fill('Test name')
           await page.locator('.trust input').check()
@@ -225,6 +241,12 @@ try {
           await page.locator('article input[type="search"]').fill('Test name')
           assert.equal(await page.locator('.deviceNode').count(),1)
           assert(await page.locator('.trust input').isChecked())
+          await page.locator('[data-export-inventory]').click()
+          const filtered=await page.evaluate(()=>window.inventoryExport)
+          assert.equal(filtered.sampling,'paused')
+          assert.equal(filtered.devices.length,1)
+          assert.equal(filtered.devices[0].label,'Test name')
+          assert.equal(filtered.devices[0].trusted,true)
           await page.getByRole('button',{name:'Zapomnij',exact:true}).click()
           assert.equal(await page.locator('.deviceNode').count(),0)
           assert.equal(await page.evaluate(()=>localStorage.getItem('aegis.labels.v1')),null)

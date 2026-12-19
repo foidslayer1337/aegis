@@ -1,5 +1,6 @@
 pub mod event_archive;
 pub mod backup;
+pub mod inventory;
 pub mod analyst;
 pub mod geo;
 pub mod activity;

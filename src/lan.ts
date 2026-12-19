@@ -8,7 +8,7 @@ export type Neighbor = {
 export type Route = {adapter:string; gateway:string|null; family:4|6; metric:number}
 export type Lan = {
   at:number; source:string; routes:Route[]; neighbors:Neighbor[]
-  limited:boolean; errors:string[]; neighbors_ok:boolean; routes_ok:boolean
+  limited:boolean; errors:string[]; neighbors_ok:boolean; neighbors_partial?:boolean; routes_ok:boolean
 }
 export type Profile = {id:string; name:string; trusted:boolean}
 export type Device = {
@@ -28,6 +28,10 @@ export const profileKey='aegis.labels.v1'
 export const identity=(adapter:string,mac:string)=>JSON.stringify([adapter,mac])
 export const labelOf=(device:Device,profiles:Profile[])=>profiles.find(p=>p.id===device.id)
 export const displayName=(device:Device,profiles:Profile[])=>labelOf(device,profiles)?.name||device.entries[0].ip
+export const neighborCoverage=(lan:Lan)=>!lan.neighbors_ok?'unavailable':
+  lan.limited||lan.neighbors_partial?'partial':'complete'
+export const isListed=(d:Device,lan:Lan)=>d.present&&lan.neighbors_ok&&
+  (neighborCoverage(lan)==='complete'||d.last===lan.at)
 
 export function restoreLabels(raw:string|null):Profile[] {
   if(raw===null)return []
@@ -94,34 +98,41 @@ export function observe(previous:Session,s:Snapshot,restart=false,onObserved?:(c
   const changes:Change[]=[]
   if(lan.at!==previous.cacheTime) {
     next.cacheTime=lan.at
-    if(lan.neighbors_ok&&!lan.limited){
+    const chronological=lan.at>previous.cacheTime
+    const remembered=chronological?previous.devices:[]
+    const complete=neighborCoverage(lan)==='complete'
+    if(lan.neighbors_ok){
       const current=groupDevices(lan)
-      const older=new Map(previous.devices.map(d=>[d.id,d]))
+      const older=new Map(remembered.map(d=>[d.id,d]))
       for(const d of current.values()){
         const before=older.get(d.id)
         if(before)d.first=before.first
-        if(!restart&&previous.baseline&&!before?.present){
+        if(complete&&!restart&&chronological&&previous.baseline&&!before?.present){
           changes.push({kind:before?'returned':'appeared',at:lan.at,device:d.id,
             subject:d.mac,detail:d.adapter+' · '+d.entries.map(e=>e.ip).join(', ')})
         }
       }
-      const absent=previous.devices.filter(d=>!current.has(d.id)&&lan.at-d.last<=8*3600000)
-        .map(d=>({...d,present:false,gateway:false})).sort((a,b)=>b.last-a.last)
-      next.devices=[...current.values(),...absent].slice(0,1280)
-      next.baseline=true
+      const olderRows=remembered.filter(d=>!current.has(d.id)&&lan.at-d.last<=8*3600000)
+        .sort((a,b)=>b.last-a.last)
+      next.devices=[...current.values()]
+      let totalEntries=lan.neighbors.length
+      for(const d of olderRows){
+        if(next.devices.length>=1280||totalEntries+d.entries.length>4096)break
+        next.devices.push(complete?{...d,present:false,gateway:false}:d)
+        totalEntries+=d.entries.length
+      }
+      next.baseline=complete
     } else {
       next.baseline=false
-      if(lan.limited&&lan.neighbors_ok){
-        next.devices=[...groupDevices(lan).values()]
-      }
+      next.devices=remembered
     }
     const key=lan.routes_ok?gatewayKey(lan.routes):null
-    if(!restart&&previous.routeKey!==null&&key!==null&&key!==previous.routeKey){
+    if(!restart&&chronological&&previous.routeKey!==null&&key!==null&&key!==previous.routeKey){
       changes.push({kind:'gateway',at:lan.at,subject:previous.routeKey||'—',detail:key||'—'})
     }
     next.routeKey=key
   }
-  if(restart)next.baseline=lan.neighbors_ok&&!lan.limited
+  if(restart)next.baseline=neighborCoverage(lan)==='complete'
   const ok=!s.errors.some(e=>/^tcp/i.test(e))
   const listeners=ok?s.sockets.filter(row=>row.state==='LISTEN'&&row.protocol==='TCP'&&
     (row.local.startsWith('0.0.0.0:')||row.local.startsWith('[::]:'))):[]
@@ -151,6 +162,28 @@ export function deviceState(d:Device){
   if(!d.present)return 'past'
   return d.entries.some(e=>e.state==='reachable')?'reachable':d.entries.some(e=>e.state==='checking')?'checking':
     d.entries.some(e=>e.state==='stale')?'stale':d.entries.every(e=>e.state==='static')?'static':'cached'
+}
+export function deviceEvidence(d:Device,lan:Lan){
+  if(!lan.neighbors_ok||(neighborCoverage(lan)==='partial'&&d.last!==lan.at))return 'unknown'
+  return deviceState(d)
+}
+
+export function inventory(lan:Lan,devices:Device[],profiles:Profile[],sampling:'live'|'paused'|'unavailable'){
+  return {
+    schema:'aegis.inventory.v1',
+    source:lan.source,
+    observed_at:lan.at,
+    coverage:neighborCoverage(lan),
+    sampling,
+    devices:devices.map(d=>{
+      const profile=labelOf(d,profiles)
+      return {
+        adapter:d.adapter,mac:d.mac,label:profile?.name||null,trusted:profile?.trusted??false,
+        first_seen:d.first,last_seen:d.last,state:deviceEvidence(d,lan),
+        addresses:[...new Set(d.entries.map(entry=>entry.ip))]
+      }
+    })
+  }
 }
 export function diagnose(s:Snapshot) {
   const ips=s.adapters.flatMap(a=>a.ips)

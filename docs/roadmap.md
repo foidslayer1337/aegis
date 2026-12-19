@@ -1,5 +1,7 @@
 # Roadmap
 
+The [Master Roadmap V2](../MASTER_ROADMAP.md) sets the current milestone order. See [Project status](../PROJECT_STATUS.md) for verification and remaining tasks. The overview below records the earlier stages.
+
 1. **Foundation** · Deliver a coherent desktop, CPU, RAM, disks, running processes, live interface rates, and Windows/Linux packaging. Verify raw counters, UI failures and resource budgets.
 2. **Network Intelligence** · Local sockets, live adapter rates, filtering and opt-in history are implemented. Passive discovery adds cached devices, aliases, trust labels and session events. DNS currently covers resolver settings and comparison. IP Intelligence adds offline country, ASN and AS organization for individual IPv4 and IPv6 addresses. 0.12 adds session-only observation times for established TCP rows. 0.13 exposes the matching IPtoASN range and links lookup results to local sockets. Per-application traffic attribution, DNS query history, reverse DNS and reputation remain open. Keep aggregate rates and endpoint measurements separate.
 3. **Protection** · 0.3 adds five evidence-backed local checks per platform, explicit missing data, review guidance and grouped events. 0.4 adds opt-in local notifications, event filters, quiet hours and sustained resource thresholds. 0.8 adds a read-only Secure Boot check. Require user approval, a tested rollback path and a narrow privilege boundary before firewall changes.

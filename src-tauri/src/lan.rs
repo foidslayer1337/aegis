@@ -29,6 +29,7 @@ pub struct Lan {
     pub errors: Vec<String>,
     pub limited: bool,
     pub neighbors_ok: bool,
+    pub neighbors_partial: bool,
     pub routes_ok: bool,
 }
 
@@ -137,6 +138,7 @@ mod platform {
                         lan.source = "/proc/net/arp · IPv4";
                         arp(lan, &raw);
                         lan.neighbors_ok = true;
+                        lan.neighbors_partial = true;
                     }
                     Err(e) => lan.errors.push(format!("ARP: {e}")),
                 }

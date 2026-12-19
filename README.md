@@ -8,7 +8,7 @@
 
 A local-first desktop monitor for Windows 11 and Linux. Follow a burst of network traffic, identify applications holding TCP connections, review devices your OS has encountered, and inspect system load without sending your activity to a service.
 
-[Download 0.13.0](https://github.com/foidslayer1337/aegis/releases/tag/v0.13.0) · [Raport po polsku](docs/REPORT-0.13.0.pl.md) · [Install and build](docs/installation.md) · [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md) · [Changes](CHANGELOG.md)
+[Download 0.13.0](https://github.com/foidslayer1337/aegis/releases/tag/v0.13.0) · [Raport po polsku](docs/REPORT-0.13.0.pl.md) · [Install and build](docs/installation.md) · [Architecture](docs/architecture.md) · [Roadmap](MASTER_ROADMAP.md) · [Project status](PROJECT_STATUS.md) · [Changes](CHANGELOG.md)
 
 [Android companion preview](https://github.com/foidslayer1337/aegis/releases/tag/companion-v0.1.0) opens exported activity and audit JSON offline. See [Android verification](docs/companion.md).
 
@@ -20,7 +20,7 @@ A local-first desktop monitor for Windows 11 and Linux. Follow a burst of networ
 | System | Sort processes by CPU, RAM or PID. Review disks, available temperature readings and uptime. Select a process to match its PID in Connections. |
 | Live traffic | Inspect download and upload rates per adapter. Hover the chart to read a sample. Export the visible window as CSV. |
 | Connections | Filter local TCP and UDP sockets by address, name, PID, protocol or state. View observation time for established TCP. Type `pid:123` to match one PID or `ip:192.0.2.1` for an exact local or remote IP. |
-| Devices | Explore a passive neighbor radar, filter by adapter or status and give a device a local alias or trust label. Select an address for matching sockets. |
+| Devices | Explore the passive neighbor radar, filter by adapter or table evidence and give a device a local alias or trust label. Select an address for matching sockets or export the filtered inventory to JSON. |
 | Connection map | Filter observed TCP connections by IP family, country or application. Country lookups use a bundled offline index. |
 | IP Intelligence | Look up IPv4 and IPv6 addresses offline. See country, ASN, operator and the matched range in the bundled ASN index. Open matching local sockets directly from the result. |
 | Diagnostics | Review adapter addresses and default routes with guidance for configuration issues. Read configured DNS addresses on demand and compare two readings. |
@@ -38,6 +38,8 @@ The default UI is Polish. Switch to English under **Ustawienia → Język**. Pre
 Select **Urządzenia** to see a page of up to eight devices. Click a node to inspect its IPv4 and IPv6 addresses. The first and last times refer to observations of the OS table. An entry can remain cached after a device is disconnected. Unobserved devices can be missing. Spacing and dashed lines are illustrative. The topology panel groups routes and cached neighbors by adapter. It links a route to a neighbor only when the gateway address and interface have a single match. Physical links are unknown.
 
 The cache refreshes on the first poll at least 15 seconds after the previous read. Use **Diagnostyka** for IP configuration and **Zdarzenia** for the session log. An unknown device or a newly observed listener is a reason to check context. Neither implies an attack. Internet and DNS reachability are untested.
+
+On a partial read, **Cała sesja / All session** shows earlier observations. Linux may fall back to IPv4-only ARP. Use **Eksport JSON / Export JSON** to save all filtered rows to Downloads, including rows on other radar pages. The `aegis.inventory.v1` file includes the source, coverage, sampling state and observation timestamps in Unix milliseconds. It can contain local labels, addresses and trust annotations.
 
 ## Protection, DNS and power use
 
@@ -71,7 +73,7 @@ No AEGIS telemetry, login, packet payload capture or automatic system changes. T
 
 The event log keeps at most 100 entries in memory. Matching changes less than a minute apart share a counter. Up to 256 user-saved aliases and trust flags persist locally, keyed by adapter name and MAC. These labels carry no privileges. Forget a label in device details, or remove all in the Devices view. Aggregate history and labels are independent.
 
-Read [Security and privacy](SECURITY.md) for storage paths and limitations. The [roadmap](docs/roadmap.md) describes the unimplemented work, including signed updates, target-desktop testing and a sandbox-aware Flatpak client.
+Read [Security and privacy](SECURITY.md) for storage paths and limitations. See [Project status](PROJECT_STATUS.md) for outstanding work and verified versions.
 
 ## Event archive
 
