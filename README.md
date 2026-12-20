@@ -8,7 +8,7 @@
 
 A local-first desktop monitor for Windows 11 and Linux. Follow a burst of network traffic, identify applications holding TCP connections, review devices your OS has encountered, and inspect system load without sending your activity to a service.
 
-[Download 0.14.3](https://github.com/foidslayer1337/aegis/releases/tag/v0.14.3) · [Raport po polsku](docs/REPORT-0.14.3.pl.md) · [Install and build](docs/installation.md) · [Architecture](docs/architecture.md) · [Roadmap](MASTER_ROADMAP.md) · [Project status](PROJECT_STATUS.md) · [Changes](CHANGELOG.md)
+[Download 0.15.0](https://github.com/foidslayer1337/aegis/releases/tag/v0.15.0) · [Raport po polsku](docs/REPORT-0.15.0.pl.md) · [Install and build](docs/installation.md) · [Architecture](docs/architecture.md) · [Roadmap](MASTER_ROADMAP.md) · [Project status](PROJECT_STATUS.md) · [Changes](CHANGELOG.md)
 
 [Android companion preview](https://github.com/foidslayer1337/aegis/releases/tag/companion-v0.1.0) opens exported activity and audit JSON offline. See [Android verification](docs/companion.md).
 
@@ -29,9 +29,9 @@ A local-first desktop monitor for Windows 11 and Linux. Follow a burst of networ
 | History | Pick a date and hour. Select a timestamp for its stored activity, if enabled. |
 | Reports | Review one, seven or thirty local days and export totals to PDF, JSON and CSV. Compare adjacent periods and export both in a single CSV. |
 | Analyst | On-demand explanation from an installed Ollama model using a preview of numeric observations. |
-| Settings | Switch between Polish and English, choose emerald or blue, configure local notifications, thresholds, the tray menu and reduced motion, select Eco mode adjust sampling or history retention, and back up preferences. |
+| Settings | Switch between Polish and English, choose emerald or blue, configure local notifications, thresholds, the tray menu and reduced motion, select Eco mode, adjust sampling or history retention, and back up preferences. |
 
-The default UI is Polish. Switch to English under **Ustawienia → Język**. Press **Ctrl + K** for global search and commands. Try `ip 1.1.1.1` for offline address inspection or `conn pid:1234` to filter sockets. Use **Space** outside controls or the pause button to suspend sampling. Resuming starts a new chart. The first reading establishes a baseline.
+The default UI is Polish. Switch to English under **Ustawienia → Język**. Press **Ctrl + K** for global search and commands. Try `ip 1.1.1.1` for offline address inspection or `conn pid:1234` to filter sockets. Use **Space** outside controls or the pause button to pause the display. In window mode this also pauses sampling. Resuming starts a new chart. The first reading establishes a baseline.
 
 ## Reading the radar
 

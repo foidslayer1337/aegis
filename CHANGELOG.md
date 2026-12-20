@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.15.0 · Background Core preview
+## 0.15.0 · 2026-12-20 · Background Core preview
 
 - Added an opt-in user process that continues collecting measurements and writing eligible history after the desktop window closes.
 - Added same-account local IPC, exclusive sampler ownership of SQLite, desktop reattachment and controlled stop.

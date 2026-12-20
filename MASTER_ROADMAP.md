@@ -19,15 +19,15 @@ Target: v0.14
 
 Zakres radaru na 1.0 obejmuje pasywną inwentaryzację z tablic sąsiadów systemu, źródła i ograniczenia dowodów, historię oraz eksport.
 
-- [ ] Obsługa IPv4 i IPv6.
-- [ ] Rozpoznawanie nazw hostów.
-- [ ] Identyfikacja producentów urządzeń na podstawie MAC.
-- [ ] Reverse DNS.
+- [x] Obsługa IPv4 i IPv6.
+- [x] Rozpoznawanie nazw hostów.
+- [x] Odczyt rejestracji prefiksu MAC z lokalnego rejestru IEEE.
+- [x] Reverse DNS.
 - [ ] Opcjonalne sprawdzanie reputacji IP.
-- [ ] Historia pierwszego i ostatniego wykrycia urządzenia.
-- [ ] Rozróżnienie urządzeń aktywnych, nieaktywnych i znajdujących się wyłącznie w cache.
-- [ ] Ulepszona mapa urządzeń.
-- [ ] Eksport inwentaryzacji sieci.
+- [x] Historia pierwszego i ostatniego wykrycia urządzenia.
+- [x] Rozróżnienie bieżących i wcześniejszych obserwacji oraz wpisów zachowanych w cache.
+- [x] Ulepszona mapa urządzeń.
+- [x] Eksport inwentaryzacji sieci.
 
 Kryteria odbioru zakresu 1.0 obejmują testy odczytu IPv4 i IPv6, pustego i częściowego wyniku, retencji oraz eksportu. Stan wpisu odzwierciedla dowód dostępny w systemie. Status urządzenia pozostaje nieznany przy braku obserwacji.
 
@@ -39,18 +39,18 @@ Target: v0.15
 
 Zaprojektuj niezależny backend monitorujący, który nie wymaga ciągłego działania interfejsu graficznego.
 
-- [ ] Oddzielenie collectora od UI.
+- [x] Oddzielenie collectora od UI.
 - [ ] Windows Service lub odpowiednia usługa użytkownika.
 - [ ] Linux systemd service.
-- [ ] Bezpieczne lokalne IPC.
-- [ ] Uwierzytelnianie i autoryzacja komunikacji IPC.
+- [x] Bezpieczne lokalne IPC.
+- [x] Uwierzytelnianie i autoryzacja komunikacji IPC.
 - [ ] Opcjonalny autostart.
 - [ ] Close to tray.
-- [ ] Monitoring po zamknięciu interfejsu.
+- [x] Monitoring po zamknięciu interfejsu.
 - [ ] Automatyczne odzyskiwanie po awarii.
-- [ ] Kontrolowane zatrzymywanie usługi.
+- [x] Kontrolowane zatrzymywanie usługi.
 - [ ] Bezpieczna deinstalacja usługi.
-- [ ] Minimalne wymagane uprawnienia.
+- [x] Minimalne wymagane uprawnienia.
 - [ ] Osobny komponent uprzywilejowany wyłącznie dla operacji, które tego wymagają.
 
 Nie uruchamiaj całej aplikacji jako administrator lub root.
