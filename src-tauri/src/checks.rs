@@ -182,7 +182,8 @@ mod platform {
 
     // Only the two constant scripts below are accepted. Run as the signed-in user.
     fn query(script: &'static str) -> Result<Vec<u8>,String> {
-        let ps = system_directory()?.join(r"WindowsPowerShell\v1.0");
+        let system = system_directory()?;
+        let ps = system.join(r"WindowsPowerShell\v1.0");
         let mut child = Command::new(ps.join("powershell.exe"))
             .current_dir(&system).env("PSModulePath",ps.join("Modules"))
             .args(["-NoLogo","-NonInteractive","-NoProfile","-Command",script])
