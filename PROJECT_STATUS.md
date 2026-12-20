@@ -23,10 +23,11 @@
 - NOT STARTED · Optional IP reputation.
 - VERIFIED · Milestone 01 passive Radar scope for 1.0. Active discovery and remote service enumeration are deferred. Optional IP reputation remains open.
 - VERIFIED in 0.15.0 · Opt-in user Core, continued sampling after a client exits, local IPC, exclusive SQLite writer and desktop start/stop controls.
-- IMPLEMENTED for 0.15.1 · Opt-in Windows Task Scheduler and systemd user startup and crash recovery. The stop action requests graceful shutdown and removes the Core registration. Native scheduler verification is pending.
+- IMPLEMENTED for 0.15.1 · Opt-in Windows Task Scheduler and systemd user startup and crash recovery. On Windows, the scheduled AEGIS launcher supervises the sampler in a Job Object. The stop action requests graceful shutdown and removes the Core registration.
 
 ## Test results and blockers
 
+- 0.15.1 candidate · The first [Desktop run](https://github.com/foidslayer1337/aegis/actions/runs/50667221839) verified registration, forced-exit recovery and removal on Linux. Windows installed and started the task, but the sampler stayed down after the forced exit. The follow-up candidate `d595b24e081aa33b4c54024dcbeb855be87ed69f` adds a Windows launcher that restarts the sampler. Frontend tests, build, browser controls, isolated Rust tests and a Windows-target type check passed locally. GitHub blocked both jobs in the [follow-up Desktop run](https://github.com/foidslayer1337/aegis/actions/runs/50669340625) before allocating runners, citing account payments or the Actions spending limit.
 - 0.15.0 · Frontend build, 46 TypeScript tests, browser controls and isolated Rust Core tests passed. The [desktop workflow](https://github.com/foidslayer1337/aegis/actions/runs/50655578139) and [publishing workflow](https://github.com/foidslayer1337/aegis/actions/runs/50657393358) ran the cross-process lifecycle test on Windows and Linux. The workspace restricts Unix socket and netlink bindings.
 
 - 0.14.3 · 46 frontend tests, an isolated resolver and browser test, and a Windows-target type check passed. The [desktop workflow](https://github.com/foidslayer1337/aegis/actions/runs/50625282840) verified the application commit. The [publishing workflow](https://github.com/foidslayer1337/aegis/actions/runs/50627298894) compiled and ran the full platform suites on the tagged commit after checking that its build files matched the desktop run.
@@ -38,4 +39,4 @@
 
 ## Exact next action
 
-Verify native scheduler registration, restart and removal on both Windows and Linux CI. Field verification remains on Windows 11 and Fedora KDE Wayland. See [the next tasks](NEXT_TASKS.md).
+Once GitHub Actions runners are available, re-run the native scheduler, recovery and removal checks on `d595b24e081aa33b4c54024dcbeb855be87ed69f` before publishing. Field verification remains on Windows 11 and Fedora KDE Wayland. See [the next tasks](NEXT_TASKS.md).
