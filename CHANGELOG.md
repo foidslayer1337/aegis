@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.14.3 · On-demand reverse lookup
+## 0.14.3 · 2026-12-20 · On-demand reverse lookup
 
 - Added a user-initiated name lookup via the OS resolver for one selected address from the latest native neighbor table.
 - Separated missing names, temporary failure and timeout, with results scoped to the current detail view.
