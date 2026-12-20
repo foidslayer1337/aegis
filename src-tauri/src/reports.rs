@@ -89,7 +89,7 @@ impl Slot {
     }
 }
 
-#[derive(Debug,Serialize,Clone)]
+#[derive(Debug,Serialize,Deserialize,Clone)]
 pub struct Bucket {
     pub slot:Slot,
     pub count:i64,
@@ -101,7 +101,7 @@ pub struct Bucket {
     pub rx:Option<u64>,pub tx:Option<u64>,pub observed_ms:u64,
 }
 
-#[derive(Debug,Serialize)]
+#[derive(Debug,Serialize,Deserialize)]
 pub struct Comparison {
     pub current:Vec<Bucket>,
     pub previous:Vec<Bucket>,

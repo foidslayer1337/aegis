@@ -1,4 +1,5 @@
 import { EventArchive } from './EventArchive'
+import { CoreControls } from './CoreControls'
 import { CommandMenu, type MenuItem } from './CommandMenu'
 import { appCommand, matchCommands } from './commands'
 import { Help } from './Help'
@@ -6,13 +7,13 @@ import { version } from '../package.json'
 import { SettingsBackup } from './SettingsBackup'
 import { HistoryPrivacy } from './ActivityLog'
 import './activity.css'
-import { useState, useEffect, useRef, lazy, Suspense } from 'react'
+import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { invoke } from '@tauri-apps/api/core'
 import { BrainCircuit, Earth, Activity, FileChartColumn, Bell, Radar, ShieldCheck, Stethoscope, ChevronRight, CircleAlert, Columns3, Download, History, LayoutGrid, LoaderCircle, LockKeyhole, Monitor, Network, Pause, Play, RotateCw, ScanSearch, Settings2, Waypoints, X, Terminal } from 'lucide-react'
 import mark from '../assets/mark.svg'
 import { useMonitor } from './useMonitor'
-import { validSettings, selectRate, type Point, speed } from './model'
+import { validSettings, selectRate, type CoreStatus, type Point, speed } from './model'
 import { Chart, clock, type L } from './charts'
 import { Adapters, Apps, Connections, HistoryView, Metrics, Preferences, SystemPanel, type Go, type Page } from './views'
 import { Devices } from './Devices'
@@ -87,7 +88,15 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
   const eco=override||cfg.eco
   const alerts=useNotices(t,cfg.en,profiles??[],notify)
   const interval=cadence(cfg.interval,eco,false)
-  const {snapshot:s,series,session,error,days,retryNow,configure,archiveError,archiveRevision}=useMonitor(interval,paused,eco,alerts.rules,alerts.onChanges)
+  const {snapshot:s,series,session,error,days,retryNow,configure,archiveError,archiveRevision,core,setCore}=useMonitor(interval,paused,eco,alerts.rules,alerts.onChanges)
+  const updateCore=useCallback((status:CoreStatus,modeChanged=false)=>{
+    setCore(status.background?status:null)
+    if(modeChanged)retryNow()
+  },[retryNow,setCore])
+  const background=!!core?.background
+  const pauseAction=background
+    ?paused?t('Wznów podgląd','Resume display'):t('Wstrzymaj podgląd','Pause display')
+    :paused?t('Wznów próbkowanie','Resume sampling'):t('Wstrzymaj próbkowanie','Pause sampling')
   useEffect(()=>{
     if(page==='settings'&&query==='notices')document.querySelector('.notices')?.scrollIntoView({block:'start'})
   },[page,query])
@@ -234,7 +243,7 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
       {id:'density',icon:Columns3,label:compact?t('Zwiększ odstępy','Use comfortable spacing'):t('Zagęść widok','Use compact spacing'),
         hints:'compact comfortable density gęstość',context:t('Akcja','Action'),run:toggleCompact}
     )
-    if(s)fixed.push({id:'sampling',icon:paused?Play:Pause,label:paused?t('Wznów próbkowanie','Resume sampling'):t('Wstrzymaj próbkowanie','Pause sampling'),
+    if(s)fixed.push({id:'sampling',icon:paused?Play:Pause,label:pauseAction,
       hints:'pause resume live sampling',context:t('Akcja','Action'),run:()=>setPaused(!paused)})
     if(!command)commandItems.push(...matchCommands(fixed,term))
     if(!command&&term){
@@ -248,7 +257,9 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
         context:search.trim(),run:()=>go('connections',term)})
     }
   }
-  const status=error?t('Błąd odczytu','Read error'):paused?t('Pauza','Paused'):s?t('Na żywo','Live'):t('Łączenie','Starting')
+  const status=error?t('Błąd odczytu','Read error'):
+    paused?(background?t('Pauza podglądu','Display paused'):t('Pauza','Paused')):
+      s?(background?t('W tle','Background'):t('Na żywo','Live')):t('Łączenie','Starting')
   return <div id="shell" className={cfg.color+(eco?' eco':'')+(cfg.quiet||eco?' quiet':'')+(compact?' compact':'')}>
     <aside><div className="brand"><img src={mark} alt=""/><span>AEGIS</span></div>
       <nav aria-label={t('Widoki AEGIS','AEGIS views')}>{pages.map(([id,Icon,pl,en])=><div key={id} data-nav-group={id==='network'||id==='protection'?'start':undefined}>
@@ -264,12 +275,12 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
         <button className="search" onClick={openPalette} aria-haspopup="dialog"><Terminal aria-hidden="true"/>{t('Wpisz polecenie…','Type a command…')}<kbd>Ctrl K</kbd></button>
         <button className="icon densityButton" type="button" aria-pressed={compact} onClick={toggleCompact} title={t('Widok kompaktowy','Compact view')} aria-label={t('Widok kompaktowy','Compact view')}><Columns3/></button>
         <button className="icon bell" onClick={()=>go('events')} title={t('Zdarzenia','Events')} aria-label={t('Nieprzeczytane zdarzenia','Unread events')+' '+unread}><Bell/>{unread>0&&<b>{unread>99?'99+':unread}</b>}</button>
-        <button className="icon" data-action="pause" disabled={!s} onClick={()=>setPaused(v=>!v)} aria-label={paused?t('Wznów','Resume'):t('Wstrzymaj','Pause')} title={paused?t('Wznów','Resume'):t('Wstrzymaj','Pause')}>{paused?<Play/>:<Pause/>}</button>
+        <button className="icon" data-action="pause" disabled={!s} onClick={()=>setPaused(v=>!v)} aria-label={pauseAction} title={pauseAction}>{paused?<Play/>:<Pause/>}</button>
       </header>
       <article key={page}>
         <div className="intro"><div><h1 ref={pageTitle} tabIndex={-1}>{t(active[2],active[3])}</h1>
           <div className="subtitle"><span className={'indicator '+(error||paused?'inactive':'')}><i/>{status}</span>
-          {s&&<><time>{clock(s.point.at)}</time><span>·</span><span>{interval} s{eco?' · ECO':''}</span></>}</div></div>
+          {s&&<><time>{clock(s.point.at)}</time><span>·</span><span>{core?.cadence??interval} s{(core?.eco??eco)?' · ECO':''}</span></>}</div></div>
           {s&&page==='network'&&<div className="controls"><select aria-label={t('Interfejs','Interface')} value={adapter} onChange={e=>setAdapter(e.target.value)}>
             <option value="">{t('Wszystkie interfejsy','All interfaces')}</option>
             {adapter&&!s.adapters.some(a=>a.name===adapter)&&<option value={adapter}>{adapter} · {t('odłączony','disconnected')}</option>}
@@ -320,6 +331,7 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
         {page==='protection'&&<Protection reading={audit} t={t} go={go} notify={notify}/>}
         {page==='analyst'&&<Suspense fallback={<section className="card"><LoaderCircle/></section>}><Analyst audit={audit.data} s={s} t={t}/></Suspense>}
         {page==='settings'&&<>
+          <CoreControls t={t} interval={cfg.interval} eco={eco} onStatus={updateCore}/>
           <Preferences t={t} days={days} configure={configure} cfg={{...cfg,eco}}
             setCfg={next=>{if(override&&next.eco){setCfg({...next,eco:cfg.eco})}else{forceEco(false);setCfg(next)}}} notify={notify}/>
           {!!days&&<HistoryPrivacy t={t} at={s?.point.at??Date.now()}/>}
@@ -343,7 +355,7 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
     </main>
     <footer className="workspaceStatus" aria-label={t('Stan próbkowania','Sampling status')}>
       <span className={'footState '+(error||paused?'inactive':'')}><i/>{status}</span>
-      <span className="footOpt">{eco?'ECO':'STD'} · {interval} s</span>
+      <span className="footOpt">{(core?.eco??eco)?'ECO':'STD'} · {core?.cadence??interval} s</span>
       <span className="footOpt">{t('Odczyt','Sample')} <time>{s?clock(s.point.at):'—'}</time></span>
       <span className="footSpacer"/>
       <span className="statusRate"><b>RX</b> {speed(s?.point.down??null)}</span>

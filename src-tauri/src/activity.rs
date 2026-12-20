@@ -35,7 +35,7 @@ pub struct Context {
     pub devices:Vec<Device>,
 }
 
-#[derive(Debug,Serialize)]
+#[derive(Debug,Serialize,Deserialize)]
 pub struct Usage { pub enabled:bool,pub records:u64,pub bytes:u64,pub oldest:Option<i64> }
 
 pub fn setup(db:&Connection)->rusqlite::Result<()>{

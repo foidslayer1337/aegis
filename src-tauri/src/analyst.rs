@@ -131,7 +131,7 @@ mod tests {
 
     #[test]
     fn local_api_requires_success_and_respects_response_bound() {
-        tauri::async_runtime::block_on(async {
+        tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(async {
             let (base,task) = mock_response("HTTP/1.1 200 OK\r\nContent-Length: 13\r\nConnection: close\r\n\r\n{\"models\":[]}");
             assert!(installed_models(&receive(client().unwrap().get(base+"/api/tags"),64).await.unwrap()).unwrap().is_empty());
             task.join().unwrap();

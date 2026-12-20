@@ -1,7 +1,7 @@
 //! Opt-in summaries of the local OS neighbor cache. Historical rows hold no IPs.
 use crate::lan::Lan;
 use rusqlite::{params, Connection};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
 const HOUR: i64 = 3_600_000;
@@ -10,7 +10,7 @@ const CADENCE: i64 = 60_000;
 const CAP: i64 = 12_000;
 pub const PAGE: u32 = 24;
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 pub struct Settings {
     days: u8,
     buckets: i64,
@@ -18,7 +18,7 @@ pub struct Settings {
     capacity: i64,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 pub struct Summary {
     adapter: String,
     mac: String,
@@ -28,13 +28,13 @@ pub struct Summary {
     partial: i64,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 pub struct Page {
     rows: Vec<Summary>,
     more: bool,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 pub struct Bucket {
     hour: i64,
     first: i64,

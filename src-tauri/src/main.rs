@@ -1,189 +1,27 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use aegis::{epoch, history::{History,Point}, Collector, Snapshot};
-use rusqlite::Connection;
+use aegis::{core::{self, Answer, Profile, Request, Status}, epoch, history::Point};
 use aegis::reports::{Slot,Bucket,Comparison};
 use aegis::event_archive::Archive;
 use aegis::activity::{Context as Minute,Usage};
 use aegis::device_history::{Bucket as DeviceBucket, Page as DevicePage, Settings as DeviceSettings};
-use serde::Serialize;
-use std::{io::Write, path::PathBuf, sync::mpsc::{self,SyncSender}, time::Duration};
+use aegis::core::Desktop as Worker;
+use std::{io::Write, path::PathBuf, sync::mpsc, time::Duration};
 use tauri::Manager;
 
-type Answer<T> = Result<T, String>;
-type Reply<T> = SyncSender<Answer<T>>;
-#[derive(Serialize)]
-struct Frame {
-    sample:Snapshot,
-    retention:Option<u8>,
-    archive_enabled:bool,
-}
-enum Task {
-    Read(bool,bool,Reply<Frame>),
-    History(i64,i64,Reply<Vec<Point>>),
-    Archive(i64,i64,Reply<Archive>),
-    SetArchive(bool,Reply<()>),
-    RecordArchive(i64,[u32;8],Reply<()>),
-    Configure(u8,Reply<()>),
-    Report(Vec<Slot>,Reply<Vec<Bucket>>),
-    CompareReports(Vec<Slot>,Vec<Slot>,Reply<Comparison>),
-    Usage(Reply<Usage>),
-    Details(bool,Reply<Usage>),
-    Minute(i64,Reply<Option<Minute>>),
-    DeviceSettings(Reply<DeviceSettings>),
-    ConfigureDevices(u8,bool,Reply<DeviceSettings>),
-    ListDevices(String,u32,Reply<DevicePage>),
-    DeviceTimeline(String,String,Reply<Vec<DeviceBucket>>),
-    DeviceHistoryCsv(Reply<Vec<u8>>),
-    RecentNeighbor(String,std::net::IpAddr,Reply<bool>),
-}
-struct Worker(SyncSender<Task>);
-
-fn open_store(path:Answer<PathBuf>)->Answer<History>{
-    let dir=path?;
-    std::fs::create_dir_all(&dir).map_err(|e|e.to_string())?;
-    let conn=Connection::open(dir.join("metrics.sqlite3")).map_err(|e|e.to_string())?;
-    let mut store=History::open(conn).map_err(|e|e.to_string())?;
-    let days=store.retention().map_err(|e|e.to_string())?;
-    if !matches!(days,0|1|7|30){return Err("Invalid retention setting".into());}
-    store.prune(epoch(),days).map_err(|e|e.to_string())?;
-    Ok(store)
-}
-
-// Keep PDH handles, the SQLite connection and all previous counters on one thread.
-fn worker(path:Answer<PathBuf>)->std::io::Result<Worker>{
-    let (tx,rx)=mpsc::sync_channel(4);
-    std::thread::Builder::new().name("aegis-sampler".into()).spawn(move||{
-        let mut source=Collector::new();
-        let mut store=open_store(path);
-        while let Ok(task)=rx.recv() {
-            match task {
-                Task::Read(reset,eco,reply)=>{
-                    let result=source.as_mut().map_err(|e|e.clone()).map(|source|{
-                        let mut sample=source.sample_with_profile(reset,eco);
-                        if let Ok(db)=&mut store {
-                            if let Err(e)=db.capture_devices(&sample.lan,epoch()){
-                                sample.errors.push(format!("Device history: {e}"));
-                            }
-                        }
-                        let retention=match &mut store {
-                            Ok(db)=>match db.retention(){
-                                Ok(days)=>{
-                                    if days>0 {
-                                        db.volume.update(sample.point.at,&sample.adapters,reset);
-                                    }
-                                    if !reset && days>0 {
-                                        if let Err(e)=db.save_frame(&sample,days){
-                                            sample.errors.push(format!("SQLite: {e}"));
-                                        }
-                                    }
-                                    Some(days)
-                                }
-                                Err(e)=>{sample.errors.push(format!("SQLite: {e}"));None}
-                            },
-                            Err(e)=>{sample.errors.push(format!("SQLite: {e}"));None}
-                        };
-                        let archive_enabled = match &store {
-                            Ok(db) if retention.is_some_and(|days| days>0) => {
-                                match db.archive_enabled(){
-                                    Ok(enabled)=>enabled,
-                                    Err(e)=>{sample.errors.push(format!("Event archive: {e}"));false}
-                                }
-                            },
-                            _=>false,
-                        };
-                        Frame{sample,retention,archive_enabled}
-                    });
-                    let _=reply.send(result);
-                }
-                Task::History(from,until,reply)=>{
-                    let _=reply.send(store.as_ref().map_err(Clone::clone)
-                        .and_then(|db|db.list(from,until).map_err(|e|e.to_string())));
-                }
-                Task::Archive(from,until,reply)=>{
-                    let _=reply.send(store.as_ref().map_err(Clone::clone)
-                        .and_then(|db|db.archive(from,until,epoch()).map_err(|e|e.to_string())));
-                }
-                Task::SetArchive(enabled,reply)=>{
-                    let _=reply.send(store.as_mut().map_err(|e|e.clone())
-                        .and_then(|db|db.set_archive(enabled,epoch()).map_err(|e|e.to_string())));
-                }
-                Task::RecordArchive(at,counts,reply)=>{
-                    let _=reply.send(store.as_mut().map_err(|e|e.clone())
-                        .and_then(|db|db.record_archive(at,counts,epoch()).map_err(|e|e.to_string())));
-                }
-                Task::Usage(reply)=>{
-                    let _=reply.send(store.as_ref().map_err(Clone::clone)
-                        .and_then(|db|db.usage(epoch()).map_err(|e|e.to_string())));
-                }
-                Task::Minute(at,reply)=>{
-                    let _=reply.send(store.as_ref().map_err(Clone::clone)
-                        .and_then(|db|db.read_context(at,epoch()).map_err(|e|e.to_string())));
-                }
-                Task::Details(enabled,reply)=>{
-                    let _=reply.send(store.as_mut().map_err(|e|e.clone())
-                        .and_then(|db|db.set_details(enabled,epoch()).map_err(|e|e.to_string())));
-                }
-                Task::DeviceSettings(reply)=>{
-                    let _=reply.send(store.as_ref().map_err(Clone::clone)
-                        .and_then(|db|db.device_history_settings(epoch()).map_err(|e|e.to_string())));
-                }
-                Task::ConfigureDevices(days,clear,reply)=>{
-                    let _=reply.send(store.as_mut().map_err(|e|e.clone())
-                        .and_then(|db|db.configure_devices(days,clear,epoch()).map_err(|e|e.to_string())));
-                }
-                Task::ListDevices(query,page,reply)=>{
-                    let _=reply.send(store.as_ref().map_err(Clone::clone)
-                        .and_then(|db|db.list_devices(&query,page,epoch()).map_err(|e|e.to_string())));
-                }
-                Task::DeviceTimeline(adapter,mac,reply)=>{
-                    let _=reply.send(store.as_ref().map_err(Clone::clone)
-                        .and_then(|db|db.device_timeline(&adapter,&mac,epoch()).map_err(|e|e.to_string())));
-                }
-                Task::DeviceHistoryCsv(reply)=>{
-                    let _=reply.send(store.as_ref().map_err(Clone::clone)
-                        .and_then(|db|db.device_history_csv(epoch()).map_err(|e|e.to_string())));
-                }
-                Task::RecentNeighbor(adapter,address,reply)=>{
-                    let _=reply.send(source.as_ref().map_err(Clone::clone)
-                        .map(|collector|collector.has_recent_neighbor(&adapter,address)));
-                }
-                Task::Report(slots,reply)=>{
-                    let _=reply.send(store.as_ref().map_err(Clone::clone)
-                        .and_then(|db|db.report(&slots).map_err(|e|e.to_string())));
-                }
-                Task::CompareReports(current,previous,reply)=>{
-                    let _=reply.send(store.as_mut().map_err(|e|e.clone())
-                        .and_then(|db|db.compare_reports(&current,&previous).map_err(|e|e.to_string())));
-                }
-                Task::Configure(days,reply)=>{
-                    let _=reply.send(store.as_mut().map_err(|e|e.clone())
-                        .and_then(|db|db.configure(days,epoch()).map_err(|e|e.to_string())));
-                }
-            }
-        }
-    })?;
-    Ok(Worker(tx))
-}
-async fn ask<T:Send+'static>(state:&Worker,task:impl FnOnce(Reply<T>)->Task)->Answer<T>{
-    let (tx,rx)=mpsc::sync_channel(1);
-    state.0.try_send(task(tx)).map_err(|e|e.to_string())?;
-    tauri::async_runtime::spawn_blocking(move||rx.recv_timeout(Duration::from_secs(20)))
-        .await.map_err(|e|e.to_string())?.map_err(|e|e.to_string())?
-}
 #[tauri::command]
-async fn poll(state:tauri::State<'_,Worker>,reset:bool,eco:bool)->Answer<Frame>{
-    ask(&state,|r|Task::Read(reset,eco,r)).await
+async fn poll(state:tauri::State<'_,Worker>,reset:bool,eco:bool)->Answer<serde_json::Value>{
+    state.request(Request::Read(reset,eco)).await
 }
 #[tauri::command]
 async fn history(state:tauri::State<'_,Worker>,from:i64,until:i64)->Answer<Vec<Point>>{
     if from<0 || until<=from || until-from>90_000_000{return Err("Invalid date range".into());}
-    ask(&state,|r|Task::History(from,until,r)).await
+    state.request(Request::History(from,until)).await
 }
 #[tauri::command]
 async fn read_event_archive(state:tauri::State<'_,Worker>,from:i64,until:i64)->Answer<Archive>{
     if from<0 || until<=from || until-from>90_000_000{return Err("Invalid date range".into());}
-    ask(&state,|r|Task::Archive(from,until,r)).await
+    state.request(Request::Archive(from,until)).await
 }
 #[tauri::command]
 async fn export_event_archive(app:tauri::AppHandle,state:tauri::State<'_,Worker>,from:i64,until:i64)->Answer<String>{
@@ -193,35 +31,35 @@ async fn export_event_archive(app:tauri::AppHandle,state:tauri::State<'_,Worker>
 }
 #[tauri::command]
 async fn set_event_archive(state:tauri::State<'_,Worker>,enabled:bool)->Answer<()>{
-    ask(&state,|r|Task::SetArchive(enabled,r)).await
+    state.request(Request::SetArchive(enabled)).await
 }
 #[tauri::command]
 async fn record_event_archive(state:tauri::State<'_,Worker>,at:i64,counts:[u32;8])->Answer<()>{
-    ask(&state,|r|Task::RecordArchive(at,counts,r)).await
+    state.request(Request::RecordArchive(at,counts)).await
 }
 #[tauri::command]
 async fn context_usage(state:tauri::State<'_,Worker>)->Answer<Usage>{
-    ask(&state,Task::Usage).await
+    state.request(Request::Usage).await
 }
 #[tauri::command]
 async fn set_context(state:tauri::State<'_,Worker>,enabled:bool)->Answer<Usage>{
-    ask(&state,|r|Task::Details(enabled,r)).await
+    state.request(Request::Details(enabled)).await
 }
 #[tauri::command]
 async fn read_context(state:tauri::State<'_,Worker>,at:i64)->Answer<Option<Minute>>{
     if at<0{return Err("Invalid time".into())}
-    ask(&state,|r|Task::Minute(at,r)).await
+    state.request(Request::Minute(at)).await
 }
 #[tauri::command]
 async fn report(state:tauri::State<'_,Worker>,slots:Vec<Slot>)->Answer<Vec<Bucket>> {
     if !Slot::valid(&slots) {return Err("Invalid time window".into());}
-    ask(&state,|r|Task::Report(slots,r)).await
+    state.request(Request::Report(slots)).await
 }
 
 #[tauri::command]
 async fn compare_reports(state:tauri::State<'_,Worker>,current:Vec<Slot>,previous:Vec<Slot>)->Answer<Comparison>{
     if !Slot::valid_pair(&current,&previous){return Err("Invalid comparison windows".into());}
-    ask(&state,|r|Task::CompareReports(current,previous,r)).await
+    state.request(Request::CompareReports(current,previous)).await
 }
 
 #[tauri::command]
@@ -243,7 +81,7 @@ async fn export_report(app:tauri::AppHandle,state:tauri::State<'_,Worker>,slots:
 }
 #[tauri::command]
 async fn configure(state:tauri::State<'_,Worker>,days:u8)->Answer<()>{
-    ask(&state,|r|Task::Configure(days,r)).await
+    state.request(Request::Configure(days)).await
 }
 fn number(n:Option<f64>)->String{n.map(|v|format!("{v:.3}")).unwrap_or_default()}
 #[tauri::command]
@@ -326,7 +164,7 @@ fn build_tray(app: &tauri::AppHandle, enabled: bool, english: bool) -> tauri::Re
         (_,true) => "Minimize", (_,false) => "Minimalizuj",
     };
     let hide = MenuItem::with_id(app, "aegis-hide", label, true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "aegis-quit", if english {"Quit"} else {"Zakończ"}, true, None::<&str>)?;
+        let quit = MenuItem::with_id(app, "aegis-quit", if english {"Close desktop"} else {"Zamknij okno"}, true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&show,&hide,&quit])?;
     if let Some(icon) = existing {
         icon.set_menu(Some(menu))?;
@@ -453,7 +291,7 @@ async fn resolve_device_name(state:tauri::State<'_,Worker>, adapter:String, addr
     if adapter.is_empty() || adapter.len()>1024 || !aegis::reverse_name::supported(address) {
         return Err("unsupported-neighbor-address".into());
     }
-    if !ask(&state,|r|Task::RecentNeighbor(adapter,address,r)).await? {
+    if !state.request::<bool>(Request::RecentNeighbor(adapter,address)).await? {
         return Err("no-recent-neighbor-reading".into());
     }
     RESOLVER_BUSY.compare_exchange(false,true,Ordering::Acquire,Ordering::Relaxed)
@@ -473,27 +311,27 @@ async fn resolve_device_name(state:tauri::State<'_,Worker>, adapter:String, addr
 
 #[tauri::command]
 async fn device_history_settings(state: tauri::State<'_,Worker>) -> Answer<DeviceSettings> {
-    ask(&state,Task::DeviceSettings).await
+    state.request(Request::DeviceSettings).await
 }
 
 #[tauri::command]
 async fn configure_device_history(state: tauri::State<'_,Worker>, days:u8, clear:bool) -> Answer<DeviceSettings> {
-    ask(&state,|r|Task::ConfigureDevices(days,clear,r)).await
+    state.request(Request::ConfigureDevices(days,clear)).await
 }
 
 #[tauri::command]
 async fn list_device_history(state: tauri::State<'_,Worker>, query:String, page:u32) -> Answer<DevicePage> {
-    ask(&state,|r|Task::ListDevices(query,page,r)).await
+    state.request(Request::ListDevices(query,page)).await
 }
 
 #[tauri::command]
 async fn read_device_timeline(state: tauri::State<'_,Worker>, adapter:String, mac:String) -> Answer<Vec<DeviceBucket>> {
-    ask(&state,|r|Task::DeviceTimeline(adapter,mac,r)).await
+    state.request(Request::DeviceTimeline(adapter,mac)).await
 }
 
 #[tauri::command]
 async fn export_device_history(app:tauri::AppHandle,state:tauri::State<'_,Worker>) -> Answer<String> {
-    let csv=ask(&state,Task::DeviceHistoryCsv).await?;
+    let csv:Vec<u8>=state.request(Request::DeviceHistoryCsv).await?;
     if csv.is_empty() {return Err("No device observations to export".into());}
     download(app,format!("AEGIS-device-history-{}.csv",epoch()),csv).await
 }
@@ -519,14 +357,51 @@ async fn analyst_explain(model: String, evidence: aegis::analyst::Evidence, topi
     aegis::analyst::explain(model, evidence, topic, english).await
 }
 
+#[tauri::command]
+async fn core_status(state:tauri::State<'_,Worker>)->Answer<Status>{
+    state.request(Request::Status).await
+}
+
+#[tauri::command]
+async fn start_core(state:tauri::State<'_,Worker>,profile:Profile)->Answer<Status>{
+    state.start(profile).await
+}
+
+#[tauri::command]
+async fn stop_core(state:tauri::State<'_,Worker>)->Answer<Status>{
+    state.stop().await
+}
+
+fn core_profile(arguments: &mut impl Iterator<Item=std::ffi::OsString>) -> Answer<(PathBuf, Profile)> {
+    let dir = arguments.next().map(PathBuf::from).filter(|path| path.is_absolute())
+        .ok_or("Core requires an absolute app-data directory")?;
+    let interval = arguments.next().and_then(|value| value.to_str()?.parse().ok())
+        .ok_or("Invalid background sampling interval")?;
+    let mode = arguments.next().ok_or("Missing background sampling mode")?;
+    let eco = if mode == "eco" { true } else if mode == "standard" { false }
+        else { return Err("Invalid background sampling mode".into()); };
+    if arguments.next().is_some() { return Err("Unexpected background arguments".into()); }
+    Ok((dir, Profile { interval, eco }))
+}
+
 fn main() {
+    let mut args = std::env::args_os().skip(1);
+    if args.next().is_some_and(|argument| argument == "--aegis-core") {
+        let result=core_profile(&mut args).and_then(|(path, profile)| core::run(&path,profile));
+        if let Err(error)=result {
+            eprintln!("AEGIS Core: {error}");
+            std::process::exit(1);
+        }
+        return;
+    }
+
     tauri::Builder::default()
         .manage(LastAudit::default())
         .setup(|app|{
-            app.manage(worker(app.path().app_local_data_dir().map_err(|e|e.to_string()))?);
+            app.manage(Worker::spawn(app.path().app_local_data_dir().map_err(|e|e.to_string()))?);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![smoke_ticks,clear_checks,export_audit,export_settings,export_inventory,read_host_names,resolve_device_name,device_history_settings,configure_device_history,list_device_history,read_device_timeline,export_device_history,analyst_models,analyst_explain,locate,inspect_ip,poll,history,read_event_archive,export_event_archive,set_event_archive,record_event_archive,report,export_report,compare_reports,export_comparison,context_usage,set_context,read_context,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
+        .invoke_handler(tauri::generate_handler![core_status,start_core,stop_core,smoke_ticks,clear_checks,export_audit,export_settings,export_inventory,read_host_names,resolve_device_name,device_history_settings,configure_device_history,list_device_history,read_device_timeline,export_device_history,analyst_models,analyst_explain,locate,inspect_ip,poll,history,read_event_archive,export_event_archive,set_event_archive,record_event_archive,report,export_report,compare_reports,export_comparison,context_usage,set_context,read_context,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
         .run(tauri::generate_context!())
         .expect("AEGIS desktop initialization failed");
 }

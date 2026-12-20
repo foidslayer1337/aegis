@@ -30,11 +30,21 @@ try {
       first:sample.lan.at-3_600_000,last:sample.lan.at,observations:3,partial:1}
     let deviceDays=0
     let hasDevice=false
+    let core={background:false,cadence:null,eco:false}
     const deviceSettings=()=>({days:deviceDays,buckets:hasDevice?2:0,
       oldest:hasDevice?savedDevice.first:null,capacity:12000})
     window.__TAURI_INTERNALS__={invoke:async(command,args)=>{
       window.calls.push(command)
       if(command==='clear_checks')return
+      if(command==='core_status')return core
+      if(command==='start_core'){
+        core={background:true,cadence:Math.max(args.profile.interval,args.profile.eco?5:2),eco:args.profile.eco}
+        return core
+      }
+      if(command==='stop_core'){
+        core={background:false,cadence:null,eco:false}
+        return core
+      }
       if(command==='export_audit'){
         if(args.at!==checks.read_checks.at)throw Error('Incorrect audit timestamp')
         window.auditFormat=args.format
@@ -97,7 +107,8 @@ try {
         return {at:original.at+1000,checks:original.checks.map((check,index)=>index===0?{...check,value:null}:check)}
       }
       if(command==='read_checks'||command==='read_dns')return checks[command]
-      if(command==='poll')return {sample,retention:window.activeHistory?30:0,archive_enabled:!!window.archiveEnabled}
+      if(command==='poll')return {sample,retention:window.activeHistory?30:0,
+        archive_enabled:!!window.archiveEnabled,core:core.background?core:null}
       if(command==='read_event_archive'){
         const minute=Math.floor(sample.point.at/60000)*60000
         const entries=window.archiveEnabled&&window.archiveObserved&&args.from<=minute&&minute<args.until
@@ -369,6 +380,11 @@ try {
   await page.locator('[data-tray]').uncheck()
   await page.waitForFunction(()=>window.tray===false)
   await page.locator('[data-eco]').uncheck()
+  await page.getByRole('button',{name:'Uruchom w tle',exact:true}).click()
+  await page.locator('[data-core-state="background"]').waitFor()
+  assert.match(await page.locator('.indicator').textContent(),/Pauza podglądu|W tle/)
+  await page.getByRole('button',{name:'Zatrzymaj proces w tle',exact:true}).click()
+  await page.locator('[data-core-state="desktop"]').waitFor()
   await page.locator('.prefs select').first().selectOption('en')
   assert.equal(await page.locator('h1').textContent(),'Settings')
   await page.keyboard.press('Control+k')

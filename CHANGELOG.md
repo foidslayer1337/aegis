@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.15.0 · Background Core preview
+
+- Added an opt-in user process that continues collecting measurements and writing eligible history after the desktop window closes.
+- Added same-account local IPC, exclusive sampler ownership of SQLite, desktop reattachment and controlled stop.
+- Distinguished pausing the display in background mode from pausing sampling in window mode.
+- Defined the passive Radar scope for 1.0.
+
 ## 0.14.3 · 2026-12-20 · On-demand reverse lookup
 
 - Added a user-initiated name lookup via the OS resolver for one selected address from the latest native neighbor table.

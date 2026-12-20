@@ -1,5 +1,13 @@
 # AEGIS design decisions
 
+## Core process boundary
+
+The passive Radar is the inventory scope for 1.0. Advance to Core with the existing observations, archive and export. Keep optional IP reputation outside the release requirement.
+
+Run the collector and history writer in an explicitly started user process. Keep the existing desktop sampler available when the Core is inactive. A per-profile OS lock gives the history database one sampler writer. The desktop attaches through a versioned, local-only protocol, sends typed requests and reads the Core's latest sample. Switching between foreground and background creates a new sampling baseline.
+
+Use the kernel-provided peer UID on Linux and a current-account ACL plus owner verification for the Windows named pipe. Keep bounded messages and deadlines at the IPC boundary. Stop through that same authenticated interface. The Core uses the cadence and Eco profile selected at start. The first preview leaves event rules evaluated in the window and postpones service registration, sign-in startup and unattended recovery.
+
 ## Device evidence from the local OS
 
 Windows IP Helper and Linux iproute2 provide neighbor and route data. The Linux ARP fallback supplies IPv4 only. A complete read describes the eligible entries available in the OS table. A partial read or failure preserves prior session observations with an unknown current state. The first complete reading after a gap establishes a fresh alert baseline.

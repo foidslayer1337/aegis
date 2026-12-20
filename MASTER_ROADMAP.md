@@ -17,19 +17,21 @@ Głównym celem jest stworzenie profesjonalnego produktu cyberbezpieczeństwa, k
 
 Target: v0.14
 
-- [ ] Aktywne wykrywanie urządzeń we własnej, autoryzowanej sieci lokalnej.
+Zakres radaru na 1.0 obejmuje pasywną inwentaryzację z tablic sąsiadów systemu, źródła i ograniczenia dowodów, historię oraz eksport.
+
 - [ ] Obsługa IPv4 i IPv6.
 - [ ] Rozpoznawanie nazw hostów.
 - [ ] Identyfikacja producentów urządzeń na podstawie MAC.
 - [ ] Reverse DNS.
 - [ ] Opcjonalne sprawdzanie reputacji IP.
-- [ ] Wykrywanie dostępnych portów i usług na autoryzowanych urządzeniach.
 - [ ] Historia pierwszego i ostatniego wykrycia urządzenia.
 - [ ] Rozróżnienie urządzeń aktywnych, nieaktywnych i znajdujących się wyłącznie w cache.
 - [ ] Ulepszona mapa urządzeń.
 - [ ] Eksport inwentaryzacji sieci.
 
-Acceptance criteria: aktywne wykrywanie musi zostać zweryfikowane w kontrolowanej sieci testowej. Nie przedstawiaj wpisów z cache jako potwierdzonych aktywnych urządzeń.
+Kryteria odbioru zakresu 1.0 obejmują testy odczytu IPv4 i IPv6, pustego i częściowego wyniku, retencji oraz eksportu. Stan wpisu odzwierciedla dowód dostępny w systemie. Status urządzenia pozostaje nieznany przy braku obserwacji.
+
+Poza zakresem radaru 1.0 są aktywne wykrywanie urządzeń oraz enumeracja dostępnych portów i usług. Reputacja IP pozostaje funkcją opcjonalną.
 
 ## MILESTONE 02 — AEGIS Core Service
 

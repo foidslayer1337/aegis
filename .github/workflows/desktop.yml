@@ -59,6 +59,8 @@ jobs:
             aegis-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}-
             aegis-${{ runner.os }}-
       - run: cargo test --release --locked --manifest-path src-tauri/Cargo.toml --lib
+      - name: Test background sampling across client restarts
+        run: cargo test --release --locked --no-default-features --manifest-path src-tauri/Cargo.toml --test core_lifecycle
       - uses: actions/cache/save@v5
         if: always() && steps.cache.outputs.cache-matched-key == '' && steps.cache.outputs.cache-primary-key != ''
         with:

@@ -1,8 +1,8 @@
-## AEGIS 0.14.3 · On-demand reverse lookup
+## AEGIS 0.15.0 · Background Core preview
 
-- Open **Reverse lookup** in a Radar device's details, select an address and choose **Zapytaj resolver / Query resolver**.
-- AEGIS checks for a recent native neighbor entry on the same adapter. The OS may use the configured resolver or answer from local sources.
-- The result shows a returned name, missing name, failure or timeout. Requests and results stay out of device history and exports.
+- In **Ustawienia / Settings**, choose **Uruchom w tle / Start in background**. The user process keeps sampling after the window closes and follows existing history retention and consent.
+- Reopening the desktop attaches to the running sampler. **Zatrzymaj proces w tle / Stop background process** shuts it down and returns the open app to window mode.
+- While Core runs, the toolbar pauses the display. Rules evaluated in the window require an open window.
 
 ### Installation
 

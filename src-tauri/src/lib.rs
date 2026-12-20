@@ -9,6 +9,8 @@ pub mod geo;
 pub mod activity;
 pub mod reports;
 pub mod documents;
+pub mod core;
+#[cfg(feature = "desktop")]
 pub mod notices;
 pub mod checks;
 mod gpu;

@@ -4,6 +4,10 @@ AEGIS runs as the signed-in user. It requests no capture driver, elevated debug 
 
 ## Data lifecycle
 
+### Background Core
+
+Starting the Core is explicit. Linux uses a local Unix socket with a peer UID check at both ends. Windows uses a local-only named pipe with an ACL for the current user SID and a client check of the pipe owner. The protocol is versioned, bounded and exposes typed sampler operations. The desktop and Core must obtain the same OS file lock before opening the history store for writes. The background process runs under the signed-in account.
+
 | Data | Location | Lifetime |
 | --- | --- | --- |
 | Process list, addresses, socket states | Application memory | Current sample and UI selection |

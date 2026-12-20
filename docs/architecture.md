@@ -57,7 +57,9 @@ Gateway events compare the set of displayed default adapters, families and next 
 
 The React view invokes `read_checks` and `read_dns` only from explicit controls. Both use a shared single-query guard, run on the blocking pool and return structured data independently of live sampling. Fixed source names and criteria are documented in [check coverage](checks.md). Successful reads replace prior state and failed queries clear stale state. No new SQLite columns or CSV fields are needed.
 
-The tray menu is implemented natively using Tauri. A saved preference applies when AEGIS starts. The user can restore the window or quit via the menu. Linux minimizes instead of relying on the panel for recovery. Closing the window still exits. The render test also checks icon creation, menu replacement and hiding via the native API.
+The tray menu is implemented natively using Tauri. A saved preference applies when AEGIS starts. The user can restore or close the desktop via the menu. Linux minimizes the window to keep it accessible without a panel indicator. The render test checks icon creation, menu replacement and hiding via the native API.
+
+The desktop starts the background Core as a separate user process on request. The Core owns the collector and history writer under a shared profile lock and serves the latest sample over authenticated local IPC. Closing a client leaves the Core running. Its lifecycle test opens a second client after a history sample lands while the first client is closed, then stops the process and verifies that the profile can be opened in window mode.
 
 When the document is hidden, the polling loop collects in-memory changes without rendering the charts on every tick. Foreground visibility triggers a fresh read without overlapping a pending request. Eco mode limits foreground requests to at most one per five seconds during uninterrupted sampling. Short-lived events may be missed between samples.
 

@@ -47,6 +47,12 @@ Open **Urządzenia → Archiwum urządzeń** and choose 1, 7 or 30 days to keep 
 
 Use **Sprawdź plik hosts / Check hosts file** in a device's details to see any local names configured for its IPv4 and IPv6 addresses. The result shows the file and time of the read. The app looks up only the selected entry and sends no DNS request.
 
+## Background monitoring
+
+Open **Ustawienia / Settings** and choose **Uruchom w tle / Start in background**. A separate process under the signed-in account keeps sampling after the window closes. Measurement history, retained details and device history follow their current consent and retention settings. Reopen AEGIS to attach to the same sampler. **Zatrzymaj proces w tle / Stop background process** ends it and returns the open app to window mode. The toolbar pauses the display in background mode and pauses sampling in window mode.
+
+The Core uses the sampling profile selected when it starts. Restart background monitoring to apply a new interval or Eco setting. Events and notifications evaluated by the desktop require an open window. Background startup after sign-in and OS supervision are later work.
+
 Open **Reverse lookup**, select one address and choose **Zapytaj resolver / Query resolver** to ask the operating system for a name. The OS may query its configured resolver, or answer from local sources. The app requires a recent entry on the same adapter. IPv6 link-local addresses need a scope and are excluded. Results stay in the detail view.
 
 ## Protection, DNS and power use
@@ -54,7 +60,7 @@ Open **Reverse lookup**, select one address and choose **Zapytaj resolver / Quer
 - **Ochrona → Sprawdź teraz** reads five local settings. The meter counts checks meeting their stated criteria out of the five available on that OS. An unavailable source is shown separately. This limited set of observations cannot establish overall device security. See [check coverage](docs/checks.md).
 - **Diagnostyka → Odczytaj DNS** reads configured resolver addresses. Refresh to compare entries by address and source. Both readings stay in memory and can be cleared. AEGIS collects no domain history. A browser or VPN can use other servers.
 - **Ustawienia → Tryb oszczędny** removes the small sparkline charts and motion and uses a minimum five-second sampling interval. When the webview reports the window as hidden, polling targets 20 seconds and avoids redrawing charts. Actual timers depend on the webview.
-- Enable the tray icon in Settings to use its menu. Windows can hide the window from this menu. Linux minimizes it so it remains accessible if the desktop lacks an indicator host. Closing the window still exits. AEGIS does not register for OS startup.
+- Enable the tray icon in Settings to use its menu. Windows can hide the window from this menu. Linux minimizes it so it remains accessible if the desktop lacks an indicator host. Background monitoring has separate start and stop controls in Settings.
 
 ## Local alerts
 
@@ -71,7 +77,7 @@ Start with `--eco` to try Eco for one session without changing the saved prefere
 - Transfer uses binary units per second and monotonic elapsed time. The combined view can count a packet twice across VPN and physical interfaces. Select a single adapter to isolate its counters.
 - Windows uses IP Helper and PDH. Linux reads the current network namespace and maps visible socket inodes to accessible processes. Shared sockets show one visible owner. Sampling can miss very short connections.
 - GPU coverage depends on the driver. Windows reports the busiest aggregated engine. Linux checks DRM busy counters, which some NVIDIA drivers do not expose. Disk and temperature readings refresh on a slower schedule.
-- The active chart is in memory. Minimized windows request a slower cadence, subject to webview throttling. Closing the window ends collection.
+- The active chart is in memory. Minimized windows request readings less often, subject to webview throttling. A running Core samples at the interval shown in Settings.
 
 ## Local data
 

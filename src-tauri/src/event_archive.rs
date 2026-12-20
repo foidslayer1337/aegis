@@ -1,18 +1,18 @@
 //! An opt-in local journal of observation counts, without endpoint identifiers.
 use rusqlite::{params, Connection, OptionalExtension, Result};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 const MINUTE: i64 = 60_000;
 pub const KINDS: [&str; 8] = ["appeared", "returned", "gateway", "listener", "cpu", "ram", "down", "up"];
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Entry {
     pub minute: i64,
-    pub kind: &'static str,
+    pub kind: String,
     pub count: u32,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Archive {
     pub enabled: bool,
     pub entries: Vec<Entry>,
@@ -96,7 +96,7 @@ pub fn list(db: &Connection, from: i64, until: i64, days: u8, now: i64) -> Resul
         let rows = query.query_map(params![from.max(cutoff(now,days)),until,now], |row| {
             let code = row.get::<_,usize>(1)?;
             let kind = KINDS.get(code).copied().ok_or(rusqlite::Error::InvalidQuery)?;
-            Ok(Entry { minute: row.get(0)?, kind, count: row.get(2)? })
+            Ok(Entry { minute: row.get(0)?, kind: kind.into(), count: row.get(2)? })
         })?;
         entries = rows.collect::<Result<_>>()?;
     }
@@ -133,7 +133,7 @@ mod tests {
         add(&mut db,NOW+2,counts(1,2),7,NOW+2).unwrap();
         let data = list(&db,NOW,NOW+MINUTE,7,NOW+2).unwrap();
         assert!(data.enabled);
-        assert_eq!(data.entries.iter().map(|e|(e.kind,e.count)).collect::<Vec<_>>(), vec![("gateway",5),("cpu",2)]);
+        assert_eq!(data.entries.iter().map(|e|(e.kind.as_str(),e.count)).collect::<Vec<_>>(), vec![("gateway",5),("cpu",2)]);
         assert_eq!(String::from_utf8(csv(&data)).unwrap(),format!("minute_unix_ms,kind,count\n{NOW},gateway,5\n{NOW},cpu,2\n"));
         assert!(list(&db,NOW+MINUTE,NOW+2*MINUTE,7,NOW+2).unwrap().entries.is_empty());
         configure(&mut db,false,7,NOW+3).unwrap();

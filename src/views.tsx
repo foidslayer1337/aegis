@@ -101,7 +101,7 @@ export function Connections({s,t,query,setQuery,go}:Base&SearchProps&{go:Go}){
     <div className="controls"><Filter query={query} setQuery={q=>{setQuery(q);setIndex(0)}} t={t}/>
       <select aria-label={t('Protokół lub stan','Protocol or state')} value={kind} onChange={e=>{setKind(e.target.value);setIndex(0)}}><option value="all">{t('Wszystkie','All')}</option>{['TCP','UDP','LISTEN','ESTABLISHED'].map(v=><option key={v}>{v}</option>)}</select></div></div>
     <p className="note">{t('LISTEN oznacza lokalny nasłuch. UDP może nie mieć zdalnego adresu. Brak PID wynika m.in. z ograniczeń uprawnień.','LISTEN indicates a local listener. UDP may have no peer. Permissions can limit PID visibility.')}</p>
-    <p className="note">{t('Czas obserwacji TCP jest liczony od pierwszej próbki w bieżącym ciągu odczytów. Wznowienie po pauzie zaczyna pomiar od zera.','TCP observation time starts at the first sample in the current run of readings. Resuming after a pause starts a new measurement.')}</p>
+    <p className="note">{t('Czas obserwacji TCP jest liczony od pierwszej próbki w bieżącym ciągu odczytów. W trybie okna wznowienie po pauzie zaczyna pomiar od zera.','TCP observation time starts at the first sample in the current run of readings. In window mode, resuming after a pause starts a new measurement.')}</p>
     <div className="scroll" tabIndex={0} role="region" aria-label={t('Tabela gniazd','Socket table')}><table><thead><tr>{[t('Proces','Process'),'PID',t('Protokół','Protocol'),t('Lokalny','Local'),t('Zdalny','Remote'),t('Stan','State'),t('Czas obserwacji','Observed for')].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
     <tbody>{rows.slice(page*50,page*50+50).map((r,i)=>{
       const { remote }=r
@@ -172,7 +172,8 @@ export function Preferences({t,days,configure,cfg,setCfg,notify}:{t:L;days:Maybe
     <label>{t('Tryb oszczędny','Eco mode')}<input data-eco type="checkbox" checked={cfg.eco} onChange={e=>setCfg({...cfg,eco:e.target.checked})}/></label>
     <p>{t('ECO wyłącza miniwykresy i animacje. Odstęp między odczytami wynosi co najmniej 5 s. Ukryte okno próbuje odczytu co 20 s. Wznowienie lub zmiana interwału zeruje wykres.','Eco disables mini charts and motion and waits at least 5 seconds between readings. Hidden windows request a reading every 20 seconds. Resuming or changing intervals resets the graph.')}</p>
     <label>{t('Ikona w zasobniku','System tray icon')}<input data-tray type="checkbox" checked={cfg.tray} onChange={e=>setCfg({...cfg,tray:e.target.checked})}/></label>
-    <p>{t('Menu ikony pozwala wrócić do okna lub zakończyć program. Na Windowsie możesz w nim ukryć okno, na Linuksie je zminimalizować. Zamknięcie okna kończy pracę. Widoczność ikony zależy od pulpitu.','Use the tray menu to reopen or quit AEGIS. The menu can hide the window on Windows or minimize it on Linux. Closing the window quits. Icon availability depends on your desktop.')}</p>
+    <p>{t('Menu ikony pozwala otworzyć lub zamknąć okno. Na Windowsie możesz je ukryć, na Linuksie zminimalizować. Uruchomiony proces w tle zatrzymasz osobnym przyciskiem w ustawieniach.',
+      'Use the tray menu to open or close the desktop. The menu can hide the window on Windows or minimize it on Linux. Stop a running background process with its own control in Settings.')}</p>
     </section><div className="stack"><section className="card prefs"><h2><Database/>{t('Dane lokalne','Local data')}</h2>
     <label>{t('Historia pomiarów','Measurement history')}<select disabled={days===null||busy} value={days??''} onChange={e=>{const n=Number(e.target.value);if(n<(days??0))setPending(n);else void apply(n)}}>
       {days===null&&<option value="">—</option>}{[0,1,7,30].map(v=><option key={v} value={v}>{v===0?t('Wyłączona','Off'):v===1?t('1 dzień','1 day'):v+t(' dni',' days')}</option>)}</select></label>
@@ -182,5 +183,5 @@ export function Preferences({t,days,configure,cfg,setCfg,notify}:{t:L;days:Maybe
       'SQLite stores at most one sample per minute with time, CPU, RAM, GPU, rates, observed bytes and TCP count. The aggregate history omits IPs and application names. The device archive has its own retention in the Devices view.')}</p></section>
     <section className="card prefs"><h2><CircleHelp/>{t('Jak czytać dane','Reading the data')}</h2>
     <p>{t('Kreska oznacza brak pomiaru. GPU to najbardziej obciążony silnik Windows lub obsługiwana karta DRM w Linuksie. CPU procesów jest przeliczane względem całego procesora.','A dash means unavailable. GPU shows the busiest Windows engine or supported Linux DRM device. Process CPU is normalized across logical cores.')}</p>
-    <p>{t('Ctrl + K otwiera wyszukiwarkę. Spacja wstrzymuje pomiar, gdy fokus jest poza kontrolkami.','Ctrl + K opens search. Press Space outside controls to pause.')}</p></section></div></div>
+    <p>{t('Ctrl + K otwiera wyszukiwarkę. Spacja wstrzymuje pomiar w trybie okna lub podgląd podczas pracy w tle.','Ctrl + K opens search. Press Space to pause sampling in window mode or pause the display in background mode.')}</p></section></div></div>
 }

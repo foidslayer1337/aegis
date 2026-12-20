@@ -1,10 +1,10 @@
 import { invoke } from '@tauri-apps/api/core'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { cadence } from './review'
 import { archiveCounts } from './archiveModel'
 import { blank, observe, mergeChanges, type Change } from './lan'
 import { advance, fresh, type Rules } from './alerts'
-import { tick, type Frame, type Tick, type Maybe } from './model'
+import { tick, type CoreStatus, type Frame, type Tick, type Maybe } from './model'
 
 export function useMonitor(interval:number,paused:boolean,eco:boolean,rules:Rules,onChanges:(events:Change[])=>void) {
   const policies=useRef({rules,onChanges})
@@ -14,11 +14,12 @@ export function useMonitor(interval:number,paused:boolean,eco:boolean,rules:Rule
   const [snapshot,setSnapshot]=useState<Frame['sample']>()
   const [series,setSeries]=useState<Tick[]>([])
   const [error,setError]=useState('')
+  const [core,setCore]=useState<CoreStatus|null>(null)
   const [archiveError,setArchiveError]=useState(false)
   const [archiveRevision,refreshArchive]=useState(0)
   const [days,setDays]=useState<Maybe>(null)
   const [retry,setRetry]=useState(0)
-  const retryNow=()=>setRetry(n=>n+1)
+  const retryNow=useCallback(()=>setRetry(n=>n+1),[])
   const generation=useRef(0)
   const configure=async(value:number)=>{
     generation.current++
@@ -49,8 +50,16 @@ export function useMonitor(interval:number,paused:boolean,eco:boolean,rules:Rule
       reading=true
       const revision=generation.current
       try {
-        const {sample,retention,archive_enabled}=await invoke<Frame>('poll',{reset:first,eco})
+        const {sample,retention,archive_enabled,core:background}=await invoke<Frame>('poll',{reset:first,eco})
         if(cancelled)return
+        if(!document.hidden||first){
+          setCore(previous=>previous?.cadence===background?.cadence&&previous?.eco===background?.eco?
+            previous:background??null)
+          if(revision===generation.current)setDays(retention)
+          setError('')
+        }
+        // A faster desktop poll can read the same frame repeatedly from the Core.
+        if(!first&&timeline.at(-1)?.p.at===sample.point.at)return
         const previous=latest.current
         let observations: readonly Change[]=[]
         const seen=observe(previous,sample,first,changes=>{observations=changes})
@@ -66,8 +75,6 @@ export function useMonitor(interval:number,paused:boolean,eco:boolean,rules:Rule
         // Keep the session and history current without reconciling hidden charts.
         if(!document.hidden||first){
           setSnapshot(sample)
-          if(revision===generation.current)setDays(retention)
-          setError('')
           setSession(latest.current)
           setSeries(timeline)
         }
@@ -83,12 +90,13 @@ export function useMonitor(interval:number,paused:boolean,eco:boolean,rules:Rule
       }catch(e){
         if(!cancelled)setError(String(e))
         first=true
+      }finally{
+        reading=false
+        if(!cancelled)schedule()
       }
-      reading=false
-      if(!cancelled)schedule()
     }
     void loop()
     return ()=>{cancelled=true;window.clearTimeout(timer);document.removeEventListener('visibilitychange',visibility)}
   },[paused,interval,eco,retry])
-  return {snapshot,series,session,error,days,retryNow,configure,archiveError,archiveRevision}
+  return {snapshot,series,session,error,days,retryNow,configure,archiveError,archiveRevision,core,setCore}
 }

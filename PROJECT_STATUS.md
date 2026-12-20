@@ -2,8 +2,8 @@
 
 | Field | Status |
 | --- | --- |
-| Current source version | Desktop 0.14.3 |
-| Current milestone | 01 · Network Intelligence · IN PROGRESS |
+| Current source version | Desktop 0.15.0 candidate |
+| Current milestone | 02 · Core Service · IN PROGRESS |
 | Last published versions | Desktop [0.14.3](https://github.com/foidslayer1337/aegis/releases/tag/v0.14.3), Android [0.1.0](https://github.com/foidslayer1337/aegis/releases/tag/companion-v0.1.0) |
 | Last verified desktop build | 0.14.3, source `9553f898ff05bef20593b4982099794a94d82eee`, [Windows and Linux release checks](https://github.com/foidslayer1337/aegis/actions/runs/50627298894) |
 
@@ -21,9 +21,13 @@
 - VERIFIED in 0.14.1 · [PR #4](https://github.com/foidslayer1337/aegis/pull/4) · Offline registration lookup from user-selected MAC registry CSV files. The branch passed 46 TypeScript tests and a focused browser test. [Windows and Linux CI passed](https://github.com/foidslayer1337/aegis/actions/runs/50419471497).
 - VERIFIED in 0.14.3 · [PR #5](https://github.com/foidslayer1337/aegis/pull/5) · User-initiated reverse lookup for one selected recent neighbor. [Windows and Linux CI](https://github.com/foidslayer1337/aegis/actions/runs/50623318859) passed on the feature branch.
 - NOT STARTED · Optional IP reputation.
-- BLOCKED · Active discovery and remote port and service enumeration. No acceptance result exists for those items. Milestone 01 remains open.
+- VERIFIED · Milestone 01 passive Radar scope for 1.0. Active discovery and remote service enumeration are deferred. Optional IP reputation remains open.
+- IMPLEMENTED for 0.15.0 · Opt-in user Core, continued sampling after a client exits, local IPC, exclusive SQLite writer and desktop start/stop controls. Windows and Linux verification is pending.
+- NOT STARTED · OS startup registration, unattended crash recovery and managed service removal.
 
 ## Test results and blockers
+
+- 0.15.0 candidate · Local frontend build, browser controls and isolated Core tests. The workspace denies Unix socket binding, so the end-to-end subprocess test runs on the Linux and Windows CI hosts.
 
 - 0.14.3 · 46 frontend tests, an isolated resolver and browser test, and a Windows-target type check passed. The [desktop workflow](https://github.com/foidslayer1337/aegis/actions/runs/50625282840) verified the application commit. The [publishing workflow](https://github.com/foidslayer1337/aegis/actions/runs/50627298894) compiled and ran the full platform suites on the tagged commit after checking that its build files matched the desktop run.
 - 0.14.2 · Frontend tests, production build and a focused browser test passed. The browser test covered hosts lookups, archive consent, the Radar-to-timeline shortcut, search, CSV, clearing and disabling.
@@ -34,4 +38,4 @@
 
 ## Exact next action
 
-Evaluate optional reputation evidence with an explicit one-address consent flow. See [the next Milestone 01 tasks](NEXT_TASKS.md).
+Verify the Core lifecycle and desktop build on both platforms before publishing. See [the next tasks](NEXT_TASKS.md).
