@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import type { L } from './charts'
 import type { CoreControlStatus, CoreStatus } from './model'
 
-type Command = 'core_status'|'start_core'|'enable_core_login'|'stop_core'
+type Command = 'core_status'|'start_core'|'enable_core_login'|'resume_core_login'|'stop_core'
 
 export function CoreControls({t,interval,eco,onStatus}:{
   t:L; interval:number; eco:boolean; onStatus:(status:CoreStatus, modeChanged?:boolean)=>void
@@ -39,11 +39,12 @@ export function CoreControls({t,interval,eco,onStatus}:{
 
   const login=status?.login??'off'
   const managed=login!=='off'
+  const waiting=login==='enabled'&&!status?.background
   return <section className="card info coreControls">
     <div className="title">
       <h2><Server/>{t('Monitorowanie w tle','Background monitoring')}</h2>
-      <span className="mono" data-core-state={status?.background?'background':status?'desktop':'unknown'}>
-        {status?.background?t('W tle','Background'):login==='enabled'?t('Czekam na Core','Waiting for Core'):
+      <span className="mono" data-core-state={status?.background?'background':waiting?'waiting':status?'desktop':'unknown'}>
+        {status?.background?t('W tle','Background'):waiting?t('Czekam na Core','Waiting for Core'):
           status?t('Tryb okna','Window mode'):t('Sprawdzanie stanu','Checking status')}
         {status?.background&&status.cadence!==null&&' · '+status.cadence+' s'}
       </span>
@@ -59,6 +60,9 @@ export function CoreControls({t,interval,eco,onStatus}:{
       </button>}
       {!managed&&<button className="action" disabled={working||!status} onClick={()=>void change('enable_core_login')}>
         <LogIn/>{t('Uruchamiaj po zalogowaniu','Start at login')}
+      </button>}
+      {waiting&&<button className="action primary" disabled={working} onClick={()=>void change('resume_core_login')}>
+        <Play/>{t('Wznów Core','Resume Core')}
       </button>}
       <button className="action" disabled={working} onClick={()=>void change('core_status')}>
         <RotateCw/>{t('Odśwież stan','Refresh status')}

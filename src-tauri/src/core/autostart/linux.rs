@@ -85,7 +85,12 @@ impl Registration {
         )
     }
 
-    pub(super) fn install(&self, executable: &Path, directory: &Path) -> Answer<()> {
+    fn write_unit(
+        &self,
+        executable: &Path,
+        directory: &Path,
+        reload: impl FnOnce() -> Answer<()>,
+    ) -> Answer<()> {
         fs::create_dir_all(&self.folder).map_err(message)?;
         let unit = self.folder.join(&self.unit);
         let mut file = engine::private_file()
@@ -103,7 +108,13 @@ impl Registration {
                 remove_file(&unit).map_err(message),
             ));
         }
-        self.systemctl(&["daemon-reload"], "Reload user systemd units")?;
+        reload().map_err(|error| super::with_cleanup(error, remove_file(&unit).map_err(message)))
+    }
+
+    pub(super) fn install(&self, executable: &Path, directory: &Path) -> Answer<()> {
+        self.write_unit(executable, directory, || {
+            self.systemctl(&["daemon-reload"], "Reload user systemd units")
+        })?;
         self.systemctl(
             &["enable", "--now", &self.unit],
             "Enable and start the Core unit",
@@ -113,20 +124,14 @@ impl Registration {
     pub(super) fn uninstall(&self) -> Answer<()> {
         let path = self.folder.join(&self.unit);
         match fs::symlink_metadata(&path) {
-            Ok(meta) if meta.is_file() && meta.len() <= 16_384 => {
-                if !fs::read_to_string(&path)
-                    .map_err(message)?
-                    .starts_with(HEADER)
-                {
-                    return Err("Core unit is no longer owned by AEGIS".into());
-                }
+            Ok(meta) => {
+                Self::validate_unit(&path, meta)?;
                 self.systemctl(
                     &["disable", "--now", &self.unit],
                     "Disable and stop the Core unit",
                 )?;
                 remove_file(&path).map_err(message)?;
             }
-            Ok(_) => return Err("Core unit is no longer owned by AEGIS".into()),
             Err(error) if error.kind() == ErrorKind::NotFound => {
                 let link = self.folder.join("default.target.wants").join(&self.unit);
                 match fs::read_link(&link) {
@@ -142,6 +147,36 @@ impl Registration {
             &["daemon-reload"],
             "Reload user systemd units after Core removal",
         )
+    }
+
+    fn validate_unit(path: &Path, metadata: fs::Metadata) -> Answer<()> {
+        if !metadata.is_file()
+            || metadata.len() > 16_384
+            || !fs::read_to_string(path)
+                .map_err(message)?
+                .starts_with(HEADER)
+        {
+            return Err("Core unit is no longer owned by AEGIS".into());
+        }
+        Ok(())
+    }
+
+    pub(super) fn start(&self) -> Answer<()> {
+        let path = self.folder.join(&self.unit);
+        Self::validate_unit(&path, fs::symlink_metadata(&path).map_err(message)?)?;
+        if self
+            .systemctl(
+                &["is-failed", "--quiet", &self.unit],
+                "Read Core unit state",
+            )
+            .is_ok()
+        {
+            self.systemctl(
+                &["reset-failed", &self.unit],
+                "Reset Core unit failure state",
+            )?;
+        }
+        self.systemctl(&["start", &self.unit], "Resume the Core unit")
     }
 }
 
@@ -160,5 +195,28 @@ mod tests {
         assert!(body.contains(r#"ExecStart=:"/opt/AEGIS \"test\" \\ %%n $X/g\xc3\xb3ra" --aegis-managed-core "/home/test/.local/share/aegis""#));
         assert!(body.contains("Restart=on-failure"));
         assert!(body.contains("WantedBy=default.target"));
+    }
+
+    #[test]
+    fn failed_reload_only_removes_the_unit_just_created() {
+        let folder = std::env::temp_dir().join(format!(
+            "aegis-unit-{}-{}",
+            std::process::id(),
+            crate::epoch()
+        ));
+        fs::create_dir(&folder).unwrap();
+        let registration = Registration {
+            folder: folder.clone(),
+            unit: "aegis-test.service".into(),
+        };
+        let other = folder.join("other.service");
+        fs::write(&other, "another service").unwrap();
+        let result = registration.write_unit(Path::new("/usr/bin/true"), &folder, || {
+            run_command(&mut Command::new("/usr/bin/false"), "Test unit reload", 2)
+        });
+        assert!(result.unwrap_err().contains("Test unit reload"));
+        assert!(!folder.join(&registration.unit).exists());
+        assert_eq!(fs::read_to_string(other).unwrap(), "another service");
+        fs::remove_dir_all(folder).unwrap();
     }
 }

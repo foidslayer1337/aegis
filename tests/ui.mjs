@@ -31,6 +31,7 @@ try {
     let deviceDays=0
     let hasDevice=false
     let core={background:false,cadence:null,eco:false,login:'off'}
+    window.simulateCoreExit=()=>{core={...core,background:false,cadence:null}}
     const deviceSettings=()=>({days:deviceDays,buckets:hasDevice?2:0,
       oldest:hasDevice?savedDevice.first:null,capacity:12000})
     window.__TAURI_INTERNALS__={invoke:async(command,args)=>{
@@ -44,6 +45,11 @@ try {
       }
       if(command==='stop_core'){
         core={background:false,cadence:null,eco:false,login:'off'}
+        return core
+      }
+      if(command==='resume_core_login'){
+        if(core.login!=='enabled'||core.background||Object.keys(args??{}).length)throw Error('Incorrect Core recovery request')
+        core={...core,background:true,cadence:2}
         return core
       }
       if(command==='export_audit'){
@@ -389,6 +395,12 @@ try {
   await page.getByRole('button',{name:'Uruchamiaj po zalogowaniu',exact:true}).click()
   await page.locator('[data-core-login="enabled"]').waitFor()
   assert.equal(await page.locator('[data-core-state="background"]').count(),1)
+  await page.evaluate(()=>window.simulateCoreExit())
+  await page.getByRole('button',{name:'Odśwież stan',exact:true}).click()
+  await page.locator('[data-core-state="waiting"]').waitFor()
+  await page.getByRole('button',{name:'Wznów Core',exact:true}).click()
+  await page.locator('[data-core-state="background"]').waitFor()
+  assert.equal(await page.locator('[data-core-login="enabled"]').count(),1)
   await page.getByRole('button',{name:'Wyłącz autostart i zatrzymaj',exact:true}).click()
   await page.locator('[data-core-login="off"]').waitFor()
   await page.locator('[data-core-state="desktop"]').waitFor()

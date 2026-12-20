@@ -55,6 +55,8 @@ The Core uses the sampling profile selected when it starts. Restart background m
 
 Choose **Uruchamiaj po zalogowaniu / Start at login** to enable background startup and recovery on your account. Linux uses the systemd user manager. On Windows, Task Scheduler starts an AEGIS launcher that supervises Core. Use **Wyłącz autostart i zatrzymaj / Disable login startup and stop** to stop Core and remove the registration. The app preserves stored history and settings. Keep a portable executable or AppImage in its final location while startup is enabled.
 
+If the sampler is unreachable while login startup remains enabled, use **Wznów Core / Resume Core** to start it again with the saved profile.
+
 Open **Reverse lookup**, select one address and choose **Zapytaj resolver / Query resolver** to ask the operating system for a name. The OS may query its configured resolver, or answer from local sources. The app requires a recent entry on the same adapter. IPv6 link-local addresses need a scope and are excluded. Results stay in the detail view.
 
 ## Protection, DNS and power use

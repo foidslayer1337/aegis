@@ -113,35 +113,39 @@ pub async fn call(endpoint: &Endpoint, request: &Request) -> Result<Answer<Value
         connection,
         error: io::Error::new(ErrorKind::TimedOut, "Core request timed out"),
     };
-    let mut stream = timeout(IO_TIMEOUT, endpoint.connect())
+    let stream = timeout(IO_TIMEOUT, endpoint.connect())
         .await
         .map_err(|_| timed_out(true))?
         .map_err(|error| AccessError {
             connection: true,
             error,
         })?;
-    timeout(CLIENT_TIMEOUT, async {
-        write_frame(
-            &mut stream,
-            &Outgoing {
-                version: VERSION,
-                request,
-            },
-            REQUEST_LIMIT,
-        )
-        .await?;
-        let value = read_frame(&mut stream, RESPONSE_LIMIT).await?;
-        // Wait until the client has the reply before disconnecting a Windows pipe.
-        // A dropped connection after reading still leaves the reply usable.
-        let _ = stream.write_u8(1).await;
-        Ok(value)
-    })
-    .await
-    .map_err(|_| timed_out(false))?
-    .map_err(|error| AccessError {
-        connection: false,
-        error,
-    })
+    timeout(CLIENT_TIMEOUT, transfer(stream, request))
+        .await
+        .map_err(|_| timed_out(false))?
+        .map_err(|error| AccessError {
+            connection: false,
+            error,
+        })
+}
+
+async fn transfer(
+    mut stream: impl AsyncRead + AsyncWrite + Unpin,
+    request: &Request,
+) -> io::Result<Answer<Value>> {
+    write_frame(
+        &mut stream,
+        &Outgoing {
+            version: VERSION,
+            request,
+        },
+        REQUEST_LIMIT,
+    )
+    .await?;
+    let value = read_frame(&mut stream, RESPONSE_LIMIT).await?;
+    // Let the client read the reply before disconnecting a Windows pipe.
+    let _ = stream.write_u8(1).await;
+    Ok(value)
 }
 
 async fn exchange(
@@ -246,6 +250,41 @@ mod tests {
             assert_eq!(good.version, VERSION);
             assert!(matches!(good.request, Request::Status));
         });
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn connected_unix_streams_round_trip_core_commands() {
+        let dir = std::env::temp_dir().join(format!(
+            "aegis-ipc-{}-{}",
+            std::process::id(),
+            crate::epoch()
+        ));
+        {
+            let mut engine = Engine::open(&dir).unwrap();
+            let status = Status {
+                background: true,
+                cadence: Some(2),
+                eco: false,
+            };
+            runtime().unwrap().block_on(async {
+                for (request, expected, stop) in [
+                    (
+                        Request::Status,
+                        serde_json::to_value(status).unwrap(),
+                        false,
+                    ),
+                    (Request::Configure(1), Value::Null, false),
+                    (Request::Stop, Value::Null, true),
+                ] {
+                    let (client, mut server) = tokio::net::UnixStream::pair().unwrap();
+                    let reply = tokio::spawn(async move { transfer(client, &request).await });
+                    assert_eq!(exchange(&mut server, &mut engine, status).await, stop);
+                    assert_eq!(reply.await.unwrap().unwrap().unwrap(), expected);
+                }
+            });
+        }
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

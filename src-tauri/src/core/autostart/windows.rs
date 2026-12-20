@@ -1,4 +1,7 @@
-use super::{current_executable, message, name, run_command, state, Login, MANAGED_ARGUMENT};
+use super::{
+    current_executable, message, name, run_command, state, supervise_children, Login,
+    MANAGED_ARGUMENT,
+};
 use crate::core::{platform::current_sid, Answer};
 use std::{
     env, io,
@@ -10,8 +13,7 @@ use std::{
     path::{Path, PathBuf},
     process::{Command, Stdio},
     ptr::null,
-    thread,
-    time::{Duration, Instant},
+    time::Duration,
 };
 use windows_sys::Win32::System::{
     JobObjects::{
@@ -64,45 +66,36 @@ pub fn supervise(directory: &Path) -> Answer<()> {
     }
     let job = sampler_job().map_err(message)?;
     let executable = current_executable()?;
-    let mut failures = 0;
-    while state(directory)? == Login::Enabled {
-        let started = Instant::now();
-        let mut child = Command::new(&executable)
-            .arg(MANAGED_ARGUMENT)
-            .arg(directory)
-            .creation_flags(CREATE_NO_WINDOW)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .map_err(message)?;
-        // SAFETY: both owned handles remain live. Closing the job also stops a stuck child.
-        if unsafe {
-            AssignProcessToJobObject(job.as_raw_handle().cast(), child.as_raw_handle().cast())
-        } == 0
-        {
-            let error = io::Error::last_os_error();
-            let _ = child.kill();
-            let _ = child.wait();
-            return Err(format!(
-                "Could not supervise the Windows Core process: {error}"
-            ));
-        }
-        child.wait().map_err(message)?;
-        if state(directory)? != Login::Enabled {
-            return Ok(());
-        }
-        if started.elapsed() >= Duration::from_secs(180) {
-            failures = 0;
-        }
-        failures += 1;
-        if failures > 3 {
-            // End the scheduled task after its retry budget is spent.
-            return Ok(());
-        }
-        thread::sleep(Duration::from_secs(5));
-    }
-    Ok(())
+    supervise_children(
+        directory,
+        Duration::from_secs(5),
+        Duration::from_secs(180),
+        || {
+            let mut child = Command::new(&executable)
+                .arg(MANAGED_ARGUMENT)
+                .arg(directory)
+                .creation_flags(CREATE_NO_WINDOW)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .map_err(message)?;
+            // SAFETY: both owned handles remain live. Closing the job also stops a stuck child.
+            if unsafe {
+                AssignProcessToJobObject(job.as_raw_handle().cast(), child.as_raw_handle().cast())
+            } == 0
+            {
+                let error = io::Error::last_os_error();
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(format!(
+                    "Could not supervise the Windows Core process: {error}"
+                ));
+            }
+            child.wait().map_err(message)?;
+            Ok(())
+        },
+    )
 }
 
 impl Registration {
@@ -162,5 +155,15 @@ if ($task.State -eq 'Running') { Stop-ScheduledTask -InputObject $task }
 Unregister-ScheduledTask -InputObject $task -Confirm:$false
 "#);
         run_command(&mut command, "Remove the Windows Core task", 18)
+    }
+
+    pub(super) fn start(&self) -> Answer<()> {
+        let mut command = self.command(r#"
+$ErrorActionPreference = 'Stop'
+$task = Get-ScheduledTask -TaskPath '\' -TaskName $env:AEGIS_LOGIN_TASK
+if ($task.Description -cne $env:AEGIS_LOGIN_DESCRIPTION) { throw 'Core task is no longer owned by AEGIS' }
+if ($task.State -ne 'Running') { Start-ScheduledTask -InputObject $task }
+"#);
+        run_command(&mut command, "Resume the Windows Core task", 18)
     }
 }

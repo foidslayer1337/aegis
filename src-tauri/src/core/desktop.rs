@@ -18,6 +18,7 @@ enum Job {
     Status,
     Start(Profile),
     EnableLogin(Profile),
+    ResumeLogin,
     Stop,
 }
 
@@ -209,6 +210,20 @@ impl Supervisor {
         }
     }
 
+    fn resume_login(&mut self) -> Answer<Value> {
+        let _transition = autostart::lock(&self.directory)?;
+        if autostart::state(&self.directory)? != Login::Enabled {
+            return Err("Core login startup is not enabled".into());
+        }
+        match self.call(&Request::Status) {
+            Ok(status) => return self.controls(status?, Login::Enabled),
+            Err(error) if error.absent() => (),
+            Err(error) => return Err(text(error)),
+        }
+        autostart::resume(&self.directory)?;
+        self.wait_for_background(Login::Enabled)
+    }
+
     fn remove_and_stop(&mut self) -> Answer<()> {
         let login = autostart::begin_removal(&self.directory)?;
         let graceful = self.disconnect();
@@ -277,6 +292,7 @@ impl Desktop {
                             Job::Status => host.status(),
                             Job::Start(profile) => host.start(profile),
                             Job::EnableLogin(profile) => host.enable_login(profile),
+                            Job::ResumeLogin => host.resume_login(),
                             Job::Stop => host.stop(),
                         },
                     );
@@ -310,6 +326,10 @@ impl Desktop {
 
     pub async fn enable_login(&self, profile: Profile) -> Answer<ControlStatus> {
         self.dispatch(Job::EnableLogin(profile)).await
+    }
+
+    pub async fn resume_login(&self) -> Answer<ControlStatus> {
+        self.dispatch(Job::ResumeLogin).await
     }
 
     pub async fn stop(&self) -> Answer<ControlStatus> {

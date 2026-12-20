@@ -373,6 +373,11 @@ async fn enable_core_login(state:tauri::State<'_,Worker>,profile:Profile)->Answe
 }
 
 #[tauri::command]
+async fn resume_core_login(state:tauri::State<'_,Worker>)->Answer<ControlStatus>{
+    state.resume_login().await
+}
+
+#[tauri::command]
 async fn stop_core(state:tauri::State<'_,Worker>)->Answer<ControlStatus>{
     state.stop().await
 }
@@ -445,7 +450,7 @@ fn main() {
             app.manage(Worker::spawn(app.path().app_local_data_dir().map_err(|e|e.to_string()))?);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![core_status,start_core,enable_core_login,stop_core,smoke_ticks,clear_checks,export_audit,export_settings,export_inventory,read_host_names,resolve_device_name,device_history_settings,configure_device_history,list_device_history,read_device_timeline,export_device_history,analyst_models,analyst_explain,locate,inspect_ip,poll,history,read_event_archive,export_event_archive,set_event_archive,record_event_archive,report,export_report,compare_reports,export_comparison,context_usage,set_context,read_context,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
+        .invoke_handler(tauri::generate_handler![core_status,start_core,enable_core_login,resume_core_login,stop_core,smoke_ticks,clear_checks,export_audit,export_settings,export_inventory,read_host_names,resolve_device_name,device_history_settings,configure_device_history,list_device_history,read_device_timeline,export_device_history,analyst_models,analyst_explain,locate,inspect_ip,poll,history,read_event_archive,export_event_archive,set_event_archive,record_event_archive,report,export_report,compare_reports,export_comparison,context_usage,set_context,read_context,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
         .run(tauri::generate_context!())
         .expect("AEGIS desktop initialization failed");
 }
