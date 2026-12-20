@@ -395,6 +395,12 @@ fn core_profile(arguments: &mut impl Iterator<Item=std::ffi::OsString>) -> Answe
 
 fn run_core_command(command: &str, arguments: &mut impl Iterator<Item=std::ffi::OsString>) -> Answer<()> {
     match command {
+        #[cfg(windows)]
+        "--aegis-supervise-core" => {
+            let path = core_directory(arguments)?;
+            if arguments.next().is_some() { return Err("Unexpected background arguments".into()); }
+            core::autostart::supervise(&path)
+        }
         "--aegis-core" => {
             let (path, profile) = core_profile(arguments)?;
             core::run(&path, profile)
@@ -425,7 +431,7 @@ fn run_core_command(command: &str, arguments: &mut impl Iterator<Item=std::ffi::
 fn main() {
     let mut args = std::env::args_os().skip(1);
     let command = args.next();
-    if let Some(command @ ("--aegis-core" | "--aegis-managed-core" | "--aegis-login-on" | "--aegis-login-off")) = command.as_deref().and_then(std::ffi::OsStr::to_str) {
+    if let Some(command @ ("--aegis-core" | "--aegis-managed-core" | "--aegis-supervise-core" | "--aegis-login-on" | "--aegis-login-off")) = command.as_deref().and_then(std::ffi::OsStr::to_str) {
         if let Err(error) = run_core_command(command, &mut args) {
             eprintln!("AEGIS Core: {error}");
             std::process::exit(1);

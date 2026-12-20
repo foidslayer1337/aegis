@@ -66,8 +66,8 @@ export function CoreControls({t,interval,eco,onStatus}:{
     </div>
     <p data-core-login={login}>{login==='removing'?t('Dokończ usuwanie autostartu przyciskiem zatrzymania.',
       'Use the stop button to finish removing login startup.'):
-      login==='enabled'?t('Autostart włączony. System wznawia Core po awarii.',
-        'Login startup is enabled. The OS restarts Core after a failure.'):
+      login==='enabled'?t('Autostart i automatyczne wznowienie Core są włączone.',
+        'Login startup and automatic Core recovery are enabled.'):
       t('Autostart uruchamia Core na tym koncie przy logowaniu i po awarii.',
         'Login startup runs Core under this account at sign-in and after a failure.')}</p>
     {working&&<p role="status">{t('Zmieniam tryb próbkowania…','Switching sampling mode…')}</p>}

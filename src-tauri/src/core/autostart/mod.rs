@@ -7,6 +7,8 @@ use linux as platform;
 mod windows;
 #[cfg(windows)]
 use windows as platform;
+#[cfg(windows)]
+pub use windows::supervise;
 
 use super::{engine, Answer, Profile};
 use serde::{Deserialize, Serialize};

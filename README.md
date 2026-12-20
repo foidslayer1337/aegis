@@ -53,7 +53,7 @@ Open **Ustawienia / Settings** and choose **Uruchom w tle / Start in background*
 
 The Core uses the sampling profile selected when it starts. Restart background monitoring to apply a new interval or Eco setting. Events and notifications evaluated by the desktop require an open window.
 
-Choose **Uruchamiaj po zalogowaniu / Start at login** to let the OS start Core for your account and retry after a crash. Use **Wyłącz autostart i zatrzymaj / Disable login startup and stop** to stop Core and remove the registration. The app preserves stored history and settings. Linux requires a running systemd user manager. Keep a portable executable or AppImage in its final location while startup is enabled.
+Choose **Uruchamiaj po zalogowaniu / Start at login** to enable background startup and recovery on your account. Linux uses the systemd user manager. On Windows, Task Scheduler starts an AEGIS launcher that supervises Core. Use **Wyłącz autostart i zatrzymaj / Disable login startup and stop** to stop Core and remove the registration. The app preserves stored history and settings. Keep a portable executable or AppImage in its final location while startup is enabled.
 
 Open **Reverse lookup**, select one address and choose **Zapytaj resolver / Query resolver** to ask the operating system for a name. The OS may query its configured resolver, or answer from local sources. The app requires a recent entry on the same adapter. IPv6 link-local addresses need a scope and are excluded. Results stay in the detail view.
 

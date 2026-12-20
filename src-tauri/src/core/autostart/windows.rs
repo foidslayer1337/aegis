@@ -1,14 +1,29 @@
-use super::{current_executable, name, run_command, MANAGED_ARGUMENT};
+use super::{current_executable, message, name, run_command, state, Login, MANAGED_ARGUMENT};
 use crate::core::{platform::current_sid, Answer};
 use std::{
-    env,
-    os::windows::process::CommandExt,
+    env, io,
+    mem::size_of,
+    os::windows::{
+        io::{AsRawHandle, FromRawHandle, OwnedHandle},
+        process::CommandExt,
+    },
     path::{Path, PathBuf},
-    process::Command,
+    process::{Command, Stdio},
+    ptr::null,
+    thread,
+    time::{Duration, Instant},
 };
-use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
+use windows_sys::Win32::System::{
+    JobObjects::{
+        AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
+        SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+        JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+    },
+    Threading::CREATE_NO_WINDOW,
+};
 
 const DESCRIPTION: &str = "AEGIS managed Core login task v1";
+const SUPERVISOR_ARGUMENT: &str = "--aegis-supervise-core";
 
 pub(super) struct Registration {
     name: String,
@@ -17,6 +32,77 @@ pub(super) struct Registration {
 
 pub(super) fn launch_path() -> Answer<PathBuf> {
     current_executable()
+}
+
+fn sampler_job() -> io::Result<OwnedHandle> {
+    // SAFETY: null inputs create a non-inheritable, unnamed job for this process.
+    let raw = unsafe { CreateJobObjectW(null(), null()) };
+    if raw.is_null() {
+        return Err(io::Error::last_os_error());
+    }
+    let job = unsafe { OwnedHandle::from_raw_handle(raw.cast()) };
+    let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
+    limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    // SAFETY: the live job handle and the layout and size of the limits match the requested class.
+    if unsafe {
+        SetInformationJobObject(
+            raw,
+            JobObjectExtendedLimitInformation,
+            (&limits as *const JOBOBJECT_EXTENDED_LIMIT_INFORMATION).cast(),
+            size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+        )
+    } == 0
+    {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(job)
+}
+
+pub fn supervise(directory: &Path) -> Answer<()> {
+    if state(directory)? != Login::Enabled {
+        return Ok(());
+    }
+    let job = sampler_job().map_err(message)?;
+    let executable = current_executable()?;
+    let mut failures = 0;
+    while state(directory)? == Login::Enabled {
+        let started = Instant::now();
+        let mut child = Command::new(&executable)
+            .arg(MANAGED_ARGUMENT)
+            .arg(directory)
+            .creation_flags(CREATE_NO_WINDOW)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(message)?;
+        // SAFETY: both owned handles remain live. Closing the job also stops a stuck child.
+        if unsafe {
+            AssignProcessToJobObject(job.as_raw_handle().cast(), child.as_raw_handle().cast())
+        } == 0
+        {
+            let error = io::Error::last_os_error();
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(format!(
+                "Could not supervise the Windows Core process: {error}"
+            ));
+        }
+        child.wait().map_err(message)?;
+        if state(directory)? != Login::Enabled {
+            return Ok(());
+        }
+        if started.elapsed() >= Duration::from_secs(180) {
+            failures = 0;
+        }
+        failures += 1;
+        if failures > 3 {
+            // End the scheduled task after its retry budget is spent.
+            return Ok(());
+        }
+        thread::sleep(Duration::from_secs(5));
+    }
+    Ok(())
 }
 
 impl Registration {
@@ -58,7 +144,7 @@ Start-ScheduledTask -TaskPath '\' -TaskName $name
 "#);
         command
             .env("AEGIS_LOGIN_SID", sid)
-            .env("AEGIS_LOGIN_ARGUMENT", MANAGED_ARGUMENT)
+            .env("AEGIS_LOGIN_ARGUMENT", SUPERVISOR_ARGUMENT)
             .env("AEGIS_LOGIN_DIRECTORY", directory)
             .env("AEGIS_LOGIN_EXECUTABLE", executable);
         run_command(&mut command, "Register and start the Windows Core task", 18)

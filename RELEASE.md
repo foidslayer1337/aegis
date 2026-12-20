@@ -1,7 +1,7 @@
 ## AEGIS 0.15.1 · Core startup and recovery preview
 
 - Use **Ustawienia / Settings → Uruchamiaj po zalogowaniu / Start at login** to enable OS supervision for the current account. AEGIS also starts Core immediately.
-- Windows uses Task Scheduler and Linux uses the systemd user manager. The OS retries after an unexpected exit. Reopening the window reconnects to Core.
+- Windows uses Task Scheduler and a lightweight AEGIS launcher. Linux uses the systemd user manager. Both retry after an unexpected Core exit. Reopening the window reconnects to Core.
 - **Wyłącz autostart i zatrzymaj / Disable login startup and stop** shuts down Core and removes its startup registration. Use it before moving an executable or uninstalling. AEGIS preserves history and settings.
 - Background sampling uses the current retention settings. Desktop alert rules require an open window.
 

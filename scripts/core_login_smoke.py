@@ -15,13 +15,13 @@ def control(*args):
     subprocess.run([str(EXE), *map(str, args)], check=True, timeout=100)
 
 
-def sampler(profile, exclude=None):
+def sampler(profile, exclude=None, command="--aegis-managed-core"):
     for proc in psutil.process_iter(["cmdline"]):
         try:
             args = proc.info["cmdline"] or []
             if (
                 len(args) == 3
-                and args[1] == "--aegis-managed-core"
+                and args[1] == command
                 and proc.pid != exclude
                 and os.path.samefile(args[2], profile)
             ):
@@ -53,7 +53,8 @@ foreach ($task in (Get-ScheduledTask -TaskPath '\' -TaskName 'aegis-core-v1-*' -
                 $task.Settings.RestartCount -ne 3 -or
                 $task.Settings.RestartInterval -ne 'PT1M' -or
                 $task.Settings.ExecutionTimeLimit -ne 'PT0S' -or
-                $task.Triggers.CimClass.CimClassName -ne 'MSFT_TaskLogonTrigger') {
+                $task.Triggers.CimClass.CimClassName -ne 'MSFT_TaskLogonTrigger' -or
+                -not $action.Arguments.StartsWith('--aegis-supervise-core ')) {
                 throw 'Unexpected Core task definition'
             }
             Write-Output $task.TaskName
@@ -84,6 +85,8 @@ def exercise(profile):
         if WINDOWS:
             registration = windows_task(profile)
             assert registration.startswith("aegis-core-v1-"), registration
+            launcher = sampler(profile, command="--aegis-supervise-core")
+            assert launcher and launcher.pid == first.ppid(), "Core was not started by the scheduled launcher"
         else:
             registered = linux_units() - existing
             assert len(registered) == 1, registered
@@ -96,6 +99,8 @@ def exercise(profile):
         first.kill()
         first.wait(timeout=12)
         second = wait_for(lambda: sampler(profile, first.pid), 115, "OS did not restart Core")
+        time.sleep(2)
+        assert second.is_running(), "The recovered Core exited during startup"
         print(f"CORE LOGIN: observed restart {first.pid} -> {second.pid}", flush=True)
         control("--aegis-login-off", profile)
         control("--aegis-login-off", profile)
@@ -105,6 +110,7 @@ def exercise(profile):
         assert (profile / "metrics.sqlite3").is_file(), "Removing autostart removed the database"
         if WINDOWS:
             assert not windows_task(profile), f"Scheduled task {registration} survived removal"
+            assert not sampler(profile, command="--aegis-supervise-core"), "The scheduled launcher survived removal"
         else:
             assert not registration.exists(), f"Unit {registration} survived removal"
             assert not (registration.parent / "default.target.wants" / registration.name).is_symlink()
