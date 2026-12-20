@@ -5,7 +5,7 @@
 - Added a user-initiated name lookup via the OS resolver for one selected address from the latest native neighbor table.
 - Separated missing names, temporary failure and timeout, with results scoped to the current detail view.
 
-## 0.14.2 · Device archive and local host names
+## 0.14.2 · 2026-12-20 · Device archive and local host names
 
 - Added an opt-in device archive with first and last observations, per-device hourly timelines, and 1-, 7- and 30-day retention.
 - Added archive search, a shortcut from Radar details, explicit deletion and a CSV of UTC daily counts without device identifiers.

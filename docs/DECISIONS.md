@@ -24,7 +24,7 @@ Use the longest matching MA-L, MA-M or MA-S prefix for universally administered 
 
 ## Device archive and hostname evidence
 
-Give the device archive its own off-by-default 1-, 7- or 30-day retention. The native sampler saves the first fresh eligible neighbor table at least a minute after the last capture. Group by adapter, MAC and UTC hour and record the first and last timestamps, observation count and count from partial reads. A row is evidence of an OS entry. Missing observations describe a gap in coverage. Prune expired device hours on startup and during collection. Cap storage at 12,000 hours across all devices and purge older rows first. Retention and deletion run as SQLite transactions.
+Give the device archive its own off-by-default 1-, 7- or 30-day retention. During a sampling session, the native sampler saves at most one eligible neighbor read per minute. Group by adapter, MAC and UTC hour and record the first and last timestamps, observation count and count from partial reads. A row is evidence of an OS entry. Missing observations describe a gap in coverage. Prune expired device hours on startup and during collection. Cap storage at 12,000 hours across all devices and purge older rows first. Retention and deletion run as SQLite transactions.
 
 The archived identity supports navigation from active Radar details. Export counts per UTC day for the retained archive without identifier columns. Live inventory JSON keeps its existing field set.
 
