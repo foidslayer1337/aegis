@@ -1,4 +1,5 @@
 import { Topology } from './AdapterTree'
+import { DeviceHistory } from './DeviceHistory'
 import { useState } from 'react'
 import { BadgeCheck, ChevronLeft, ChevronRight, CircleAlert, Database, Download, History, Laptop, Network, Radar, Router, Search, ShieldCheck, Trash2, Waypoints } from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
@@ -7,6 +8,7 @@ import { deviceEvidence, displayName, findDevices, inventory, isListed, labelOf,
 import { macRegistrant, type MacRegistry } from './macPrefixes'
 
 type Common = { t:L; profiles:Profile[] }
+type HostNames = {at:number; source:string; partial:boolean; entries:Record<string,string[]>}
 type Props = Common & {
   session:Session; lan:Lan; initial:string; focus:string
   save:(id:string,name:string,trusted:boolean)=>boolean; clear:()=>void
@@ -63,13 +65,32 @@ function RadarPlot({devices,selected,pick,profiles,t,lan}:{devices:Device[];sele
   </div>
 }
 
-function Details({d,profiles,t,save,connections,lan,macRegistry}:{d:Device}&Pick<Props,'profiles'|'t'|'save'|'connections'|'lan'|'macRegistry'>) {
+function Details({d,profiles,t,save,connections,lan,macRegistry,openHistory}:{
+  d:Device; openHistory:(device:Device)=>void
+}&Pick<Props,'profiles'|'t'|'save'|'connections'|'lan'|'macRegistry'>) {
   const profile=labelOf(d,profiles)
   const [name,setName]=useState(profile?.name??'')
   const [trusted,setTrusted]=useState(profile?.trusted??false)
+  const [hostRead,setHostRead]=useState<{key:string; answer:HostNames}>()
+  const [hostError,setHostError]=useState('')
+  const [readingHosts,setReadingHosts]=useState(false)
   const dirty=(profile?.name??'')!==name.trim()||(profile?.trusted??false)!==trusted
   const flag=Number.parseInt(d.mac.slice(0,2),16)&2
   const registrant=macRegistrant(d.mac,macRegistry)
+  const addresses=[...new Set(d.entries.map(e=>e.ip))].sort()
+  const hostKey=addresses.join('/')
+  const hostNames=hostRead?.key===hostKey?hostRead.answer:undefined
+  const nameRows=hostNames?Object.entries(hostNames.entries).filter(([,names])=>names.length):[]
+  const readNames=async()=>{
+    setReadingHosts(true)
+    setHostError('')
+    setHostRead(undefined)
+    try {
+      const answer=await invoke<HostNames>('read_host_names',{addresses})
+      setHostRead({key:hostKey,answer})
+    }catch(error){setHostError(t('Błąd odczytu pliku hosts','Could not read the hosts file')+' · '+String(error))}
+    finally{setReadingHosts(false)}
+  }
   return <section className="card deviceDetails">
     <div className="detailHeading">
       <div className="deviceGlyph"><DeviceIcon device={d}/></div>
@@ -90,6 +111,24 @@ function Details({d,profiles,t,save,connections,lan,macRegistry}:{d:Device}&Pick
       {d.entries.map(e=><div key={e.ip} className="detailIP"><dt>{e.ip.includes(':')?'IPv6':'IPv4'}</dt>
         <dd><button className="plain mono" title={t('Filtruj połączenia','Filter connections')} onClick={()=>connections(e.ip)}>{e.ip}</button></dd></div>)}
     </dl>
+    <div className="hostsEvidence">
+      <div className="controls">
+        <button className="action" disabled={readingHosts} type="button" onClick={()=>void readNames()}>
+          <Search/>{t('Sprawdź plik hosts','Check hosts file')}
+        </button>
+        <button className="action" type="button" onClick={()=>openHistory(d)}>
+          <History/>{t('Pokaż w archiwum','View in archive')}
+        </button>
+      </div>
+      {hostError&&<p role="alert">{hostError}</p>}
+      {hostNames&&<div data-host-names>
+        <p className="mono">{hostNames.source+' · '+time(hostNames.at)}</p>
+        {nameRows.length?<ul>{nameRows.map(([address,names])=><li key={address}>
+          <span className="mono">{address}</span>{' · '+names.join(', ')}
+        </li>)}</ul>:<p>{t('Brak nazw dla tych adresów w pliku hosts.','No names for these addresses in the hosts file.')}</p>}
+        {hostNames.partial&&<p>{t('Limit ośmiu nazw na adres.','Limited to eight names per address.')}</p>}
+      </div>}
+    </div>
     <form onSubmit={e=>{e.preventDefault();if(dirty&&save(d.id,name,trusted))setName(name.trim())}}>
       <label>{t('Własna nazwa','Device label')}
         <input value={name} maxLength={48} onChange={e=>setName(e.target.value)}
@@ -115,6 +154,7 @@ export function Devices({session,lan,t,profiles,save,initial,focus,connections,c
   const [index,setIndex]=useState(0)
   const [confirm,setConfirm]=useState(false)
   const [exporting,setExporting]=useState(false)
+  const [historyTarget,setHistoryTarget]=useState<{adapter:string;mac:string;revision:number}>()
   const adapters=[...new Set(session.devices.map(d=>d.adapter))]
   const list=findDevices(session.devices,profiles,query).filter(d=>
     (!adapter||d.adapter===adapter)&&(kind==='current'?(lan.neighbors_ok?isListed(d,lan):d.present):kind==='trusted'?labelOf(d,profiles)?.trusted:
@@ -128,6 +168,10 @@ export function Devices({session,lan,t,profiles,save,initial,focus,connections,c
   const selected=visible.find(d=>d.id===id)??visible[0]
   const reset=()=>{pick('');setIndex(0)}
   const turn=(n:number)=>{setIndex(n);pick('')}
+  const openHistory=(device:Device)=>{
+    setHistoryTarget(old=>({adapter:device.adapter,mac:device.mac,revision:(old?.revision??0)+1}))
+    requestAnimationFrame(()=>document.querySelector('#device-history')?.scrollIntoView({block:'start'}))
+  }
   const coverage=neighborCoverage(lan)
   const coverageLabel={
     complete:t('Pełna tabela','Complete table'),
@@ -183,7 +227,8 @@ export function Devices({session,lan,t,profiles,save,initial,focus,connections,c
         <span><BadgeCheck/>{t('Zaufane','Trusted')}</span></div>
       <p>{t('Położenie jest umowne. Przerywane linie oznaczają wpisy w pamięci systemu. Kształt sieci i odległości pozostają nieznane.','Schematic layout. Dashed lines represent OS cache entries. Physical links and distances are unknown.')}</p>
     </section>
-    {selected?<Details key={selected.id+JSON.stringify(labelOf(selected,profiles))} d={selected} t={t} save={save} connections={connections} profiles={profiles} lan={lan} macRegistry={macRegistry}/>:<section className="card info">
+    {selected?<Details key={selected.id+JSON.stringify(labelOf(selected,profiles))} d={selected} t={t} save={save}
+      connections={connections} profiles={profiles} lan={lan} macRegistry={macRegistry} openHistory={openHistory}/>:<section className="card info">
       <h2><Waypoints/>{t('Brak pasujących wpisów','No matching entries')}</h2>
       <p>{t('System poznaje sąsiadów podczas zwykłego korzystania z sieci. Pusta tabela nie wyklucza obecności innych urządzeń.','Your OS learns neighbors during normal network use. An empty table does not rule out other devices.')}</p>
       {(query||kind!=='current'||adapter)&&<button className="action" onClick={()=>{setKind('current');setAdapter('');setQuery('');reset()}}>{t('Wyczyść filtry','Clear filters')}</button>}
@@ -194,6 +239,7 @@ export function Devices({session,lan,t,profiles,save,initial,focus,connections,c
         <td><button className="plain" onClick={()=>pick(d.id)}>{displayName(d,profiles)} {labelOf(d,profiles)?.trusted&&<BadgeCheck className="ok"/>}</button></td>
         <td className="mono">{d.mac}</td><td>{d.adapter}</td><td>{stateName(d,lan,t)}</td><td>{time(d.last)}</td>
       </tr>)}</tbody></table></div></section>}
+    <DeviceHistory key={historyTarget?.revision??0} target={historyTarget} t={t} profiles={profiles} notify={notify}/>
     <section className="card info">
       <div className="title"><h2><Database/>{t('Rejestr MAC','MAC registry')}{macRegistry.size>0&&<em>{macRegistry.size}</em>}</h2>
         {macRegistry.size>0&&<button className="action" disabled={importingRegistry} onClick={clearRegistry}>{t('Usuń rejestr','Clear registry')}</button>}
@@ -210,7 +256,8 @@ export function Devices({session,lan,t,profiles,save,initial,focus,connections,c
     <section className="card info">
       <div className="title"><h2><History/>{t('Pamięć urządzeń','Device memory')}<em>{profiles.length}</em></h2>
         {profiles.length>0&&<button className="action" onClick={()=>setConfirm(true)}><Trash2/>{t('Wyczyść oznaczenia','Clear labels')}</button>}</div>
-      <p>{t('Odczyt pasywny co około 15 s. Czas wpisu wskazuje obecność w tabeli, a nie moment ostatniego połączenia. Wpisy usunięte z tabeli zostają w tej sesji do 8 godzin. Trwale zapisujesz tylko własne oznaczenia.','Passive reads roughly every 15 s. Times refer to cache observations, not the last connection. Removed entries stay in this session for up to 8 hours. Only your explicit labels persist.')}</p>
+      <p>{t('Radar odczytuje tabelę sąsiadów co około 15 s. Wpisy usunięte z tabeli zostają w sesji do 8 godzin. Oznaczenia zapisują się niezależnie od archiwum.',
+        'The Radar reads the neighbor table roughly every 15 s. Removed entries stay in the session for up to eight hours. Labels are saved independently of the archive.')}</p>
       {confirm&&<div className="confirm"><p>{t('Usunąć wszystkie zapisane nazwy i oznaczenia zaufania?','Remove all saved names and trust labels?')}</p>
         <button className="action" onClick={()=>{clear();setConfirm(false)}}>{t('Usuń','Remove')}</button> <button className="action" onClick={()=>setConfirm(false)}>{t('Anuluj','Cancel')}</button></div>}
       {profiles.filter(p=>!session.devices.some(d=>d.id===p.id)).map(p=><div className="row savedLabel" key={p.id}><span>{p.name||'—'} · {JSON.parse(p.id).join(' · ')}</span><button className="link" onClick={()=>save(p.id,'',false)}>{t('Zapomnij','Forget')}</button></div>)}

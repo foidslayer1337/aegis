@@ -21,3 +21,11 @@ Session memory is capped at 1,280 identity groups and 4,096 address rows. Keep o
 Import an [IEEE Registration Authority CSV](https://standards.ieee.org/products-programs/regauth/) through the device view. AEGIS reads the files selected by the user, discards registered mailing addresses and keeps the prefix index in memory for the session. A successful import replaces the previous set. Files with conflicting assignments are rejected.
 
 Use the longest matching MA-L, MA-M or MA-S prefix for universally administered unicast MACs. The name describes the block registrant. Vendor branding, physical ownership and device identity can differ from the registry.
+
+## Device archive and hostname evidence
+
+Give the device archive its own off-by-default 1-, 7- or 30-day retention. The native sampler saves the first fresh eligible neighbor table at least a minute after the last capture. Group by adapter, MAC and UTC hour and record the first and last timestamps, observation count and count from partial reads. A row is evidence of an OS entry. Missing observations describe a gap in coverage. Prune expired device hours on startup and during collection. Cap storage at 12,000 hours across all devices and purge older rows first. Retention and deletion run as SQLite transactions.
+
+The archived identity supports navigation from active Radar details. Export counts per UTC day for the retained archive without identifier columns. Live inventory JSON keeps its existing field set.
+
+Read only the OS hosts file on a user action for a selected Radar entry. The UI shows the source, timestamp, matching aliases and any truncation. Local administrator entries can be stale. Names remain in the detail view and do not enter the archive or export.

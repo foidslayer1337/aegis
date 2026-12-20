@@ -159,6 +159,9 @@ mod platform {
 }
 
 #[cfg(windows)]
+pub(crate) use platform::system_directory;
+
+#[cfg(windows)]
 mod platform {
     use super::*;
     use std::{io::Read, os::windows::process::CommandExt, process::{Command,Stdio},
@@ -169,14 +172,17 @@ mod platform {
         fn GetSystemDirectoryW(buf: *mut u16, count: u32) -> u32;
     }
 
-    // Only the two constant scripts below are accepted. Run as the signed-in user.
-    fn query(script: &'static str) -> Result<Vec<u8>,String> {
+    pub(crate) fn system_directory() -> Result<std::path::PathBuf, String> {
         let mut dir = [0u16; 32768];
         // The size is in UTF-16 code units, excluding the terminator on success.
         let n = unsafe { GetSystemDirectoryW(dir.as_mut_ptr(), dir.len() as u32) } as usize;
         if n == 0 || n >= dir.len() { return Err("system-directory".into()); }
-        let system = std::path::PathBuf::from(String::from_utf16(&dir[..n]).map_err(|_|"system-path")?);
-        let ps = system.join(r"WindowsPowerShell\v1.0");
+        Ok(std::path::PathBuf::from(String::from_utf16(&dir[..n]).map_err(|_|"system-path")?))
+    }
+
+    // Only the two constant scripts below are accepted. Run as the signed-in user.
+    fn query(script: &'static str) -> Result<Vec<u8>,String> {
+        let ps = system_directory()?.join(r"WindowsPowerShell\v1.0");
         let mut child = Command::new(ps.join("powershell.exe"))
             .current_dir(&system).env("PSModulePath",ps.join("Modules"))
             .args(["-NoLogo","-NonInteractive","-NoProfile","-Command",script])

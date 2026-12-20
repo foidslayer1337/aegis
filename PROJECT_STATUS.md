@@ -2,7 +2,7 @@
 
 | Field | Status |
 | --- | --- |
-| Current source version | Desktop 0.14.1 |
+| Current source version | Desktop 0.14.2 candidate |
 | Current milestone | 01 · Network Intelligence · IN PROGRESS |
 | Last published versions | Desktop [0.14.1](https://github.com/foidslayer1337/aegis/releases/tag/v0.14.1), Android [0.1.0](https://github.com/foidslayer1337/aegis/releases/tag/companion-v0.1.0) |
 | Last verified desktop build | 0.14.1, source `bf652bb643ba3170d8c88fd506c87022a27f8235`, [Windows and Linux CI](https://github.com/foidslayer1337/aegis/actions/runs/50421756679) |
@@ -15,18 +15,21 @@
 
 ## Partial work and remaining tasks
 
-- IN PROGRESS · First and last observations are session-scoped. The optional aggregate archive contains event counts. Longer-lived device history needs separate retention and deletion controls.
+- TESTED locally for 0.14.2 · Device archive with its own retention, first and last observations, hour drill-down, deletion and identifier-free summary export.
+- TESTED locally for 0.14.2 · On-demand system hosts file lookup for the selected Radar entry.
 - IN PROGRESS · Device states represent OS table evidence. Reachability of absent devices stays unknown.
 - VERIFIED in 0.14.1 · [PR #4](https://github.com/foidslayer1337/aegis/pull/4) · Offline registration lookup from user-selected MAC registry CSV files. The branch passed 46 TypeScript tests and a focused browser test. [Windows and Linux CI passed](https://github.com/foidslayer1337/aegis/actions/runs/50419471497).
-- NOT STARTED · Hostname evidence, reverse DNS and optional IP reputation.
+- NOT STARTED · Reverse DNS from the configured resolver and optional IP reputation.
 - BLOCKED · Active discovery and remote port and service enumeration. No acceptance result exists for those items. Milestone 01 remains open.
 
 ## Test results and blockers
 
+- 0.14.2 candidate · Frontend tests, production build and a focused browser test passed. The browser test covered hosts lookups, archive consent, the Radar-to-timeline shortcut, search, CSV, clearing and disabling.
+- 0.14.2 candidate · Nine isolated Rust tests passed for the new archive, hosts parser and existing LAN parsing. Full platform verification is pending in CI.
 - 46 TypeScript tests passed in 0.14.1, including 43 from 0.14.0. Type checking and the Vite production build passed. A browser test with a controlled IPC fixture covered pagination, filtered export, dual-stack addresses, saved labels, pause and partial reads at 820 and 1,280 pixels.
 - Native JSON validation and Linux parser tests passed in isolation. The live LAN test is blocked by workspace netlink permissions. Full Tauri compilation is blocked locally by missing GTK and GLib development libraries. Both platform builds passed on the [0.14.1 Desktop workflow](https://github.com/foidslayer1337/aegis/actions/runs/50421756679). The [publishing workflow](https://github.com/foidslayer1337/aegis/actions/runs/50424761976) rechecked installers and package digests.
 - See [Known issues](KNOWN_ISSUES.md) and [Decision log](docs/DECISIONS.md).
 
 ## Exact next action
 
-Define the evidence model and opt-in flow for hostname attribution and reverse DNS. See [the next Milestone 01 tasks](NEXT_TASKS.md).
+Verify the 0.14.2 candidate on Windows and Linux and package a private preview if both pass. See [the next Milestone 01 tasks](NEXT_TASKS.md).

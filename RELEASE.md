@@ -1,8 +1,8 @@
-## AEGIS 0.14.1 · Offline MAC registry
+## AEGIS 0.14.2 · Device archive and local host names
 
-- Open **Urządzenia / Devices** and load IEEE MA-L, MA-M or MA-S CSV files under **Rejestr MAC / MAC registry**.
-- Device details show the registrant and the longest matching prefix. Locally assigned addresses stay unattributed.
-- The selected registry stays in desktop memory for the current session. AEGIS performs the lookup offline.
+- Open **Urządzenia → Archiwum urządzeń / Devices → Device archive** to opt into 1-, 7- or 30-day storage for OS neighbor observations. Search by MAC or adapter and inspect the first and last retained entries.
+- **Podsumowanie CSV / Summary CSV** exports daily counts without device identifiers. Clearing or turning off the archive removes its stored observations.
+- **Sprawdź plik hosts / Check hosts file** reads configured names for the selected device from the system hosts file on request.
 
 ### Installation
 

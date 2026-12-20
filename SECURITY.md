@@ -19,12 +19,17 @@ AEGIS runs as the signed-in user. It requests no capture driver, elevated debug 
 | Aggregate CSV, PDF and JSON | System Downloads folder | User-managed |
 | Device inventory JSON | System Downloads folder | User-managed export containing addresses, adapter, labels and observation metadata |
 | Imported MAC registration prefixes and organization names | Application memory | Current app session or until cleared or replaced |
+| Device archive MACs, adapters and hourly observation times and counts | Local SQLite tables, off by default | Separate 1-, 7- or 30-day choice and at most 12,000 device-hour rows. Turning off or clearing the device archive deletes the rows. |
+| Names for selected device addresses from the system hosts file | Application memory | Current device detail view after an explicit read |
+| UTC daily totals from the device archive | System Downloads folder | User-managed CSV with counts only |
 
 The SQLite database is `metrics.sqlite3` below the app-local data directory for `io.github.foidslayer1337.aegis`. The usual parent is `%LOCALAPPDATA%` on Windows and `$XDG_DATA_HOME` or `~/.local/share` on Linux. An empty schema can exist even with history disabled. The database is not separately encrypted. Protect the user profile and exported files. Retention runs at startup, on configuration and during sampled writes. No job runs while the app is closed. Turning off history clears stored samples after confirmation. Filesystem snapshots or backups can retain copies.
 
 Device names and trust labels are optional and stored separately from SQLite in the local webview profile. They can identify people or devices. To remove an individual label, select **Urządzenia → Zapomnij**. To clear all saved labels, use **Wyczyść oznaczenia** and confirm. Clearing labels does not remove live OS entries or the current session log. Closing AEGIS ends the session. Trust labels cannot establish identity or alter firewall policy.
 
 Device inventory exports contain the IP and MAC addresses, adapter names, local labels and trust annotations of the matching rows. The export is written only on request to a new app-named file in Downloads. The app records table coverage and sampling state with the data. Treat these files as local network information.
+
+The device archive is separate from aggregate metrics history, optional minute details and event counts. Repeat readings of one cached table cannot create new observations. The archive omits IP addresses, names and trust labels. A hosts-file query returns matching names only for the requested address set. It uses a fixed system path and does not send queries to a resolver.
 
 ## Boundaries
 

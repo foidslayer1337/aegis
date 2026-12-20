@@ -26,6 +26,12 @@ try {
   page.on('pageerror',err=>errors.push(String(err)))
   await page.addInitScript(({sample,checks,historyRows,context,countries,ipLookups})=>{
     window.calls=[]
+    const savedDevice={mac:'02:00:00:00:12:34',adapter:'test-local-adapter',
+      first:sample.lan.at-3_600_000,last:sample.lan.at,observations:3,partial:1}
+    let deviceDays=0
+    let hasDevice=false
+    const deviceSettings=()=>({days:deviceDays,buckets:hasDevice?2:0,
+      oldest:hasDevice?savedDevice.first:null,capacity:12000})
     window.__TAURI_INTERNALS__={invoke:async(command,args)=>{
       window.calls.push(command)
       if(command==='clear_checks')return
@@ -41,6 +47,31 @@ try {
       if(command==='export_inventory'){
         window.inventoryExport=args.view
         return 'inventory.json'
+      }
+      if(command==='read_host_names'){
+        window.hostQuery=args.addresses
+        return {source:'/etc/hosts',at:sample.lan.at,partial:false,
+          entries:Object.fromEntries(args.addresses.map(ip=>[ip,['local.test']]))}
+      }
+      if(command==='device_history_settings')return deviceSettings()
+      if(command==='configure_device_history'){
+        deviceDays=args.days
+        hasDevice=deviceDays>0&&!args.clear
+        window.deviceSettings={...args}
+        return deviceSettings()
+      }
+      if(command==='list_device_history'){
+        const q=args.query.toLowerCase()
+        return {rows:hasDevice&&[savedDevice.mac,savedDevice.adapter].some(s=>s.includes(q))?[savedDevice]:[],more:false}
+      }
+      if(command==='read_device_timeline'){
+        if(args.adapter!==savedDevice.adapter||args.mac!==savedDevice.mac)throw Error('Incorrect history identity')
+        return hasDevice?[{hour:savedDevice.last,first:savedDevice.last,last:savedDevice.last,observations:2,partial:1}]:[]
+      }
+      if(command==='export_device_history'){
+        if(!hasDevice)throw Error('Unexpected empty export')
+        window.deviceCsv=true
+        return 'device-history.local.csv'
       }
       if(command==='analyst_models')return ['qwen2.5:3b']
       if(command==='analyst_explain'){
@@ -230,6 +261,10 @@ try {
           assert.equal(exported.devices.length,devices)
           assert(exported.devices.every(d=>d.first_seen===d.last_seen&&d.addresses.length>0))
           await page.locator('.deviceNode').last().click()
+          assert.equal(await page.evaluate(()=>window.hostQuery),undefined)
+          await page.getByRole('button',{name:'Sprawdź plik hosts',exact:true}).click()
+          await page.locator('[data-host-names]').filter({hasText:'local.test'}).waitFor()
+          assert(await page.evaluate(()=>window.hostQuery.length>0))
           const mac=(await page.locator('.deviceDetails dd.mono').first().textContent()).replaceAll(':','')
           await page.locator('[data-mac-registry]').setInputFiles({
             name:'oui.csv',mimeType:'text/csv',
@@ -260,6 +295,32 @@ try {
           await page.getByRole('button',{name:'Zapomnij',exact:true}).click()
           assert.equal(await page.locator('.deviceNode').count(),0)
           assert.equal(await page.evaluate(()=>localStorage.getItem('aegis.labels.v1')),null)
+        }
+        if(width===1280){
+          const archive=page.locator('.deviceHistory')
+          assert.equal(await page.evaluate(()=>window.calls.includes('device_history_settings')),false)
+          await archive.getByRole('button',{name:'Otwórz archiwum',exact:true}).click()
+          const retention=archive.getByRole('combobox',{name:'Retencja archiwum'})
+          await retention.selectOption('7')
+          await archive.getByRole('button',{name:'Zapisz retencję',exact:true}).click()
+          await archive.getByRole('button',{name:'02:00:00:00:12:34',exact:true}).click()
+          await archive.locator('[data-device-timeline]').waitFor()
+          assert.deepEqual(await page.evaluate(()=>window.deviceSettings),{days:7,clear:false})
+          const search=archive.getByRole('searchbox',{name:'Szukaj w archiwum'})
+          await search.fill('absent')
+          await archive.getByRole('button',{name:'Szukaj',exact:true}).click()
+          await archive.getByText('Brak pasujących zapisanych obserwacji.',{exact:true}).waitFor()
+          await archive.getByRole('button',{name:'Podsumowanie CSV',exact:true}).click()
+          assert(await page.evaluate(()=>window.deviceCsv))
+          await archive.getByRole('button',{name:'Wyczyść archiwum',exact:true}).click()
+          await archive.getByRole('button',{name:'Potwierdź',exact:true}).click()
+          assert(await archive.getByRole('button',{name:'Podsumowanie CSV',exact:true}).isDisabled())
+          assert.deepEqual(await page.evaluate(()=>window.deviceSettings),{days:7,clear:true})
+          await retention.selectOption('0')
+          await archive.getByRole('button',{name:'Zapisz retencję',exact:true}).click()
+          await archive.getByRole('button',{name:'Potwierdź',exact:true}).click()
+          await archive.getByRole('button',{name:'Zwiń',exact:true}).click()
+          assert.deepEqual(await page.evaluate(()=>window.deviceSettings),{days:0,clear:false})
         }
       }
       if(name==='connections') {

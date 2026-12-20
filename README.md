@@ -43,6 +43,10 @@ On a partial read, **Cała sesja / All session** shows earlier observations. Lin
 
 Use **Rejestr MAC / MAC registry** in the device view to load the MA-L, MA-M and MA-S CSV files for offline prefix matches during this session. Details show the block registrant and matching prefix length. Download the files from the [IEEE Registration Authority](https://standards.ieee.org/products-programs/regauth/).
 
+Open **Urządzenia → Archiwum urządzeń** and choose 1, 7 or 30 days to keep observations across app restarts. The archive is off by default. It records the adapter, MAC and observation times from the OS neighbor cache. Search by adapter or MAC, or open a timeline from the Radar details. **Podsumowanie CSV / Summary CSV** exports counts per UTC day for the retained archive. **Wyczyść archiwum / Clear archive** removes the rows while keeping retention enabled. Setting retention to Off disables collection and deletes the rows.
+
+Use **Sprawdź plik hosts / Check hosts file** in a device's details to see any local names configured for its IPv4 and IPv6 addresses. The result shows the file and time of the read. The app looks up only the selected entry and sends no DNS request.
+
 ## Protection, DNS and power use
 
 - **Ochrona → Sprawdź teraz** reads five local settings. The meter counts checks meeting their stated criteria out of the five available on that OS. An unavailable source is shown separately. This limited set of observations cannot establish overall device security. See [check coverage](docs/checks.md).

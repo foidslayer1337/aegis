@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.2 · Device archive and local host names
+
+- Added an opt-in device archive with first and last observations, per-device hourly timelines, and 1-, 7- and 30-day retention.
+- Added archive search, a shortcut from Radar details, explicit deletion and a CSV of UTC daily counts without device identifiers.
+- Added an on-demand lookup of names from the system hosts file for a selected Radar entry. Results show the source and stay in the detail view.
+
 ## 0.14.1 · 2026-12-19 · Offline MAC registry preview
 
 - Added local import of IEEE MA-L, MA-M and MA-S CSV files for the current desktop session.

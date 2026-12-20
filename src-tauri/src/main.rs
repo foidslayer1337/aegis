@@ -5,6 +5,7 @@ use rusqlite::Connection;
 use aegis::reports::{Slot,Bucket,Comparison};
 use aegis::event_archive::Archive;
 use aegis::activity::{Context as Minute,Usage};
+use aegis::device_history::{Bucket as DeviceBucket, Page as DevicePage, Settings as DeviceSettings};
 use serde::Serialize;
 use std::{io::Write, path::PathBuf, sync::mpsc::{self,SyncSender}, time::Duration};
 use tauri::Manager;
@@ -29,6 +30,11 @@ enum Task {
     Usage(Reply<Usage>),
     Details(bool,Reply<Usage>),
     Minute(i64,Reply<Option<Minute>>),
+    DeviceSettings(Reply<DeviceSettings>),
+    ConfigureDevices(u8,bool,Reply<DeviceSettings>),
+    ListDevices(String,u32,Reply<DevicePage>),
+    DeviceTimeline(String,String,Reply<Vec<DeviceBucket>>),
+    DeviceHistoryCsv(Reply<Vec<u8>>),
 }
 struct Worker(SyncSender<Task>);
 
@@ -54,6 +60,11 @@ fn worker(path:Answer<PathBuf>)->std::io::Result<Worker>{
                 Task::Read(reset,eco,reply)=>{
                     let result=source.as_mut().map_err(|e|e.clone()).map(|source|{
                         let mut sample=source.sample_with_profile(reset,eco);
+                        if let Ok(db)=&mut store {
+                            if let Err(e)=db.capture_devices(&sample.lan,epoch()){
+                                sample.errors.push(format!("Device history: {e}"));
+                            }
+                        }
                         let retention=match &mut store {
                             Ok(db)=>match db.retention(){
                                 Ok(days)=>{
@@ -111,6 +122,26 @@ fn worker(path:Answer<PathBuf>)->std::io::Result<Worker>{
                 Task::Details(enabled,reply)=>{
                     let _=reply.send(store.as_mut().map_err(|e|e.clone())
                         .and_then(|db|db.set_details(enabled,epoch()).map_err(|e|e.to_string())));
+                }
+                Task::DeviceSettings(reply)=>{
+                    let _=reply.send(store.as_ref().map_err(Clone::clone)
+                        .and_then(|db|db.device_history_settings(epoch()).map_err(|e|e.to_string())));
+                }
+                Task::ConfigureDevices(days,clear,reply)=>{
+                    let _=reply.send(store.as_mut().map_err(|e|e.clone())
+                        .and_then(|db|db.configure_devices(days,clear,epoch()).map_err(|e|e.to_string())));
+                }
+                Task::ListDevices(query,page,reply)=>{
+                    let _=reply.send(store.as_ref().map_err(Clone::clone)
+                        .and_then(|db|db.list_devices(&query,page,epoch()).map_err(|e|e.to_string())));
+                }
+                Task::DeviceTimeline(adapter,mac,reply)=>{
+                    let _=reply.send(store.as_ref().map_err(Clone::clone)
+                        .and_then(|db|db.device_timeline(&adapter,&mac,epoch()).map_err(|e|e.to_string())));
+                }
+                Task::DeviceHistoryCsv(reply)=>{
+                    let _=reply.send(store.as_ref().map_err(Clone::clone)
+                        .and_then(|db|db.device_history_csv(epoch()).map_err(|e|e.to_string())));
                 }
                 Task::Report(slots,reply)=>{
                     let _=reply.send(store.as_ref().map_err(Clone::clone)
@@ -238,7 +269,7 @@ impl Drop for QueryGuard {
         QUERY_BUSY.store(false, std::sync::atomic::Ordering::Release);
     }
 }
-async fn one_shot<T: Send + 'static>(query: fn() -> Answer<T>) -> Answer<T> {
+async fn one_shot<T: Send + 'static>(query: impl FnOnce() -> Answer<T> + Send + 'static) -> Answer<T> {
     use std::sync::atomic::Ordering;
     QUERY_BUSY.compare_exchange(false,true,Ordering::Acquire,Ordering::Relaxed)
         .map_err(|_|"query-busy")?;
@@ -397,6 +428,38 @@ async fn export_inventory(app: tauri::AppHandle, view: aegis::inventory::Invento
     download(app, format!("AEGIS-inventory-{}.json", epoch()), bytes).await
 }
 
+#[tauri::command]
+async fn read_host_names(addresses: Vec<std::net::IpAddr>) -> Answer<aegis::host_names::HostNames> {
+    one_shot(move || aegis::host_names::read(&addresses)).await
+}
+
+#[tauri::command]
+async fn device_history_settings(state: tauri::State<'_,Worker>) -> Answer<DeviceSettings> {
+    ask(&state,Task::DeviceSettings).await
+}
+
+#[tauri::command]
+async fn configure_device_history(state: tauri::State<'_,Worker>, days:u8, clear:bool) -> Answer<DeviceSettings> {
+    ask(&state,|r|Task::ConfigureDevices(days,clear,r)).await
+}
+
+#[tauri::command]
+async fn list_device_history(state: tauri::State<'_,Worker>, query:String, page:u32) -> Answer<DevicePage> {
+    ask(&state,|r|Task::ListDevices(query,page,r)).await
+}
+
+#[tauri::command]
+async fn read_device_timeline(state: tauri::State<'_,Worker>, adapter:String, mac:String) -> Answer<Vec<DeviceBucket>> {
+    ask(&state,|r|Task::DeviceTimeline(adapter,mac,r)).await
+}
+
+#[tauri::command]
+async fn export_device_history(app:tauri::AppHandle,state:tauri::State<'_,Worker>) -> Answer<String> {
+    let csv=ask(&state,Task::DeviceHistoryCsv).await?;
+    if csv.is_empty() {return Err("No device observations to export".into());}
+    download(app,format!("AEGIS-device-history-{}.csv",epoch()),csv).await
+}
+
 static ANALYST_BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 struct AnalystGuard;
 impl Drop for AnalystGuard {
@@ -425,7 +488,7 @@ fn main() {
             app.manage(worker(app.path().app_local_data_dir().map_err(|e|e.to_string()))?);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![smoke_ticks,clear_checks,export_audit,export_settings,export_inventory,analyst_models,analyst_explain,locate,inspect_ip,poll,history,read_event_archive,export_event_archive,set_event_archive,record_event_archive,report,export_report,compare_reports,export_comparison,context_usage,set_context,read_context,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
+        .invoke_handler(tauri::generate_handler![smoke_ticks,clear_checks,export_audit,export_settings,export_inventory,read_host_names,device_history_settings,configure_device_history,list_device_history,read_device_timeline,export_device_history,analyst_models,analyst_explain,locate,inspect_ip,poll,history,read_event_archive,export_event_archive,set_event_archive,record_event_archive,report,export_report,compare_reports,export_comparison,context_usage,set_context,read_context,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
         .run(tauri::generate_context!())
         .expect("AEGIS desktop initialization failed");
 }

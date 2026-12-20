@@ -14,6 +14,7 @@ pub struct Point {
 pub struct History {
     db:Connection,
     last:i64,
+    devices:crate::device_history::Archive,
     pub volume:crate::reports::Volume,
 }
 impl History {
@@ -29,8 +30,27 @@ impl History {
             );")?;
         crate::activity::setup(&db)?;
         crate::event_archive::setup(&db)?;
+        let devices=crate::device_history::Archive::open(&db,crate::epoch())?;
         let last=db.query_row("SELECT COALESCE(MAX(at),0) FROM samples",[],|row|row.get(0))?;
-        Ok(Self{db,last,volume:Default::default()})
+        Ok(Self{db,last,devices,volume:Default::default()})
+    }
+    pub fn capture_devices(&mut self, lan:&crate::lan::Lan, now:i64)->rusqlite::Result<()>{
+        self.devices.capture(&mut self.db,lan,now)
+    }
+    pub fn device_history_settings(&self,now:i64)->rusqlite::Result<crate::device_history::Settings>{
+        self.devices.settings(&self.db,now)
+    }
+    pub fn configure_devices(&mut self,days:u8,clear:bool,now:i64)->rusqlite::Result<crate::device_history::Settings>{
+        self.devices.configure(&mut self.db,days,clear,now)
+    }
+    pub fn list_devices(&self,query:&str,page:u32,now:i64)->rusqlite::Result<crate::device_history::Page>{
+        self.devices.list(&self.db,query,page,now)
+    }
+    pub fn device_timeline(&self,adapter:&str,mac:&str,now:i64)->rusqlite::Result<Vec<crate::device_history::Bucket>>{
+        self.devices.timeline(&self.db,adapter,mac,now)
+    }
+    pub fn device_history_csv(&self,now:i64)->rusqlite::Result<Vec<u8>>{
+        self.devices.csv(&self.db,now)
     }
     pub fn retention(&self) -> rusqlite::Result<u8> {
         self.db.query_row("SELECT COALESCE(MAX(days),0) FROM preferences",[],|row|row.get(0))
