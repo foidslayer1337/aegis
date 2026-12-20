@@ -1,5 +1,6 @@
 import { Topology } from './AdapterTree'
 import { DeviceHistory } from './DeviceHistory'
+import { ReverseName } from './ReverseName'
 import { useState } from 'react'
 import { BadgeCheck, ChevronLeft, ChevronRight, CircleAlert, Database, Download, History, Laptop, Network, Radar, Router, Search, ShieldCheck, Trash2, Waypoints } from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
@@ -129,6 +130,7 @@ function Details({d,profiles,t,save,connections,lan,macRegistry,openHistory}:{
         {hostNames.partial&&<p>{t('Limit ośmiu nazw na adres.','Limited to eight names per address.')}</p>}
       </div>}
     </div>
+    <ReverseName adapter={d.adapter} addresses={addresses} current={isListed(d,lan)} t={t}/>
     <form onSubmit={e=>{e.preventDefault();if(dirty&&save(d.id,name,trusted))setName(name.trim())}}>
       <label>{t('Własna nazwa','Device label')}
         <input value={name} maxLength={48} onChange={e=>setName(e.target.value)}

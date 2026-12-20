@@ -1,8 +1,8 @@
-## AEGIS 0.14.2 · Device archive and local host names
+## AEGIS 0.14.3 · On-demand reverse lookup
 
-- Open **Urządzenia → Archiwum urządzeń / Devices → Device archive** to opt into 1-, 7- or 30-day storage for OS neighbor observations. Search by MAC or adapter and inspect the first and last retained entries.
-- **Podsumowanie CSV / Summary CSV** exports daily counts without device identifiers. Clearing or turning off the archive removes its stored observations.
-- **Sprawdź plik hosts / Check hosts file** reads configured names for the selected device from the system hosts file on request.
+- Open **Reverse lookup** in a Radar device's details, select an address and choose **Zapytaj resolver / Query resolver**.
+- AEGIS checks for a recent native neighbor entry on the same adapter. The OS may use the configured resolver or answer from local sources.
+- The result shows a returned name, missing name, failure or timeout. Requests and results stay out of device history and exports.
 
 ### Installation
 

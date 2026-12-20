@@ -2,7 +2,7 @@
 
 | Field | Status |
 | --- | --- |
-| Current source version | Desktop 0.14.2 candidate |
+| Current source version | Desktop 0.14.3 candidate |
 | Current milestone | 01 · Network Intelligence · IN PROGRESS |
 | Last published versions | Desktop [0.14.1](https://github.com/foidslayer1337/aegis/releases/tag/v0.14.1), Android [0.1.0](https://github.com/foidslayer1337/aegis/releases/tag/companion-v0.1.0) |
 | Last verified desktop build | 0.14.1, source `bf652bb643ba3170d8c88fd506c87022a27f8235`, [Windows and Linux CI](https://github.com/foidslayer1337/aegis/actions/runs/50421756679) |
@@ -19,7 +19,8 @@
 - TESTED locally for 0.14.2 · On-demand system hosts file lookup for the selected Radar entry.
 - IN PROGRESS · Device states represent OS table evidence. Reachability of absent devices stays unknown.
 - VERIFIED in 0.14.1 · [PR #4](https://github.com/foidslayer1337/aegis/pull/4) · Offline registration lookup from user-selected MAC registry CSV files. The branch passed 46 TypeScript tests and a focused browser test. [Windows and Linux CI passed](https://github.com/foidslayer1337/aegis/actions/runs/50419471497).
-- NOT STARTED · Reverse DNS from the configured resolver and optional IP reputation.
+- TESTED in [PR #5](https://github.com/foidslayer1337/aegis/pull/5) · User-initiated reverse lookup for one selected recent neighbor. [Windows and Linux CI](https://github.com/foidslayer1337/aegis/actions/runs/50623318859) passed on the feature branch.
+- NOT STARTED · Optional IP reputation.
 - BLOCKED · Active discovery and remote port and service enumeration. No acceptance result exists for those items. Milestone 01 remains open.
 
 ## Test results and blockers
@@ -32,4 +33,4 @@
 
 ## Exact next action
 
-Verify the 0.14.2 candidate on Windows and Linux and package a private preview if both pass. See [the next Milestone 01 tasks](NEXT_TASKS.md).
+Complete the 0.14.2 publishing workflow and verify the exact 0.14.3 candidate before packaging it. See [the next Milestone 01 tasks](NEXT_TASKS.md).

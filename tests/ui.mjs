@@ -53,6 +53,10 @@ try {
         return {source:'/etc/hosts',at:sample.lan.at,partial:false,
           entries:Object.fromEntries(args.addresses.map(ip=>[ip,['local.test']]))}
       }
+      if(command==='resolve_device_name'){
+        if(!sample.lan.neighbors.some(n=>n.adapter===args.adapter&&n.ip===args.address))throw Error('Incorrect lookup target')
+        return {address:args.address,observed_at:sample.lan.at,outcome:'named',name:'resolver.test'}
+      }
       if(command==='device_history_settings')return deviceSettings()
       if(command==='configure_device_history'){
         deviceDays=args.days
@@ -265,6 +269,13 @@ try {
           await page.getByRole('button',{name:'Sprawdź plik hosts',exact:true}).click()
           await page.locator('[data-host-names]').filter({hasText:'local.test'}).waitFor()
           assert(await page.evaluate(()=>window.hostQuery.length>0))
+          await page.getByRole('button',{name:'Reverse lookup',exact:true}).click()
+          assert.equal(await page.evaluate(()=>window.calls.includes('resolve_device_name')),false)
+          const resolverButton=page.getByRole('button',{name:'Zapytaj resolver',exact:true})
+          if(await resolverButton.count()&&await resolverButton.isEnabled()){
+            await resolverButton.click()
+            await page.locator('[data-reverse-name]').filter({hasText:'resolver.test'}).waitFor()
+          }
           const mac=(await page.locator('.deviceDetails dd.mono').first().textContent()).replaceAll(':','')
           await page.locator('[data-mac-registry]').setInputFiles({
             name:'oui.csv',mimeType:'text/csv',

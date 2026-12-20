@@ -13,7 +13,7 @@ pub struct HostNames {
     entries: BTreeMap<IpAddr, Vec<String>>,
 }
 
-fn valid_name(name: &str) -> bool {
+pub(crate) fn valid_name(name: &str) -> bool {
     let name = name.strip_suffix('.').unwrap_or(name);
     !name.is_empty() && name.len() <= 253 && name.split('.').all(|label| {
         let bytes = label.as_bytes();

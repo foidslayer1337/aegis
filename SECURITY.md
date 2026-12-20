@@ -31,6 +31,8 @@ Device inventory exports contain the IP and MAC addresses, adapter names, local 
 
 The device archive is separate from aggregate metrics history, optional minute details and event counts. Repeat readings of one cached table cannot create new observations. The archive omits IP addresses, names and trust labels. A hosts-file query returns matching names only for the requested address set. It uses a fixed system path and does not send queries to a resolver.
 
+The separate reverse lookup sends one selected address to the OS resolver only after an explicit click. The native sampler must have a recent matching cache entry on the selected interface. The configured resolver can receive the query. AEGIS retains no history of requests or results. One OS call may remain active after the UI timeout and block another lookup until it returns.
+
 ## Boundaries
 
 - The bundled main webview has no shell, arbitrary filesystem or network plugin grants. The production CSP limits resource loading. IPC supports snapshot retrieval, history operations, numeric CSV export, bounded aggregate reports and minute details, two fixed read-only host queries, startup Eco selection, a tray toggle, fixed local notices and the CI render signal.

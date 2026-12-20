@@ -47,6 +47,8 @@ Open **Urządzenia → Archiwum urządzeń** and choose 1, 7 or 30 days to keep 
 
 Use **Sprawdź plik hosts / Check hosts file** in a device's details to see any local names configured for its IPv4 and IPv6 addresses. The result shows the file and time of the read. The app looks up only the selected entry and sends no DNS request.
 
+Open **Reverse lookup**, select one address and choose **Zapytaj resolver / Query resolver** to ask the operating system for a name. The OS may query its configured resolver, or answer from local sources. The app requires a recent entry on the same adapter. IPv6 link-local addresses need a scope and are excluded. Results stay in the detail view.
+
 ## Protection, DNS and power use
 
 - **Ochrona → Sprawdź teraz** reads five local settings. The meter counts checks meeting their stated criteria out of the five available on that OS. An unavailable source is shown separately. This limited set of observations cannot establish overall device security. See [check coverage](docs/checks.md).

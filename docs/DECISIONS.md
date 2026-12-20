@@ -29,3 +29,5 @@ Give the device archive its own off-by-default 1-, 7- or 30-day retention. The n
 The archived identity supports navigation from active Radar details. Export counts per UTC day for the retained archive without identifier columns. Live inventory JSON keeps its existing field set.
 
 Read only the OS hosts file on a user action for a selected Radar entry. The UI shows the source, timestamp, matching aliases and any truncation. Local administrator entries can be stale. Names remain in the detail view and do not enter the archive or export.
+
+An independent reverse lookup requires an explicit action and a recent native neighbor entry for one address on the selected interface. Use the OS resolver through `dns-lookup` and show OS evidence as such. The UI waits eight seconds. One native lookup can run at a time, including after the UI timeout while the OS call finishes. Keep results out of storage, history and exports.
