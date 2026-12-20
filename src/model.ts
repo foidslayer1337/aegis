@@ -10,6 +10,7 @@ export type Snapshot = {
   sockets:Socket[]; errors:string[]
 }
 export type CoreStatus = { background:boolean; cadence:number|null; eco:boolean }
+export type CoreControlStatus = CoreStatus & { login:'off'|'enabled'|'removing' }
 export type Frame = { sample:Snapshot; retention: Maybe; archive_enabled: boolean; core?:CoreStatus|null }
 export type Tick = { p:Point; adapters: Record<string,[number,number]|null> }
 export const tick = (s:Snapshot):Tick => ({

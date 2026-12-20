@@ -58,7 +58,7 @@ fn sid_string(sid: PSID) -> io::Result<String> {
         .map_err(|error| io::Error::new(ErrorKind::InvalidData, error))
 }
 
-fn current_sid() -> io::Result<String> {
+pub(super) fn current_sid() -> io::Result<String> {
     let mut raw = null_mut();
     // SAFETY: GetCurrentProcess returns a process pseudohandle and raw receives an owned token.
     if unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut raw) } == 0 {

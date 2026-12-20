@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.1 · User-managed Core startup
+
+- Added opt-in Core startup through Windows Task Scheduler and the Linux systemd user manager.
+- Configured bounded restart on failure and preserved one database owner while the OS restarts Core.
+- Added explicit removal of startup registration and the running Core while preserving the database and settings.
+
 ## 0.15.0 · 2026-12-20 · Background Core preview
 
 - Added an opt-in user process that continues collecting measurements and writing eligible history after the desktop window closes.

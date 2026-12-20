@@ -87,6 +87,16 @@ jobs:
           NO_STRIP: 'true'
         run: npm run tauri -- build --bundles rpm,appimage
       - run: python -m pip install psutil
+      - name: Test Windows Core login registration, recovery and removal
+        if: runner.os == 'Windows'
+        run: python scripts/core_login_smoke.py
+      - name: Test Linux Core login registration, recovery and removal
+        if: runner.os == 'Linux'
+        run: |
+          sudo systemctl start "user@$(id -u).service"
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+          python scripts/core_login_smoke.py
       - run: python -B -m unittest discover -s tests -p test_benchmark.py
       - name: Windows launch and performance smoke test
         if: runner.os == 'Windows'

@@ -1,12 +1,13 @@
-## AEGIS 0.15.0 · Background Core preview
+## AEGIS 0.15.1 · Core startup and recovery preview
 
-- In **Ustawienia / Settings**, choose **Uruchom w tle / Start in background**. The user process keeps sampling after the window closes and follows existing history retention and consent.
-- Reopening the desktop attaches to the running sampler. **Zatrzymaj proces w tle / Stop background process** shuts it down and returns the open app to window mode.
-- While Core runs, the toolbar pauses the display. Rules evaluated in the window require an open window.
+- Use **Ustawienia / Settings → Uruchamiaj po zalogowaniu / Start at login** to enable OS supervision for the current account. AEGIS also starts Core immediately.
+- Windows uses Task Scheduler and Linux uses the systemd user manager. The OS retries after an unexpected exit. Reopening the window reconnects to Core.
+- **Wyłącz autostart i zatrzymaj / Disable login startup and stop** shuts down Core and removes its startup registration. Use it before moving an executable or uninstalling. AEGIS preserves history and settings.
+- Background sampling uses the current retention settings. Desktop alert rules require an open window.
 
 ### Installation
 
-Windows x64 and Linux x86_64. Download the Windows setup executable or the standalone executable. On Fedora, prefer the RPM. Linux uses iproute2 for neighbor and route data. The alternative AppImage needs executable permission.
+Windows x64 and Linux x86_64. Download the Windows setup executable or the standalone executable. On Fedora, prefer the RPM. Linux uses iproute2 for neighbor and route data. The AppImage needs executable permission.
 
 The interface starts in Polish. English is available under **Ustawienia → Język**. Press **Ctrl + K** to search. History is local and disabled by default.
 

@@ -95,7 +95,7 @@ fn core_child() {
                 .await
                 .unwrap();
             assert!(report[0].count > 0);
-            assert!(!desktop.stop().await.unwrap().background);
+            assert!(!desktop.stop().await.unwrap().sampler.background);
         }
     });
 }

@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
     fs::{File, OpenOptions},
+    io,
     net::IpAddr,
     path::Path,
 };
@@ -111,18 +112,31 @@ fn value(item: impl Serialize) -> Answer<Value> {
     serde_json::to_value(item).map_err(text)
 }
 
+pub(super) fn private_file() -> OpenOptions {
+    let mut options = OpenOptions::new();
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600).custom_flags(libc::O_NOFOLLOW);
+    }
+    options
+}
+
+pub(super) fn profile_lock(dir: &Path, name: &str) -> io::Result<File> {
+    let lock = private_file()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(dir.join(name))?;
+    lock.try_lock().map_err(io::Error::from)?;
+    Ok(lock)
+}
+
 impl Engine {
     pub fn open(dir: &Path) -> Answer<Self> {
         std::fs::create_dir_all(dir).map_err(text)?;
-        let mut options = OpenOptions::new();
-        options.read(true).write(true).create(true).truncate(false);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            options.mode(0o600).custom_flags(libc::O_NOFOLLOW);
-        }
-        let lock = options.open(dir.join("sampler.lock")).map_err(text)?;
-        lock.try_lock()
+        let lock = profile_lock(dir, "sampler.lock")
             .map_err(|error| format!("Could not acquire sampler lock: {error}"))?;
 
         let store = Connection::open(dir.join("metrics.sqlite3"))

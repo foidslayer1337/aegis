@@ -1,7 +1,8 @@
 //! Same-user local control of the sampler. There is no TCP or HTTP listener.
+pub mod autostart;
 mod desktop;
 mod engine;
-pub use desktop::Desktop;
+pub use desktop::{ControlStatus, Desktop};
 #[cfg(target_os = "linux")]
 #[path = "unix.rs"]
 mod platform;

@@ -30,19 +30,20 @@ try {
       first:sample.lan.at-3_600_000,last:sample.lan.at,observations:3,partial:1}
     let deviceDays=0
     let hasDevice=false
-    let core={background:false,cadence:null,eco:false}
+    let core={background:false,cadence:null,eco:false,login:'off'}
     const deviceSettings=()=>({days:deviceDays,buckets:hasDevice?2:0,
       oldest:hasDevice?savedDevice.first:null,capacity:12000})
     window.__TAURI_INTERNALS__={invoke:async(command,args)=>{
       window.calls.push(command)
       if(command==='clear_checks')return
       if(command==='core_status')return core
-      if(command==='start_core'){
-        core={background:true,cadence:Math.max(args.profile.interval,args.profile.eco?5:2),eco:args.profile.eco}
+      if(command==='start_core'||command==='enable_core_login'){
+        core={background:true,cadence:Math.max(args.profile.interval,args.profile.eco?5:2),eco:args.profile.eco,
+          login:command==='enable_core_login'?'enabled':'off'}
         return core
       }
       if(command==='stop_core'){
-        core={background:false,cadence:null,eco:false}
+        core={background:false,cadence:null,eco:false,login:'off'}
         return core
       }
       if(command==='export_audit'){
@@ -384,6 +385,12 @@ try {
   await page.locator('[data-core-state="background"]').waitFor()
   assert.match(await page.locator('.indicator').textContent(),/Pauza podglądu|W tle/)
   await page.getByRole('button',{name:'Zatrzymaj proces w tle',exact:true}).click()
+  await page.locator('[data-core-state="desktop"]').waitFor()
+  await page.getByRole('button',{name:'Uruchamiaj po zalogowaniu',exact:true}).click()
+  await page.locator('[data-core-login="enabled"]').waitFor()
+  assert.equal(await page.locator('[data-core-state="background"]').count(),1)
+  await page.getByRole('button',{name:'Wyłącz autostart i zatrzymaj',exact:true}).click()
+  await page.locator('[data-core-login="off"]').waitFor()
   await page.locator('[data-core-state="desktop"]').waitFor()
   await page.locator('.prefs select').first().selectOption('en')
   assert.equal(await page.locator('h1').textContent(),'Settings')

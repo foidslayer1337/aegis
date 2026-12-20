@@ -9,5 +9,5 @@
 | Topology | Adapter grouping and route matches derive from OS tables. Physical layout and direct connectivity between neighbors are unknown. |
 | Desktop release | Builds are private and unsigned. Windows 11 hardware and Fedora KDE Wayland field verification remain open. |
 | Host names | The hosts file contains locally configured aliases. Reverse lookup uses the OS resolver, which may answer from local sources. Results can be stale. IPv6 link-local addresses require a scope and are excluded from reverse lookup. |
-| Core preview | The Core uses the cadence chosen when it starts. Changing the mode starts a new sampler baseline. Window-evaluated alerts require an open desktop. Sign-in startup, unattended recovery and operating system service management remain open. |
+| Core preview | The Core uses the cadence chosen when it starts. Changing the mode starts a new sampler baseline. Window-evaluated alerts require an open desktop. Login startup depends on the OS user supervisor and the registered executable path. Recovery attempts are bounded. |
 | Radar scope | Passive device inventory is the 1.0 scope. Active discovery, remote port and service enumeration are deferred. IP reputation is optional. Offline MAC attribution depends on the CSV files selected for the current session. A block registrant need not be the device manufacturer. |

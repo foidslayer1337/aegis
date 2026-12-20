@@ -2,7 +2,7 @@
 
 | Field | Status |
 | --- | --- |
-| Current source version | Desktop 0.15.0 |
+| Current source version | Desktop 0.15.1 candidate |
 | Current milestone | 02 · Core Service · IN PROGRESS |
 | Last published versions | Desktop [0.15.0](https://github.com/foidslayer1337/aegis/releases/tag/v0.15.0), Android [0.1.0](https://github.com/foidslayer1337/aegis/releases/tag/companion-v0.1.0) |
 | Last verified desktop build | 0.15.0, source `9b89d8f3bde73abcf3ffce64ef82fd49e0bba014`, [Windows and Linux release checks](https://github.com/foidslayer1337/aegis/actions/runs/50657393358) |
@@ -23,7 +23,7 @@
 - NOT STARTED · Optional IP reputation.
 - VERIFIED · Milestone 01 passive Radar scope for 1.0. Active discovery and remote service enumeration are deferred. Optional IP reputation remains open.
 - VERIFIED in 0.15.0 · Opt-in user Core, continued sampling after a client exits, local IPC, exclusive SQLite writer and desktop start/stop controls.
-- NOT STARTED · OS startup registration, unattended crash recovery and managed service removal.
+- IMPLEMENTED for 0.15.1 · Opt-in Windows Task Scheduler and systemd user startup and crash recovery. The stop action requests graceful shutdown and removes the Core registration. Native scheduler verification is pending.
 
 ## Test results and blockers
 
@@ -38,4 +38,4 @@
 
 ## Exact next action
 
-Complete Core supervision and sign-in startup, then verify the lifecycle on Windows 11 and Fedora KDE Wayland. See [the next tasks](NEXT_TASKS.md).
+Verify native scheduler registration, restart and removal on both Windows and Linux CI. Field verification remains on Windows 11 and Fedora KDE Wayland. See [the next tasks](NEXT_TASKS.md).

@@ -51,7 +51,9 @@ Use **Sprawdź plik hosts / Check hosts file** in a device's details to see any 
 
 Open **Ustawienia / Settings** and choose **Uruchom w tle / Start in background**. A separate process under the signed-in account keeps sampling after the window closes. Measurement history, retained details and device history follow their current consent and retention settings. Reopen AEGIS to attach to the same sampler. **Zatrzymaj proces w tle / Stop background process** ends it and returns the open app to window mode. The toolbar pauses the display in background mode and pauses sampling in window mode.
 
-The Core uses the sampling profile selected when it starts. Restart background monitoring to apply a new interval or Eco setting. Events and notifications evaluated by the desktop require an open window. Background startup after sign-in and OS supervision are later work.
+The Core uses the sampling profile selected when it starts. Restart background monitoring to apply a new interval or Eco setting. Events and notifications evaluated by the desktop require an open window.
+
+Choose **Uruchamiaj po zalogowaniu / Start at login** to let the OS start Core for your account and retry after a crash. Use **Wyłącz autostart i zatrzymaj / Disable login startup and stop** to stop Core and remove the registration. The app preserves stored history and settings. Linux requires a running systemd user manager. Keep a portable executable or AppImage in its final location while startup is enabled.
 
 Open **Reverse lookup**, select one address and choose **Zapytaj resolver / Query resolver** to ask the operating system for a name. The OS may query its configured resolver, or answer from local sources. The app requires a recent entry on the same adapter. IPv6 link-local addresses need a scope and are excluded. Results stay in the detail view.
 

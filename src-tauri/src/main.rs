@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use aegis::{core::{self, Answer, Profile, Request, Status}, epoch, history::Point};
+use aegis::{core::{self, Answer, ControlStatus, Profile, Request}, epoch, history::Point};
 use aegis::reports::{Slot,Bucket,Comparison};
 use aegis::event_archive::Archive;
 use aegis::activity::{Context as Minute,Usage};
@@ -358,23 +358,32 @@ async fn analyst_explain(model: String, evidence: aegis::analyst::Evidence, topi
 }
 
 #[tauri::command]
-async fn core_status(state:tauri::State<'_,Worker>)->Answer<Status>{
-    state.request(Request::Status).await
+async fn core_status(state:tauri::State<'_,Worker>)->Answer<ControlStatus>{
+    state.status().await
 }
 
 #[tauri::command]
-async fn start_core(state:tauri::State<'_,Worker>,profile:Profile)->Answer<Status>{
+async fn start_core(state:tauri::State<'_,Worker>,profile:Profile)->Answer<ControlStatus>{
     state.start(profile).await
 }
 
 #[tauri::command]
-async fn stop_core(state:tauri::State<'_,Worker>)->Answer<Status>{
+async fn enable_core_login(state:tauri::State<'_,Worker>,profile:Profile)->Answer<ControlStatus>{
+    state.enable_login(profile).await
+}
+
+#[tauri::command]
+async fn stop_core(state:tauri::State<'_,Worker>)->Answer<ControlStatus>{
     state.stop().await
 }
 
+fn core_directory(arguments: &mut impl Iterator<Item=std::ffi::OsString>) -> Answer<PathBuf> {
+    arguments.next().map(PathBuf::from).filter(|path| path.is_absolute())
+        .ok_or_else(|| "Core requires an absolute app-data directory".into())
+}
+
 fn core_profile(arguments: &mut impl Iterator<Item=std::ffi::OsString>) -> Answer<(PathBuf, Profile)> {
-    let dir = arguments.next().map(PathBuf::from).filter(|path| path.is_absolute())
-        .ok_or("Core requires an absolute app-data directory")?;
+    let dir = core_directory(arguments)?;
     let interval = arguments.next().and_then(|value| value.to_str()?.parse().ok())
         .ok_or("Invalid background sampling interval")?;
     let mode = arguments.next().ok_or("Missing background sampling mode")?;
@@ -384,11 +393,40 @@ fn core_profile(arguments: &mut impl Iterator<Item=std::ffi::OsString>) -> Answe
     Ok((dir, Profile { interval, eco }))
 }
 
+fn run_core_command(command: &str, arguments: &mut impl Iterator<Item=std::ffi::OsString>) -> Answer<()> {
+    match command {
+        "--aegis-core" => {
+            let (path, profile) = core_profile(arguments)?;
+            core::run(&path, profile)
+        }
+        "--aegis-managed-core" | "--aegis-login-off" => {
+            let path = core_directory(arguments)?;
+            if arguments.next().is_some() { return Err("Unexpected background arguments".into()); }
+            if command == "--aegis-managed-core" {
+                core::autostart::run(&path)
+            } else if path.is_dir() {
+                let worker = Worker::spawn(Ok(path)).map_err(|error| error.to_string())?;
+                core::runtime().map_err(|error| error.to_string())?.block_on(worker.stop())?;
+                Ok(())
+            } else {
+                Ok(())
+            }
+        }
+        "--aegis-login-on" => {
+            let (path, profile) = core_profile(arguments)?;
+            let worker = Worker::spawn(Ok(path)).map_err(|error| error.to_string())?;
+            core::runtime().map_err(|error| error.to_string())?.block_on(worker.enable_login(profile))?;
+            Ok(())
+        }
+        _ => Err("Unknown Core command".into()),
+    }
+}
+
 fn main() {
     let mut args = std::env::args_os().skip(1);
-    if args.next().is_some_and(|argument| argument == "--aegis-core") {
-        let result=core_profile(&mut args).and_then(|(path, profile)| core::run(&path,profile));
-        if let Err(error)=result {
+    let command = args.next();
+    if let Some(command @ ("--aegis-core" | "--aegis-managed-core" | "--aegis-login-on" | "--aegis-login-off")) = command.as_deref().and_then(std::ffi::OsStr::to_str) {
+        if let Err(error) = run_core_command(command, &mut args) {
             eprintln!("AEGIS Core: {error}");
             std::process::exit(1);
         }
@@ -401,7 +439,7 @@ fn main() {
             app.manage(Worker::spawn(app.path().app_local_data_dir().map_err(|e|e.to_string()))?);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![core_status,start_core,stop_core,smoke_ticks,clear_checks,export_audit,export_settings,export_inventory,read_host_names,resolve_device_name,device_history_settings,configure_device_history,list_device_history,read_device_timeline,export_device_history,analyst_models,analyst_explain,locate,inspect_ip,poll,history,read_event_archive,export_event_archive,set_event_archive,record_event_archive,report,export_report,compare_reports,export_comparison,context_usage,set_context,read_context,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
+        .invoke_handler(tauri::generate_handler![core_status,start_core,enable_core_login,stop_core,smoke_ticks,clear_checks,export_audit,export_settings,export_inventory,read_host_names,resolve_device_name,device_history_settings,configure_device_history,list_device_history,read_device_timeline,export_device_history,analyst_models,analyst_explain,locate,inspect_ip,poll,history,read_event_archive,export_event_archive,set_event_archive,record_event_archive,report,export_report,compare_reports,export_comparison,context_usage,set_context,read_context,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
         .run(tauri::generate_context!())
         .expect("AEGIS desktop initialization failed");
 }
