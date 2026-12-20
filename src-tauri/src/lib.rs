@@ -3,6 +3,7 @@ pub mod backup;
 pub mod inventory;
 pub mod host_names;
 pub mod device_history;
+pub mod reverse_name;
 pub mod analyst;
 pub mod geo;
 pub mod activity;
@@ -84,6 +85,10 @@ pub struct Collector {
 }
 
 impl Collector {
+    pub fn has_recent_neighbor(&self, adapter:&str, address:std::net::IpAddr)->bool{
+        self.lan.as_ref().is_some_and(|(read,lan)|reverse_name::listed(lan,read.elapsed(),adapter,address))
+    }
+
     pub fn new()->Result<Self,String>{
         let mut system=System::new().map_err(|e|e.to_string())?;
         system.refresh_cpu_all();

@@ -35,6 +35,7 @@ enum Task {
     ListDevices(String,u32,Reply<DevicePage>),
     DeviceTimeline(String,String,Reply<Vec<DeviceBucket>>),
     DeviceHistoryCsv(Reply<Vec<u8>>),
+    RecentNeighbor(String,std::net::IpAddr,Reply<bool>),
 }
 struct Worker(SyncSender<Task>);
 
@@ -142,6 +143,10 @@ fn worker(path:Answer<PathBuf>)->std::io::Result<Worker>{
                 Task::DeviceHistoryCsv(reply)=>{
                     let _=reply.send(store.as_ref().map_err(Clone::clone)
                         .and_then(|db|db.device_history_csv(epoch()).map_err(|e|e.to_string())));
+                }
+                Task::RecentNeighbor(adapter,address,reply)=>{
+                    let _=reply.send(source.as_ref().map_err(Clone::clone)
+                        .map(|collector|collector.has_recent_neighbor(&adapter,address)));
                 }
                 Task::Report(slots,reply)=>{
                     let _=reply.send(store.as_ref().map_err(Clone::clone)
@@ -433,6 +438,39 @@ async fn read_host_names(addresses: Vec<std::net::IpAddr>) -> Answer<aegis::host
     one_shot(move || aegis::host_names::read(&addresses)).await
 }
 
+static RESOLVER_BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+struct ResolverGuard;
+impl Drop for ResolverGuard {
+    fn drop(&mut self) {
+        RESOLVER_BUSY.store(false,std::sync::atomic::Ordering::Release);
+    }
+}
+
+#[tauri::command]
+async fn resolve_device_name(state:tauri::State<'_,Worker>, adapter:String, address:std::net::IpAddr)
+    -> Answer<aegis::reverse_name::ResultView> {
+    use std::sync::atomic::Ordering;
+    if adapter.is_empty() || adapter.len()>1024 || !aegis::reverse_name::supported(address) {
+        return Err("unsupported-neighbor-address".into());
+    }
+    if !ask(&state,|r|Task::RecentNeighbor(adapter,address,r)).await? {
+        return Err("no-recent-neighbor-reading".into());
+    }
+    RESOLVER_BUSY.compare_exchange(false,true,Ordering::Acquire,Ordering::Relaxed)
+        .map_err(|_|"resolver-busy")?;
+    let guard=ResolverGuard;
+    let (tx,rx)=mpsc::sync_channel(1);
+    let _resolver=tauri::async_runtime::spawn_blocking(move||{
+        let _guard=guard;
+        let _=tx.send(aegis::reverse_name::read(address));
+    });
+    tauri::async_runtime::spawn_blocking(move||match rx.recv_timeout(Duration::from_secs(8)){
+        Ok(result)=>Ok(result),
+        Err(mpsc::RecvTimeoutError::Timeout)=>Ok(aegis::reverse_name::ResultView::timed_out(address)),
+        Err(mpsc::RecvTimeoutError::Disconnected)=>Err("resolver-worker".to_owned()),
+    }).await.map_err(|_|"resolver-worker".to_owned())?
+}
+
 #[tauri::command]
 async fn device_history_settings(state: tauri::State<'_,Worker>) -> Answer<DeviceSettings> {
     ask(&state,Task::DeviceSettings).await
@@ -488,7 +526,7 @@ fn main() {
             app.manage(worker(app.path().app_local_data_dir().map_err(|e|e.to_string()))?);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![smoke_ticks,clear_checks,export_audit,export_settings,export_inventory,read_host_names,device_history_settings,configure_device_history,list_device_history,read_device_timeline,export_device_history,analyst_models,analyst_explain,locate,inspect_ip,poll,history,read_event_archive,export_event_archive,set_event_archive,record_event_archive,report,export_report,compare_reports,export_comparison,context_usage,set_context,read_context,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
+        .invoke_handler(tauri::generate_handler![smoke_ticks,clear_checks,export_audit,export_settings,export_inventory,read_host_names,resolve_device_name,device_history_settings,configure_device_history,list_device_history,read_device_timeline,export_device_history,analyst_models,analyst_explain,locate,inspect_ip,poll,history,read_event_archive,export_event_archive,set_event_archive,record_event_archive,report,export_report,compare_reports,export_comparison,context_usage,set_context,read_context,configure,export,read_checks,read_dns,set_tray,notify_local,start_eco,rendered])
         .run(tauri::generate_context!())
         .expect("AEGIS desktop initialization failed");
 }
