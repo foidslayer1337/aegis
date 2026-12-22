@@ -64,7 +64,7 @@ Open **Reverse lookup**, select one address and choose **Zapytaj resolver / Quer
 - **Ochrona → Sprawdź teraz** reads five local settings. The meter counts checks meeting their stated criteria out of the five available on that OS. An unavailable source is shown separately. This limited set of observations cannot establish overall device security. See [check coverage](docs/checks.md).
 - **Diagnostyka → Odczytaj DNS** reads configured resolver addresses. Refresh to compare entries by address and source. Both readings stay in memory and can be cleared. AEGIS collects no domain history. A browser or VPN can use other servers.
 - **Ustawienia → Tryb oszczędny** removes the small sparkline charts and motion and uses a minimum five-second sampling interval. When the webview reports the window as hidden, polling targets 20 seconds and avoids redrawing charts. Actual timers depend on the webview.
-- Enable the tray icon in Settings to use its menu. Windows can hide the window from this menu. Linux minimizes it so it remains accessible if the desktop lacks an indicator host. Background monitoring has separate start and stop controls in Settings.
+- Enable **System tray icon** in Settings to use its menu. **Keep window on close** also routes the window's close button to the tray on Windows and minimizes the window on Linux. Use **Open AEGIS** to restore the window or **Quit desktop** to exit the interface. Background monitoring has its own stop control in Settings.
 
 ## Local alerts
 

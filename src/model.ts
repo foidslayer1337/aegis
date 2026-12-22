@@ -69,6 +69,7 @@ export function validSettings(s:unknown){
     quiet:cfg.quiet===true,
     eco:cfg.eco===true,
     tray:cfg.tray===true,
+    closeToTray:cfg.tray===true&&cfg.closeToTray===true,
     interval:cfg.interval===5||cfg.interval===10?cfg.interval:2
   }
 }

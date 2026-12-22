@@ -5,6 +5,7 @@
 - Added opt-in Core startup through Windows Task Scheduler and the Linux systemd user manager.
 - Configured bounded restart on failure and preserved one database owner while the OS restarts Core.
 - Added **Resume Core** for a configured supervisor whose sampler is unreachable. The action reuses the saved profile and begins a fresh recovery attempt.
+- Added an opt-in close-to-tray preference with Linux minimization and an explicit desktop quit action.
 - Added explicit removal of startup registration and the running Core while preserving the database and settings.
 
 ## 0.15.0 · 2026-12-20 · Background Core preview

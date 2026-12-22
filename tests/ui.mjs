@@ -108,7 +108,10 @@ try {
       if(command==='smoke_ticks')return null
       if(command==='start_eco')return false
       if(command==='notify_local') { if(args.test!==true)throw Error('Unexpected alert'); return }
-      if(command==='set_tray') { window.tray=args.enabled; return }
+      if(command==='set_tray') {
+        if(window.failTray&&args.enabled){window.trayRejected=true;throw Error('Tray unavailable')}
+        window.tray=args.enabled;window.closeToTray=args.closeToTray;return
+      }
       if(command==='read_checks'&&window.auditVariant){
         const original=checks.read_checks
         return {at:original.at+1000,checks:original.checks.map((check,index)=>index===0?{...check,value:null}:check)}
@@ -380,12 +383,23 @@ try {
   await page.locator('[data-eco]').check()
   await page.locator('[data-tray]').check()
   await page.waitForFunction(()=>window.tray===true)
+  assert.equal(await page.locator('[data-close-to-tray]').isChecked(),false)
+  await page.locator('[data-close-to-tray]').check()
+  await page.waitForFunction(()=>window.closeToTray===true)
   await go('dashboard')
   assert.equal(await page.locator('.spark').count(),0)
   assert.match(await page.locator('.subtitle').textContent(),/5 s · ECO/)
   await go('settings')
   await page.locator('[data-tray]').uncheck()
-  await page.waitForFunction(()=>window.tray===false)
+  await page.waitForFunction(()=>window.tray===false&&window.closeToTray===false)
+  const closeToTray=page.locator('[data-close-to-tray]')
+  assert.equal(await closeToTray.isChecked(),false)
+  assert.equal(await closeToTray.isDisabled(),true)
+  await page.evaluate(()=>{window.failTray=true})
+  await page.locator('[data-tray]').click()
+  await page.waitForFunction(()=>window.trayRejected&&!document.querySelector('[data-tray]').checked)
+  assert.equal(await closeToTray.isDisabled(),true)
+  await page.evaluate(()=>{window.failTray=false})
   await page.locator('[data-eco]').uncheck()
   await page.getByRole('button',{name:'Uruchom w tle',exact:true}).click()
   await page.locator('[data-core-state="background"]').waitFor()

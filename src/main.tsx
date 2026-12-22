@@ -199,13 +199,13 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
     let cancelled=false
     if(!cfg.tray&&!trayRequested.current)return
     trayRequested.current=cfg.tray
-    void invoke('set_tray',{enabled:cfg.tray,english:cfg.en}).catch(()=>{
+    void invoke('set_tray',{enabled:cfg.tray,english:cfg.en,closeToTray:cfg.closeToTray}).catch(()=>{
       if(cancelled)return
       notify(t('Zasobnik systemowy jest niedostępny','System tray unavailable'))
-      if(cfg.tray)setCfg(old=>({...old,tray:false}))
+      if(cfg.tray)setCfg(old=>({...old,tray:false,closeToTray:false}))
     })
     return ()=>{cancelled=true}
-  },[cfg.tray,cfg.en])
+  },[cfg.tray,cfg.en,cfg.closeToTray])
   const save=async(points:Point[])=>{
     if(exporting)return
     setExporting(true)

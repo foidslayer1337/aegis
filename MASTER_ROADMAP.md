@@ -45,7 +45,7 @@ Zaprojektuj niezależny backend monitorujący, który nie wymaga ciągłego dzia
 - [x] Bezpieczne lokalne IPC.
 - [x] Uwierzytelnianie i autoryzacja komunikacji IPC.
 - [ ] Opcjonalny autostart.
-- [ ] Close to tray.
+- [ ] Close to tray. Implemented on the development branch. Native Windows and Fedora KDE Wayland verification remains open.
 - [x] Monitoring po zamknięciu interfejsu.
 - [ ] Automatyczne odzyskiwanie po awarii.
 - [x] Kontrolowane zatrzymywanie usługi.

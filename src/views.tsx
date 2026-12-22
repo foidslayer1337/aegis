@@ -171,9 +171,10 @@ export function Preferences({t,days,configure,cfg,setCfg,notify}:{t:L;days:Maybe
     <label>{t('Ogranicz ruch','Reduce motion')}<input type="checkbox" checked={cfg.quiet} onChange={e=>setCfg({...cfg,quiet:e.target.checked})}/></label>
     <label>{t('Tryb oszczędny','Eco mode')}<input data-eco type="checkbox" checked={cfg.eco} onChange={e=>setCfg({...cfg,eco:e.target.checked})}/></label>
     <p>{t('ECO wyłącza miniwykresy i animacje. Odstęp między odczytami wynosi co najmniej 5 s. Ukryte okno próbuje odczytu co 20 s. Wznowienie lub zmiana interwału zeruje wykres.','Eco disables mini charts and motion and waits at least 5 seconds between readings. Hidden windows request a reading every 20 seconds. Resuming or changing intervals resets the graph.')}</p>
-    <label>{t('Ikona w zasobniku','System tray icon')}<input data-tray type="checkbox" checked={cfg.tray} onChange={e=>setCfg({...cfg,tray:e.target.checked})}/></label>
-    <p>{t('Menu ikony pozwala otworzyć lub zamknąć okno. Na Windowsie możesz je ukryć, na Linuksie zminimalizować. Uruchomiony proces w tle zatrzymasz osobnym przyciskiem w ustawieniach.',
-      'Use the tray menu to open or close the desktop. The menu can hide the window on Windows or minimize it on Linux. Stop a running background process with its own control in Settings.')}</p>
+    <label>{t('Ikona w zasobniku','System tray icon')}<input data-tray type="checkbox" checked={cfg.tray} onChange={e=>setCfg({...cfg,tray:e.target.checked,closeToTray:e.target.checked&&cfg.closeToTray})}/></label>
+    <label>{t('Zachowaj okno po naciśnięciu ×','Keep window on close')}<input data-close-to-tray type="checkbox" disabled={!cfg.tray} checked={cfg.closeToTray} onChange={e=>setCfg({...cfg,closeToTray:e.target.checked})}/></label>
+    {cfg.tray&&<p>{t('Po włączeniu tej opcji × ukrywa okno w zasobniku na Windowsie i minimalizuje je na Linuksie. W menu ikony wybierz „Pokaż AEGIS”, aby wrócić, lub „Zakończ interfejs”, aby go zamknąć.',
+      'With this option on, × hides the window in the Windows tray or minimizes it on Linux. Choose “Open AEGIS” to restore it or “Quit desktop” to close it.')}</p>}
     </section><div className="stack"><section className="card prefs"><h2><Database/>{t('Dane lokalne','Local data')}</h2>
     <label>{t('Historia pomiarów','Measurement history')}<select disabled={days===null||busy} value={days??''} onChange={e=>{const n=Number(e.target.value);if(n<(days??0))setPending(n);else void apply(n)}}>
       {days===null&&<option value="">—</option>}{[0,1,7,30].map(v=><option key={v} value={v}>{v===0?t('Wyłączona','Off'):v===1?t('1 dzień','1 day'):v+t(' dni',' days')}</option>)}</select></label>

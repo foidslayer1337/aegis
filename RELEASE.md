@@ -4,6 +4,7 @@
 - Windows uses Task Scheduler and a lightweight AEGIS launcher. Linux uses the systemd user manager. Both retry after an unexpected Core exit. Reopening the window reconnects to Core.
 - **Wyłącz autostart i zatrzymaj / Disable login startup and stop** shuts down Core and removes its startup registration. Use it before moving an executable or uninstalling. AEGIS preserves history and settings.
 - Background sampling uses the current retention settings. Desktop alert rules require an open window.
+- Enable **System tray icon** and **Keep window on close** to route × to the tray on Windows or minimize the window on Linux.
 
 ### Installation
 

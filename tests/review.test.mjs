@@ -44,6 +44,9 @@ test('eco never speeds up a slower user setting and old profiles do not enable t
   assert.equal(validSettings({en:true,interval:10}).tray,false)
   assert.equal(validSettings({eco:'false'}).eco,false)
   assert.equal(validSettings({tray:true}).tray,true)
+  assert.equal(validSettings({tray:true}).closeToTray,false)
+  assert.equal(validSettings({tray:true,closeToTray:true}).closeToTray,true)
+  assert.equal(validSettings({tray:false,closeToTray:true}).closeToTray,false)
 })
 
 test('audit comparison distinguishes changed values from changed sources or criteria',()=>{

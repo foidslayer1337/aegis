@@ -16,6 +16,8 @@ struct Settings {
     quiet: bool,
     eco: bool,
     tray: bool,
+    #[serde(default, rename="closeToTray")]
+    close_to_tray: bool,
     interval: u8,
     color: String,
 }
@@ -50,6 +52,7 @@ pub fn prepare(value: Value) -> Result<Vec<u8>, String> {
     if b.schema != "aegis.settings.v1"
         || !["jade","ice"].contains(&b.settings.color.as_str())
         || ![2,5,10].contains(&b.settings.interval)
+        || (b.settings.close_to_tray && !b.settings.tray)
         || b.alerts.muted_until != 0
         || b.alerts.from > 23 || b.alerts.until > 23
         || b.alerts.kinds.len() > kinds.len()
@@ -60,4 +63,24 @@ pub fn prepare(value: Value) -> Result<Vec<u8>, String> {
         return Err("Invalid settings backup".into());
     }
     serde_json::to_vec_pretty(&b).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn old_tray_backups_keep_normal_window_close() {
+        let mut settings = json!({
+            "en": false, "quiet": false, "eco": false, "tray": true, "interval": 2, "color": "jade"
+        });
+        let old: Settings = serde_json::from_value(settings.clone()).unwrap();
+        assert!(!old.close_to_tray);
+
+        settings["closeToTray"] = json!(true);
+        let opted_in: Settings = serde_json::from_value(settings.clone()).unwrap();
+        assert!(opted_in.close_to_tray);
+        assert_eq!(serde_json::to_value(opted_in).unwrap(), settings);
+    }
 }

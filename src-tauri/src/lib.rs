@@ -10,6 +10,7 @@ pub mod activity;
 pub mod reports;
 pub mod documents;
 pub mod core;
+pub mod window_close;
 #[cfg(feature = "desktop")]
 pub mod notices;
 pub mod checks;

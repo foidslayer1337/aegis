@@ -6,6 +6,7 @@ use aegis::event_archive::Archive;
 use aegis::activity::{Context as Minute,Usage};
 use aegis::device_history::{Bucket as DeviceBucket, Page as DevicePage, Settings as DeviceSettings};
 use aegis::core::Desktop as Worker;
+use aegis::window_close::WindowClose;
 use std::{io::Write, path::PathBuf, sync::mpsc, time::Duration};
 use tauri::Manager;
 
@@ -150,12 +151,35 @@ async fn read_dns() -> Answer<aegis::checks::Dns> {
     one_shot(aegis::checks::dns).await
 }
 
-fn build_tray(app: &tauri::AppHandle, enabled: bool, english: bool) -> tauri::Result<()> {
+fn hide_desktop(window: &tauri::WebviewWindow) -> tauri::Result<()> {
+    #[cfg(windows)]
+    return window.hide();
+    // Keep the window in the task switcher on desktops without a tray host.
+    #[cfg(not(windows))]
+    return window.minimize();
+}
+
+fn restore_desktop(window: &tauri::WebviewWindow) -> tauri::Result<()> {
+    window.show()?;
+    window.unminimize()?;
+    let _ = window.set_focus();
+    Ok(())
+}
+
+fn build_tray(app: &tauri::AppHandle, enabled: bool, english: bool, close_to_tray: bool) -> tauri::Result<()> {
     use tauri::{menu::{Menu,MenuItem},tray::TrayIconBuilder};
     const ID:&str = "aegis-status";
+    let close = app.state::<WindowClose>();
+    close.set(false);
     let existing = app.tray_by_id(ID);
     if !enabled {
-        if let Some(icon) = existing { icon.set_visible(false)?; }
+        if let Some(icon) = existing {
+            #[cfg(windows)]
+            if let Some(window) = app.get_webview_window("main") {
+                if !window.is_visible()? { restore_desktop(&window)?; }
+            }
+            icon.set_visible(false)?;
+        }
         return Ok(());
     }
     let show = MenuItem::with_id(app, "aegis-show", if english {"Open AEGIS"} else {"Pokaż AEGIS"}, true, None::<&str>)?;
@@ -164,7 +188,7 @@ fn build_tray(app: &tauri::AppHandle, enabled: bool, english: bool) -> tauri::Re
         (_,true) => "Minimize", (_,false) => "Minimalizuj",
     };
     let hide = MenuItem::with_id(app, "aegis-hide", label, true, None::<&str>)?;
-        let quit = MenuItem::with_id(app, "aegis-quit", if english {"Close desktop"} else {"Zamknij okno"}, true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "aegis-quit", if english {"Quit desktop"} else {"Zakończ interfejs"}, true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&show,&hide,&quit])?;
     if let Some(icon) = existing {
         icon.set_menu(Some(menu))?;
@@ -175,27 +199,20 @@ fn build_tray(app: &tauri::AppHandle, enabled: bool, english: bool) -> tauri::Re
         builder.on_menu_event(|app,event| {
             let Some(window) = app.get_webview_window("main") else { return };
             match event.id.as_ref() {
-                "aegis-show" => {
-                    let _ = window.show();
-                    let _ = window.unminimize();
-                    let _ = window.set_focus();
-                },
-                "aegis-hide" => {
-                    // Linux desktops can lack indicator support. Keep the task switcher available.
-                    #[cfg(windows)] let _ = window.hide();
-                    #[cfg(not(windows))] let _ = window.minimize();
-                },
+                "aegis-show" => { let _ = restore_desktop(&window); },
+                "aegis-hide" => { let _ = hide_desktop(&window); },
                 "aegis-quit" => app.exit(0),
                 _ => {}
             }
         }).build(app)?;
     }
+    close.set(close_to_tray);
     Ok(())
 }
 
 #[tauri::command]
-fn set_tray(app: tauri::AppHandle, enabled: bool, english: bool) -> Answer<()> {
-    build_tray(&app,enabled,english).map_err(|e|e.to_string())
+fn set_tray(app: tauri::AppHandle, enabled: bool, english: bool, close_to_tray: Option<bool>) -> Answer<()> {
+    build_tray(&app,enabled,english,close_to_tray.unwrap_or(false)).map_err(|e|e.to_string())
 }
 
 #[tauri::command]
@@ -224,9 +241,9 @@ fn smoke_ticks(eco: bool) -> Option<usize> {
 fn rendered(app:tauri::AppHandle){
     // CI launches the release binary with this flag. Only the rendered UI signals success.
     if std::env::var("AEGIS_SMOKE_TEST").as_deref()==Ok("1"){
-        let test = build_tray(&app,true,false)
-            .and_then(|_|build_tray(&app,true,true))
-            .and_then(|_|build_tray(&app,false,true));
+        let test = build_tray(&app,true,false,false)
+            .and_then(|_|build_tray(&app,true,true,true))
+            .and_then(|_|build_tray(&app,false,true,false));
         if let Err(e) = test { eprintln!("Tray test failed: {e}"); app.exit(1); }
         else { app.exit(0); }
     }
@@ -446,6 +463,18 @@ fn main() {
 
     tauri::Builder::default()
         .manage(LastAudit::default())
+        .manage(WindowClose::default())
+        .on_window_event(|window, event| {
+            if window.label() != "main" { return; }
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                let app = window.app_handle();
+                if app.state::<WindowClose>().intercept(|| {
+                    app.get_webview_window("main").is_some_and(|window| hide_desktop(&window).is_ok())
+                }) {
+                    api.prevent_close();
+                }
+            }
+        })
         .setup(|app|{
             app.manage(Worker::spawn(app.path().app_local_data_dir().map_err(|e|e.to_string()))?);
             Ok(())
