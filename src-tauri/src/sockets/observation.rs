@@ -115,7 +115,7 @@ mod tests {
         reset: bool,
         process_started: u64,
     ) -> Vec<Option<u64>> {
-        let mut tables = Tables { sockets, errors: errors.iter().map(|error| error.to_string()).collect() };
+        let mut tables = Tables { sockets, errors: errors.iter().map(|error| error.to_string()).collect(), ..Default::default() };
         tracker.update(&mut tables, clock.0, clock.1, reset, |_| Some(process_started));
         tables.sockets.into_iter().map(|socket| socket.observed_ms).collect()
     }

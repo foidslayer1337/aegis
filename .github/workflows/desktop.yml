@@ -61,6 +61,9 @@ jobs:
       - run: cargo test --release --locked --manifest-path src-tauri/Cargo.toml --lib
       - name: Test background sampling across client restarts
         run: cargo test --release --locked --no-default-features --manifest-path src-tauri/Cargo.toml --test core_lifecycle
+      - name: Test Linux application TCP counters on loopback
+        if: runner.os == 'Linux'
+        run: cargo run --release --locked --no-default-features --manifest-path src-tauri/Cargo.toml --example traffic_probe
       - uses: actions/cache/save@v5
         if: always() && steps.cache.outputs.cache-matched-key == '' && steps.cache.outputs.cache-primary-key != ''
         with:

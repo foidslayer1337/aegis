@@ -116,3 +116,13 @@ The query requires a bounded local date or hour. Its range and retention check u
 ## Calendar comparison
 
 The UI derives a preceding window of the same number of local calendar days as the selected report. Each boundary comes from local dates, including days with 23 or 25 hours. The native worker rejects invalid or non-adjacent windows and reads both from one SQLite transaction. Raw volume and rates per observed hour are displayed separately. Missing data yields no difference. CPU, RAM and GPU differences use sample-weighted averages in percentage points. The combined CSV reuses the native report fields with a window column.
+
+## Application TCP measurement
+
+On Linux the collector uses the read-only `NETLINK_SOCK_DIAG` interface and requests `INET_DIAG_INFO` for established IPv4 and IPv6 TCP sockets. A delta requires a matching socket cookie, inode and endpoint pair in two comparable snapshots. Visible ownership comes from the existing process descriptor inventory and is scoped to the observed PID and process start time. Sockets shared by multiple visible processes are kept out of the ranking. Each dump has time and row limits. An incomplete address family contributes no deltas until it has another baseline. [Linux socket diagnostics](https://www.man7.org/linux/man-pages/man7/sock_diag.7.html)
+
+The dashboard derives rates from monotonic elapsed time. The numerator is received and acknowledged application payload. It excludes retransmission overhead, UDP, and connections missed between snapshots. A loopback transfer can be observed at both local endpoints. The per-process view retains up to 15 minutes of sampled intervals in window memory. Persistent aggregate adapter reports use their existing data source.
+
+Linux socket diagnostics fit the passive TCP preview without adding a privileged process. A future Linux provider for wider coverage needs a separate evaluation of BPF hooks, attach privileges, identity at sampling time and lost events. A Windows provider still needs an ETW prototype that verifies payload semantics, event loss and whether the session can run within an appropriate user or broker boundary. WFP packet interception is outside this preview. [Windows TCP/IP ETW events](https://learn.microsoft.com/en-us/windows/win32/etw/tcpip)
+
+Run the end-to-end loopback check on Linux with `cargo run --release --locked --no-default-features --manifest-path src-tauri/Cargo.toml --example traffic_probe`. It sends 32 KiB and 16 KiB over one connection and expects 49,152 bytes for each direction when both endpoints belong to the same PID. The lower-level test checks the two socket counters directly.

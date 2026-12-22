@@ -20,6 +20,8 @@ pub struct Socket {
 pub struct Tables {
     pub sockets: Vec<Socket>,
     pub errors: Vec<String>,
+    #[cfg(target_os = "linux")]
+    pub(crate) shared_inodes: std::collections::HashSet<u64>,
 }
 
 impl Tables {

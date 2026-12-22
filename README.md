@@ -19,6 +19,7 @@ A local-first desktop monitor for Windows 11 and Linux. Follow a burst of networ
 | Overview | Follow CPU, memory, available GPU counters and established TCP sessions. Select an application to inspect its sockets. |
 | System | Sort processes by CPU, RAM or PID. Review disks, available temperature readings and uptime. Select a process to match its PID in Connections. |
 | Live traffic | Inspect download and upload rates per adapter. Hover the chart to read a sample. Export the visible window as CSV. |
+| Application traffic | Rank observed TCP traffic by process on Linux, filter by name or PID, and chart RX and TX over the last 1, 5 or 15 minutes. |
 | Connections | Filter local TCP and UDP sockets by address, name, PID, protocol or state. View observation time for established TCP. Type `pid:123` to match one PID or `ip:192.0.2.1` for an exact local or remote IP. |
 | Devices | Explore the passive neighbor radar, filter by adapter or table evidence and give a device a local alias or trust label. Select an address for matching sockets or export the filtered inventory to JSON. |
 | Connection map | Filter observed TCP connections by IP family, country or application. Country lookups use a bundled offline index. |
@@ -76,8 +77,10 @@ Start with `--eco` to try Eco for one session without changing the saved prefere
 
 ## Measurement boundaries
 
+- Application traffic uses deltas from Linux TCP payload counters and matches stable socket and process identities. Shared and unidentified sockets appear separately. Coverage depends on the kernel and accessible process files. The process chart is held in window memory. Windows and UDP measurement are pending.
+
 - A dash means unavailable. A missing table generates a warning, and a missing TCP family invalidates the combined TCP count.
-- AEGIS counts established TCP sessions, including local sessions. An open socket does not prove Internet reachability or malicious activity. Active application ranking uses socket counts. Per-application byte attribution is outside this version.
+- AEGIS counts established TCP sessions, including local sessions. An open socket does not prove Internet reachability or malicious activity. The Overview ranking sorts by socket count. Open **Application traffic** for the separate Linux byte ranking.
 - Transfer uses binary units per second and monotonic elapsed time. The combined view can count a packet twice across VPN and physical interfaces. Select a single adapter to isolate its counters.
 - Windows uses IP Helper and PDH. Linux reads the current network namespace and maps visible socket inodes to accessible processes. Shared sockets show one visible owner. Sampling can miss very short connections.
 - GPU coverage depends on the driver. Windows reports the busiest aggregated engine. Linux checks DRM busy counters, which some NVIDIA drivers do not expose. Disk and temperature readings refresh on a slower schedule.

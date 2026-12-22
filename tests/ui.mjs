@@ -26,6 +26,11 @@ try {
   page.on('pageerror',err=>errors.push(String(err)))
   await page.addInitScript(({sample,checks,historyRows,context,countries,ipLookups})=>{
     window.calls=[]
+    sample.app_traffic={status:'ready',at:sample.point.at,interval_ms:2000,examined:4,comparable:3,
+      unassigned:{rx:128,tx:32},limited:false,error:null,rows:[
+        {pid:42,started:1,name:'fixture-downloader',sockets:1,bytes:{rx:8192,tx:2048}},
+        {pid:43,started:1,name:'fixture-uploader',sockets:1,bytes:{rx:0,tx:512}}
+      ]}
     const savedDevice={mac:'02:00:00:00:12:34',adapter:'test-local-adapter',
       first:sample.lan.at-3_600_000,last:sample.lan.at,observations:3,partial:1}
     let deviceDays=0
@@ -165,10 +170,18 @@ try {
   const go=async name=>page.locator('[data-nav="'+name+'"]').click()
   for (const width of [1280,820]) {
     await page.setViewportSize({width,height:800})
-    for(const name of ['dashboard','system','network','connections','map','ip','devices','diagnostics','protection','events','history','reports','analyst','settings']) {
+    for(const name of ['dashboard','system','network','app-traffic','connections','map','ip','devices','diagnostics','protection','events','history','reports','analyst','settings']) {
       await go(name)
       await page.locator('article .card').first().waitFor({timeout:4000})
       assert(await page.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth+1),name+' overflow at '+width)
+      if(name==='app-traffic'){
+        assert.match(await page.locator('[data-process-traffic="42@1"]').textContent(),/4\.00 KiB\/s/)
+        await page.getByLabel('Filtruj procesy').fill('fixture-uploader')
+        assert.equal(await page.locator('[data-process-traffic]').count(),1)
+        assert.match(await page.getByRole('region',{name:'Historia procesu'}).textContent(),/fixture-uploader/)
+        await page.getByLabel('Zakres transferu').selectOption('60')
+        assert.match(await page.locator('[data-app-traffic] thead').textContent(),/RX · 1 min/)
+      }
       if(name==='analyst'){
         assert.equal(await page.locator('[data-run-analyst]').count(),0)
         if(width===1280){
@@ -573,7 +586,7 @@ try {
   assert.equal(await comparison.count(),1)
   assert.match(await comparison.textContent(),/No reading/)
   assert.deepEqual(errors,[])
-  console.log('UI: 14 pages at two widths, IP Intelligence, keyboard palette, density, archive, analyst, settings backup, audit, topology, live and historic maps, history, reports, notifications, checks, DNS, tray, Eco and pause passed. Grouped devices:',devices,'routes:',data.lan.routes.length)
+  console.log('UI: 15 pages at two widths, application TCP traffic, IP Intelligence, keyboard palette, density, archive, analyst, settings backup, audit, topology, live and historic maps, history, reports, notifications, checks, DNS, tray, Eco and pause passed. Grouped devices:',devices,'routes:',data.lan.routes.length)
 } finally {
   await browser.close()
   server.httpServer.close()

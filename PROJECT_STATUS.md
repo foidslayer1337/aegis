@@ -2,8 +2,8 @@
 
 | Field | Status |
 | --- | --- |
-| Current source version | Desktop 0.15.1 candidate |
-| Current milestone | 02 · Core Service · IN PROGRESS |
+| Current source version | Desktop 0.16.0 development preview |
+| Current milestone | 03 · Application Traffic Monitor · Linux TCP implementation, pending native validation |
 | Last published versions | Desktop [0.15.0](https://github.com/foidslayer1337/aegis/releases/tag/v0.15.0), Android [0.1.0](https://github.com/foidslayer1337/aegis/releases/tag/companion-v0.1.0) |
 | Last verified desktop build | 0.15.0, source `9b89d8f3bde73abcf3ffce64ef82fd49e0bba014`, [Windows and Linux release checks](https://github.com/foidslayer1337/aegis/actions/runs/50657393358) |
 
@@ -15,6 +15,7 @@
 
 ## Partial work and remaining tasks
 
+- IMPLEMENTED for 0.16.0 · Linux TCP payload counter provider, process ranking, filtered RX/TX chart and short in-memory history. Application bytes counted by the kernel on a controlled loopback stream match the test payload. End-to-end socket dump verification requires a Linux host with network diagnostics access. The Windows provider, UDP, long-term retention and traffic alerts remain open.
 - VERIFIED in 0.14.2 · Device archive with its own retention, first and last observations, hour drill-down, deletion and identifier-free summary export.
 - VERIFIED in 0.14.2 · On-demand system hosts file lookup for the selected Radar entry.
 - IN PROGRESS · Device states represent OS table evidence. Reachability of absent devices stays unknown.
@@ -27,6 +28,7 @@
 
 ## Test results and blockers
 
+- 0.16.0 preview · Debian VM passed 48 frontend tests, the production build and five targeted Rust tests for application traffic. A controlled browser fixture covered ranking, range, filtering, PID drill-down and unavailable counters. The native Linux loopback probe reached the collector and failed at netlink access with `Operation not permitted`. The real TCP_INFO counters agreed with both known payloads in the independent socket test.
 - 0.15.1 development branch · Added opt-in close-to-tray on Windows and close-to-minimize on Linux. Browser fixtures checked legacy defaults, opt-in, reload, tray disablement and registration failure at 820 and 1280 px. Rust tests verified the default close policy and legacy backup format. Native desktop compilation on the VM is blocked by missing GLib and GTK development libraries. Verify the close button, restore menu and quit behavior on Windows and Fedora KDE Wayland before marking the roadmap item complete.
 - 0.15.1 continued verification · Eight release-mode Core tests passed in a Debian execution environment. They covered recovery with real child processes and an on-disk SQLite reopen, the retry limit, stopping after startup consent is withdrawn, framed requests over preconnected Unix sockets, and cleanup after a failed Linux unit reload. The frontend build and 46 tests passed. A browser fixture tested **Resume Core**, preserved startup configuration, and removal. The full suite hit two host networking failures and the cross-process lifecycle test could not bind its Unix socket. Native desktop and OS scheduler testing remains open for this branch.
 - 0.15.1 candidate · The first [Desktop run](https://github.com/foidslayer1337/aegis/actions/runs/50667221839) verified registration, forced-exit recovery and removal on Linux. Windows installed and started the task, but the sampler stayed down after the forced exit. The follow-up candidate `d595b24e081aa33b4c54024dcbeb855be87ed69f` adds a Windows launcher that restarts the sampler. Frontend tests, build, browser controls, isolated Rust tests and a Windows-target type check passed locally. GitHub blocked both jobs in the [follow-up Desktop run](https://github.com/foidslayer1337/aegis/actions/runs/50669340625) before allocating runners, citing account payments or the Actions spending limit.

@@ -23,7 +23,7 @@ export function Spark({values,cap=100}:{values:Maybe[];cap?:number}) {
   </svg>
 }
 
-type ChartProps={points:Point[]; t:L;range:number;setRange:(n:number)=>void}
+type ChartProps={points:Point[]; t:L;range:number;setRange?:(n:number)=>void}
 export function Chart({points,t,range,setRange}:ChartProps) {
   const [hover,setHover]=useState<number|null>(null)
   const last=points.at(-1)!
@@ -39,7 +39,7 @@ export function Chart({points,t,range,setRange}:ChartProps) {
   const empty=!series.some(p=>p.down!==null)
   return <section className="card traffic">
     <div className="title"><h2><Activity/>{t('Ruch sieciowy','Network traffic')}</h2>
-      <div className="seg">{[60,300,900].map(seconds=><button key={seconds} className={seconds===range?'chosen':''} onClick={()=>setRange(seconds)}>{seconds/60} min</button>)}</div>
+      {setRange&&<div className="seg">{[60,300,900].map(seconds=><button key={seconds} className={seconds===range?'chosen':''} onClick={()=>setRange(seconds)}>{seconds/60} min</button>)}</div>}
     </div>
     <div className="readings">
       <div><small><ArrowDownLeft/>{t('Pobieranie','Download')}</small><strong>{speed(current.down)}</strong></div>

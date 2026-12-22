@@ -61,6 +61,8 @@ Acceptance criteria: zamknięcie i ponowne otwarcie UI nie powoduje utraty ciąg
 
 Target: v0.16
 
+Na gałęzi rozwojowej działa pierwszy przekrój implementacji dla obserwowanych połączeń TCP na Linuksie. Obejmuje licznik jądra, przypisanie do procesu, ranking i historię do 15 minut w pamięci. Pełny test źródła systemowego, Windows, UDP i długotrwała retencja pozostają otwarte.
+
 - [ ] Rzeczywisty download i upload per aplikacja.
 - [ ] Aktualna przepustowość per proces.
 - [ ] Dzienne, tygodniowe i miesięczne zużycie danych.

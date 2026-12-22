@@ -71,7 +71,10 @@ export function useMonitor(interval:number,paused:boolean,eco:boolean,rules:Rule
           const past=new Set(previous.log)
           policies.current.onChanges(log.filter(entry=>!past.has(entry)))
         }
-        timeline=[...(first?[]:timeline.filter(v=>v.p.at>sample.point.at-900000&&v.p.at<sample.point.at)),tick(sample)].slice(-460)
+        const next=tick(sample)
+        const cached=timeline.at(-1)?.traffic
+        if(!first&&cached&&cached.at===next.traffic?.at)next.traffic=cached
+        timeline=[...(first?[]:timeline.filter(v=>v.p.at>sample.point.at-900000&&v.p.at<sample.point.at)),next].slice(-460)
         // Keep the session and history current without reconciling hidden charts.
         if(!document.hidden||first){
           setSnapshot(sample)

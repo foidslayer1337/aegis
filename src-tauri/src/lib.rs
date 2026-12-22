@@ -10,6 +10,7 @@ pub mod activity;
 pub mod reports;
 pub mod documents;
 pub mod core;
+mod app_traffic;
 pub mod window_close;
 #[cfg(feature = "desktop")]
 pub mod notices;
@@ -64,12 +65,14 @@ pub struct Snapshot {
     pub sockets:Vec<sockets::Socket>,
     pub errors:Vec<String>,
     pub inventory_at:i64,
+    pub app_traffic: app_traffic::Frame,
 }
 struct Inventory {
     sampled: Instant,
     at: i64,
     processes: Vec<Process>,
     tables: sockets::Tables,
+    app_traffic: app_traffic::Frame,
 }
 
 pub struct Collector {
@@ -85,6 +88,8 @@ pub struct Collector {
     last:Option<Instant>,
     inventory:Option<Inventory>,
     tcp_observation:sockets::TcpObservation,
+    #[cfg(target_os = "linux")]
+    app_traffic: app_traffic::Monitor,
 }
 
 impl Collector {
@@ -103,6 +108,8 @@ impl Collector {
             refreshed:None, lan:None, gpu:Gpu::new(),meter:Meter::default(),
             os:System::long_os_version().unwrap_or_else(|_|std::env::consts::OS.to_string()),
             last:None, inventory:None,tcp_observation:sockets::TcpObservation::default(),
+            #[cfg(target_os = "linux")]
+            app_traffic: app_traffic::Monitor::default(),
         })
     }
 
@@ -135,7 +142,11 @@ impl Collector {
             self.tcp_observation.update(&mut tables,Instant::now(),at,reset,|pid|{
                 sys.process(sysinfo::Pid::from_u32(pid)).map(|process|process.start_time()).filter(|at|*at>0)
             });
-            self.inventory=Some(Inventory{sampled:start,at,processes:rows,tables});
+            #[cfg(target_os = "linux")]
+            let app_traffic=self.app_traffic.read(&tables,&rows,at,reset);
+            #[cfg(not(target_os = "linux"))]
+            let app_traffic=app_traffic::Frame::empty("unsupported",at);
+            self.inventory=Some(Inventory{sampled:start,at,processes:rows,tables,app_traffic});
         }
         let inventory=self.inventory.as_ref().expect("inventory refresh");
         let mut errors=vec![];
@@ -205,6 +216,7 @@ impl Collector {
             point,os:self.os.clone(),cores,model:sys.cpus().first().map(|c|c.brand().to_string()).unwrap_or_default(),
             uptime:System::uptime().ok(),memory,used,disks,sensors,processes:inventory.processes.clone(),adapters,
             sockets:tables.sockets.clone(),errors,inventory_at:inventory.at,
+            app_traffic:inventory.app_traffic.clone(),
         }
     }
 }

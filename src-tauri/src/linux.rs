@@ -34,7 +34,7 @@ fn parse(line:&str,tcp:bool)->Option<(u64, Socket)> {
         remote:(port!=0).then_some(remote),state,pid:None,
         inode:(inode!=0).then_some(inode),observed_ms:None}))
 }
-fn owners()->HashMap<u64,u32> {
+fn owners()->HashMap<u64,(u32,bool)> {
     let mut map=HashMap::new();
     let Ok(procs)=fs::read_dir("/proc") else{return map};
     for proc in procs.flatten() {
@@ -44,7 +44,10 @@ fn owners()->HashMap<u64,u32> {
             if let Ok(link)=fs::read_link(fd.path()) {
                 if let Some(id)=link.to_str().and_then(|s|s.strip_prefix("socket:["))
                     .and_then(|s|s.strip_suffix(']')).and_then(|s|s.parse::<u64>().ok()) {
-                    map.entry(id).and_modify(|p:&mut u32|*p=(*p).min(pid)).or_insert(pid);
+                    map.entry(id).and_modify(|(first,shared):&mut (u32,bool)|{
+                        *shared|=*first!=pid;
+                        *first=(*first).min(pid);
+                    }).or_insert((pid,false));
                 }
             }
         }
@@ -60,7 +63,10 @@ pub fn read()->Tables {
                 let mut invalid=0;
                 for line in raw.lines().skip(1) {
                     if let Some((inode,mut s))=parse(line,name.starts_with("tcp")) {
-                        s.pid=pids.get(&inode).copied();
+                        if let Some(&(pid,shared))=pids.get(&inode) {
+                            s.pid=Some(pid);
+                            if shared {tables.shared_inodes.insert(inode);}
+                        }
                         tables.sockets.push(s);
                     } else {invalid+=1;}
                 }

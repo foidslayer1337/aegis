@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.0 · Linux application TCP preview
+
+- Added a Linux socket counter provider with IPv4/IPv6 support, stable socket and process identity checks, and explicit coverage.
+- Added Application traffic with per-process RX and TX, a searchable ranking, in-memory charts, and readings without a known owner.
+- Added a loopback probe for controlled bidirectional payload totals and tests for truncation, PID reuse and duplicate samples.
+
 ## 0.15.1 · User-managed Core startup
 
 - Added opt-in Core startup through Windows Task Scheduler and the Linux systemd user manager.

@@ -4,17 +4,25 @@ export type Point = { at: number; cpu: Maybe; ram: Maybe; gpu: Maybe; down: Mayb
 export type Proc = { pid: number; name: string; started: number; memory: number; cpu: Maybe }
 export type Socket = { protocol: string; local: string; remote: string | null; state: string; pid: Maybe; observed_ms?: number }
 export type Adapter = { name: string; ips: string[]; received: number; sent: number; rates: [number,number] | null }
+export type AppTrafficBytes = { rx:number; tx:number }
+export type AppTrafficRow = { pid:number; started:number; name:string; bytes:AppTrafficBytes; sockets:number }
+export type AppTrafficFrame = {
+  status:'unsupported'|'unavailable'|'baseline'|'ready'; at:number; interval_ms:number
+  examined:number; comparable:number; unassigned:AppTrafficBytes|null; rows:AppTrafficRow[]
+  limited:boolean; error:string|null
+}
 export type Snapshot = {
   lan:Lan; inventory_at:number; point: Point; os:string; model:string; cores:number; memory:number; used:number; uptime:Maybe
   disks:[string,number,number][]; sensors:[string,number][]; processes:Proc[]; adapters:Adapter[]
   sockets:Socket[]; errors:string[]
+  app_traffic?:AppTrafficFrame
 }
 export type CoreStatus = { background:boolean; cadence:number|null; eco:boolean }
 export type CoreControlStatus = CoreStatus & { login:'off'|'enabled'|'removing' }
 export type Frame = { sample:Snapshot; retention: Maybe; archive_enabled: boolean; core?:CoreStatus|null }
-export type Tick = { p:Point; adapters: Record<string,[number,number]|null> }
+export type Tick = { p:Point; adapters: Record<string,[number,number]|null>; traffic?:AppTrafficFrame }
 export const tick = (s:Snapshot):Tick => ({
-  p:s.point, adapters:Object.fromEntries(s.adapters.map(a=>[a.name,a.rates]))
+  p:s.point, adapters:Object.fromEntries(s.adapters.map(a=>[a.name,a.rates])), traffic:s.app_traffic
 })
 export function selectRate(t:Tick, name:string):Point {
   if (!name) return t.p

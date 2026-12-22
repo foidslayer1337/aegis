@@ -1,5 +1,6 @@
 import { EventArchive } from './EventArchive'
 import { CoreControls } from './CoreControls'
+import { AppTraffic } from './AppTraffic'
 import { CommandMenu, type MenuItem } from './CommandMenu'
 import { appCommand, matchCommands } from './commands'
 import { Help } from './Help'
@@ -10,7 +11,7 @@ import './activity.css'
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { invoke } from '@tauri-apps/api/core'
-import { BrainCircuit, Earth, Activity, FileChartColumn, Bell, Radar, ShieldCheck, Stethoscope, ChevronRight, CircleAlert, Columns3, Download, History, LayoutGrid, LoaderCircle, LockKeyhole, Monitor, Network, Pause, Play, RotateCw, ScanSearch, Settings2, Waypoints, X, Terminal } from 'lucide-react'
+import { BrainCircuit, Earth, Activity, FileChartColumn, Bell, Radar, ShieldCheck, Stethoscope, ChevronRight, CircleAlert, Columns3, Download, History, Layers, LayoutGrid, LoaderCircle, LockKeyhole, Monitor, Network, Pause, Play, RotateCw, ScanSearch, Settings2, Waypoints, X, Terminal } from 'lucide-react'
 import mark from '../assets/mark.svg'
 import { useMonitor } from './useMonitor'
 import { validSettings, selectRate, type CoreStatus, type Point, speed } from './model'
@@ -40,6 +41,7 @@ const pages=[
   ['dashboard',LayoutGrid,'Przegląd','Overview'],
   ['system',Monitor,'System','System'],
   ['network',Activity,'Ruch sieciowy','Live traffic'],
+  ['app-traffic',Layers,'Ruch aplikacji','Application traffic'],
   ['connections',Waypoints,'Połączenia','Connections'],
   ['map',Earth,'Mapa połączeń','Connection map'],
   ['ip',ScanSearch,'Sprawdź IP','IP Intelligence'],
@@ -220,6 +222,7 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
   const term=search.trim().toLowerCase()
   const aliases:Record<Page,string>={
     dashboard:'overview dashboard',system:'processes procesy cpu ram pid',network:'rx tx bandwidth transfer',
+    'app-traffic':'tcp pid procesy download upload przepustowosc transfer ranking',
     connections:'tcp udp sockets gniazda',map:'ip country geo mapa',ip:'adres operator asn lookup',devices:'lan radar topology topologia',
     diagnostics:'routes gateway brama',protection:'audit audyt firewall secure boot',
     events:'alerts alerty log journal',history:'time machine historia',reports:'pdf csv json eksport',
@@ -308,6 +311,7 @@ function App({startEco,smokeTicks}:{startEco:boolean;smokeTicks:number|null}){
             <Adapters s={s} t={t} choose={choose}/>
           </>}
           {page==='connections'&&<Connections s={s} t={t} query={query} setQuery={setQuery} go={go}/>}
+          {page==='app-traffic'&&<AppTraffic series={series} sample={s.app_traffic} t={t} go={go}/>}
           {page==='map'&&<Suspense fallback={<section className="card"><LoaderCircle/></section>}><LiveMap s={s} t={t} go={go}/></Suspense>}
           {page==='devices'&&<>
             {!profiles&&<div className="warning" role="alert">{t('Nie udało się odczytać oznaczeń. Zapis zablokowany.','Unreadable labels. Saving disabled.')}

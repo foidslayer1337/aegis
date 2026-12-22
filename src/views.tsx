@@ -9,7 +9,7 @@ import { activity, bytes, daySpan, percent, speed, today, uptime, type Maybe, ty
 import { Spark, clock, type L } from './charts'
 
 type Base = {s:Snapshot; t:L}
-export type Page='dashboard'|'system'|'network'|'connections'|'map'|'ip'|'devices'|'diagnostics'|'protection'|'events'|'history'|'reports'|'analyst'|'settings'
+export type Page='dashboard'|'system'|'network'|'app-traffic'|'connections'|'map'|'ip'|'devices'|'diagnostics'|'protection'|'events'|'history'|'reports'|'analyst'|'settings'
 export type Go=(page:Page,query?:string)=>void
 type Settings=ReturnType<typeof validSettings>
 export function Metrics({s,t,data,eco}:Base&{data:Point[];eco:boolean}) {

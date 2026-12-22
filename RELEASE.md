@@ -1,4 +1,7 @@
-## AEGIS 0.15.1 · Core startup and recovery preview
+## AEGIS 0.16.0 · Linux application TCP preview
+
+- Open **Ruch aplikacji / Application traffic** for observed TCP download and upload per process and a chart covering up to 15 minutes in window memory.
+- Linux uses kernel TCP payload counters. The result includes loopback. Windows and UDP byte measurement remain pending.
 
 - Use **Ustawienia / Settings → Uruchamiaj po zalogowaniu / Start at login** to enable OS supervision for the current account. AEGIS also starts Core immediately.
 - Windows uses Task Scheduler and a lightweight AEGIS launcher. Linux uses the systemd user manager. Both retry after an unexpected Core exit. Reopening the window reconnects to Core.
